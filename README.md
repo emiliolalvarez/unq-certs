@@ -16,7 +16,7 @@ Por ejemplo `0x8f64f436d9c0806a7662df1541a47e5ff3e36923`
 
 Crear un archivo con la clave privada de la cuenta que se usará para emitir los certificados.
 
-Por ejemplo `0x8f64f436d9c0806a7662df1541a47e5ff3e36923`
+Por ejemplo `/home/emilio/.certissuer/pk_issuer.txt`
 
 ### Sepolia infura API key
 Registrarse en https://developer.metamask.io/ y obtener una API key para la red Sepolia.
