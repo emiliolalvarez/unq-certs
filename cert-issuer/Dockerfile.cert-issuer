@@ -1,0 +1,35 @@
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Python3 + pip + git
+RUN apt-get update && \
+    apt-get install -y \
+      python3 \
+      python3-pip \
+      git \
+      vim \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p /workspace
+WORKDIR /workspace
+
+# Clonar repo (branch issuerTestConfiguration) e instalar cert-issuer
+RUN git clone --branch issuerTestConfiguration --depth 1 \
+    https://github.com/MatiasTixeira/cert-tools-unq.git \
+    && cd /workspace/cert-tools-unq/cert-issuer \
+    && python3 -m pip install --upgrade pip  \
+    && python3 -m pip install -r requirements.txt \
+    && python3 -m pip install . 
+
+# Aplicar parche (hexbytes && replace camelCase with snake_case) 
+RUN SITEPKG=$(python3 -c "import site; print(site.getsitepackages()[0])") \
+    && FILE="$SITEPKG/cert_issuer/blockchain_handlers/ethereum/connectors.py" \
+    && grep -q 'from hexbytes import HexBytes' "$FILE" || sed -i '1i from hexbytes import HexBytes' "$FILE" \
+    && sed -i 's/sendRawTransaction/send_raw_transaction/g' "$FILE" \
+    && sed -i 's/getTransactionCount/get_transaction_count/g' "$FILE" \
+    && sed -i 's/self\.w3\.eth\.send_raw_transaction(tx)\.hex()/self.w3.eth.send_raw_transaction(HexBytes(tx)).hex()/' "$FILE" \
+    && echo "Parche aplicado en: $FILE"
+
+# Directorio de trabajo por defecto
+WORKDIR /workspace/cert-tools-unq/cert-issuer

@@ -1,0 +1,46 @@
+services:
+  cert-tools:
+    build:
+      context: .
+      dockerfile: cert-tools/Dockerfile.cert-tools
+    container_name: cert-tools
+    working_dir: /workspace/cert-tools-unq/cert-tools
+    volumes:
+      - ./cert-tools/template/test.json:/workspace/cert-tools-unq/cert-tools/sample_data/certificate_templates/test.json
+      - ./cert-tools/data/rosters/roster_testnet.csv:/workspace/cert-tools-unq/cert-tools/sample_data/rosters/roster_testnet.csv
+      - ./cert-tools/conf.ini:/workspace/cert-tools-unq/cert-tools/conf.ini
+      - ./shared/unsigned_certificates:/workspace/cert-tools-unq/cert-tools/sample_data/unsigned_certificates
+    tty: true
+    stdin_open: true
+    command: ["bash", "-c", "tail -f /dev/null"]
+
+  cert-issuer:
+    build:
+      context: .
+      dockerfile: cert-issuer/Dockerfile.cert-issuer
+    container_name: cert-issuer
+    working_dir: /workspace/cert-tools-unq/cert-issuer
+    environment:
+      SEPOLIA_RPC_URL: "${SEPOLIA_RPC_URL}"
+    volumes:
+      - ./shared/unsigned_certificates:/workspace/cert-tools-unq/cert-issuer/data/unsigned_certificates
+      - ./shared/blockchain_certificates:/workspace/cert-tools-unq/cert-issuer/data/blockchain_certificates
+      - ./cert-issuer/conf.ini:/workspace/cert-tools-unq/cert-issuer/conf.ini
+      - /home/emilio/.certissuer/pk_issuer.txt:/workspace/cert-tools-unq/cert-issuer/pk_issuer.txt
+      - ./cert-issuer/issue-certificates.sh:/workspace/cert-tools-unq/cert-issuer/issue-certificates.sh
+    tty: true
+    stdin_open: true
+    command: ["bash", "-c", "tail -f /dev/null"]
+
+  blockcerts-verifier:
+    build:
+      context: .
+      dockerfile: blockcerts-verifier/Dockerfile.blockcerts-verifier
+      args:
+        ETHERSCAN_API_KEY: "${ETHERSCAN_API_KEY}"
+    container_name: blockcerts-verifier
+    ports:
+    - "8002:8081"   # host:container
+    working_dir: /workspace/cert-tools-unq/blockcerts-verifier
+    tty: true
+    stdin_open: true

@@ -1,0 +1,22 @@
+{
+    "@context": [
+        "https://www.w3.org/2018/credentials/v1",
+        "https://w3id.org/blockcerts/v3",
+        {
+            "alumniOf": { "@id": "https://schema.org/alumniOf", "@type": "@id" },
+            "finalGrade": "https://schema.org/gradeValue"
+        }
+    ],
+    "type": ["VerifiableCredential", "BlockcertsCredential"],
+    "issuer": "https://cdn.jsdelivr.net/gh/MatiasTixeira/cert-tools-unq@issuerTestConfiguration/cert-issuer/issuer.json",
+    "issuanceDate": "*|DATE|*",
+    "id": "urn:uuid:*|CERTUID|*",
+    "credentialSubject": {
+        "id": "ecdsa-koblitz-pubkey:*|PUBKEY|*",
+        "alumniOf": {
+            "id": "*|ALUMNI_OF|*"
+        },
+        "finalGrade": "*|FINAL_GRADE|*"
+    },
+    "nonce": "sec:nonce"
+}

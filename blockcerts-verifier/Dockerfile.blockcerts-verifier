@@ -1,0 +1,55 @@
+# Dockerfile.cert-verifier
+FROM node:20
+
+# Para evitar prompts interactivos de apt
+ENV DEBIAN_FRONTEND=noninteractive
+
+# (Opcional pero útil) tener git en la imagen
+RUN apt-get update && \
+    apt-get install -y git && \
+    rm -rf /var/lib/apt/lists/*
+
+# Carpeta base de trabajo
+WORKDIR /workspace
+
+# Clonar el proyecto y entrar al directorio blockcerts-verifier
+RUN git clone --branch issuerTestConfiguration --depth 1 \
+    https://github.com/MatiasTixeira/cert-tools-unq.git
+
+WORKDIR /workspace/cert-tools-unq/blockcerts-verifier
+
+# Instalar dependencias
+# Instalar dependencias
+RUN npm install
+
+# --- API KEY EN BUILD TIME ---
+ARG ETHERSCAN_API_KEY
+ENV ETHERSCAN_API_KEY=${ETHERSCAN_API_KEY}
+
+# Agregar &apikey=... a todas las URLs que tengan module=proxy
+RUN set -e; \
+  for f in \
+    node_modules/@blockcerts/explorer-lookup/lib/esm/explorers/ethereum/etherscan.js \
+    node_modules/@blockcerts/explorer-lookup/lib/cjs/explorers/ethereum/etherscan.js \
+    node_modules/@blockcerts/explorer-lookup/src/explorers/ethereum/etherscan.ts \
+    dev/index.js \
+    dist/index-B3br5rul.js \
+    dist/main.js \
+    node_modules/@blockcerts/cert-verifier-js-v1-legacy/dist/verifier-es/index-2ZJ79WTM.js \
+    node_modules/@blockcerts/cert-verifier-js-v1-legacy/dist/verifier-iife.js \
+    node_modules/@blockcerts/cert-verifier-js-v1-legacy/dist/verifier-node/index-zuDHLPEp.js \
+    node_modules/@blockcerts/cert-verifier-js-v1-legacy/dist/verifier/index-_pqoiJRO.js \
+    node_modules/@blockcerts/cert-verifier-js/dist/verifier-es/index-DA4Ld6GQ.js \
+    node_modules/@blockcerts/cert-verifier-js/dist/verifier-node/index-C0FvTNdR.js \
+    node_modules/@blockcerts/cert-verifier-js/dist/verifier/index-Jm6wNdg-.js \
+  ; do \
+    if [ -f "$f" ]; then \
+      sed -i "s|module=proxy|module=proxy\&apikey=${ETHERSCAN_API_KEY}|" "$f"; \
+    fi; \
+  done
+
+# Build de la app
+RUN npm run build
+
+EXPOSE 8081
+CMD ["npm", "run", "start"]
