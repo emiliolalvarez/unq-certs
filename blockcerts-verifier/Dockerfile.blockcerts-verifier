@@ -1,4 +1,4 @@
-FROM node:20
+FROM node:24
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -8,10 +8,10 @@ RUN apt-get update && \
 
 WORKDIR /workspace
 
-RUN git clone --branch issuerTestConfiguration --depth 1 \
-    https://github.com/MatiasTixeira/cert-tools-unq.git
+RUN git clone --branch master --depth 1 \
+    https://github.com/blockchain-certificates/blockcerts-verifier.git 
 
-WORKDIR /workspace/cert-tools-unq/blockcerts-verifier
+WORKDIR /workspace/blockcerts-verifier
 
 RUN npm install
 

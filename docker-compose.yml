@@ -19,15 +19,15 @@ services:
       context: .
       dockerfile: cert-issuer/Dockerfile.cert-issuer
     container_name: cert-issuer
-    working_dir: /workspace/cert-tools-unq/cert-issuer
+    working_dir: /workspace/cert-issuer
     environment:
       SEPOLIA_RPC_URL: "${SEPOLIA_RPC_URL}"
     volumes:
-      - ./shared/unsigned_certificates:/workspace/cert-tools-unq/cert-issuer/data/unsigned_certificates
-      - ./shared/blockchain_certificates:/workspace/cert-tools-unq/cert-issuer/data/blockchain_certificates
-      - ./cert-issuer/conf.ini:/workspace/cert-tools-unq/cert-issuer/conf.ini
-      - ${PRIVATE_KEY_PATH}:/workspace/cert-tools-unq/cert-issuer/pk_issuer.txt
-      - ./cert-issuer/issue-certificates.sh:/workspace/cert-tools-unq/cert-issuer/issue-certificates.sh
+      - ./shared/unsigned_certificates:/workspace/cert-issuer/data/unsigned_certificates
+      - ./shared/blockchain_certificates:/workspace/cert-issuer/data/blockchain_certificates
+      - ./cert-issuer/conf.ini:/workspace/cert-issuer/conf.ini
+      - ${PRIVATE_KEY_PATH}:/workspace/cert-issuer/pk_issuer.txt
+      - ./cert-issuer/issue-certificates.sh:/workspace/cert-issuer/issue-certificates.sh
     tty: true
     stdin_open: true
     command: ["bash", "-c", "tail -f /dev/null"]
@@ -41,6 +41,6 @@ services:
     container_name: blockcerts-verifier
     ports:
     - "8002:8081"   # host:container
-    working_dir: /workspace/cert-tools-unq/blockcerts-verifier
+    working_dir: /workspace/blockcerts-verifier
     tty: true
     stdin_open: true
