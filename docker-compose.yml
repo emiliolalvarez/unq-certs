@@ -4,12 +4,12 @@ services:
       context: .
       dockerfile: cert-tools/Dockerfile.cert-tools
     container_name: cert-tools
-    working_dir: /workspace/cert-tools-unq/cert-tools
+    working_dir: /workspace/cert-tools
     volumes:
-      - ./cert-tools/template/test.json:/workspace/cert-tools-unq/cert-tools/sample_data/certificate_templates/test.json
-      - ./cert-tools/data/rosters/roster_testnet.csv:/workspace/cert-tools-unq/cert-tools/sample_data/rosters/roster_testnet.csv
-      - ./cert-tools/conf.ini:/workspace/cert-tools-unq/cert-tools/conf.ini
-      - ./shared/unsigned_certificates:/workspace/cert-tools-unq/cert-tools/sample_data/unsigned_certificates
+      - ./cert-tools/template/test.json:/workspace/cert-tools/sample_data/certificate_templates/test.json
+      - ./cert-tools/data/rosters/roster_testnet.csv:/workspace/cert-tools/sample_data/rosters/roster_testnet.csv
+      - ./cert-tools/conf.ini:/workspace/cert-tools/conf.ini
+      - ./shared/unsigned_certificates:/workspace/cert-tools/sample_data/unsigned_certificates
     tty: true
     stdin_open: true
     command: ["bash", "-c", "tail -f /dev/null"]
