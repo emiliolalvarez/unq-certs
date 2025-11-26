@@ -33,7 +33,7 @@ PRIVATE_KEY_PATH="/home/emilio/.certissuer/pk_issuer.txt"
 ```
 ### Perfil público para el emisor
 
-Necesitamos un perfil público para el emisor, y publicarlo en un servidor web para que pueda ser accedido públicamente.
+Necesitamos configurar un perfil público para el emisor y publicarlo en un servidor web para que pueda ser accedido por la aplicación.
 
 El perfil público debe tener el siguiente formato:
 
