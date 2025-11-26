@@ -15,11 +15,11 @@ RUN mkdir -p /workspace
 WORKDIR /workspace
 
 # Clonar repo y preparar entorno
-RUN git clone --branch issuerTestConfiguration --depth 1 \
-    https://github.com/MatiasTixeira/cert-tools-unq.git \
-    && cd /workspace/cert-tools-unq/cert-tools \
+RUN git clone --branch master --depth 1 \
+    https://github.com/blockchain-certificates/cert-tools.git \
+    && cd /workspace/cert-tools \
     && python3 -m pip install --upgrade pip \
     && python3 -m pip install -r requirements.txt \
     && python3 -m pip install .
 
-WORKDIR /workspace/cert-tools-unq/cert-tools
+WORKDIR /workspace/cert-tools

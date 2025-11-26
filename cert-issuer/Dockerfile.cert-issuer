@@ -15,9 +15,9 @@ RUN mkdir -p /workspace
 WORKDIR /workspace
 
 # Clonar repo (branch issuerTestConfiguration) e instalar cert-issuer
-RUN git clone --branch issuerTestConfiguration --depth 1 \
-    https://github.com/MatiasTixeira/cert-tools-unq.git \
-    && cd /workspace/cert-tools-unq/cert-issuer \
+RUN git clone --branch master --depth 1 \
+    https://github.com/blockchain-certificates/cert-issuer.git \
+    && cd /workspace/cert-issuer \
     && python3 -m pip install --upgrade pip  \
     && python3 -m pip install -r requirements.txt \
     && python3 -m pip install . 
@@ -32,4 +32,4 @@ RUN SITEPKG=$(python3 -c "import site; print(site.getsitepackages()[0])") \
     && echo "Parche aplicado en: $FILE"
 
 # Directorio de trabajo por defecto
-WORKDIR /workspace/cert-tools-unq/cert-issuer
+WORKDIR /workspace/cert-issuer
