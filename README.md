@@ -18,6 +18,18 @@ Crear un archivo con la clave privada de la cuenta que se usará para emitir los
 
 Por ejemplo `/home/emilio/.certissuer/pk_issuer.txt`
 
+### Clave pública (issuer) JWK
+
+Obtener la clave pública JWK de la cuenta que se usará para emitir los certificados.
+
+Por ejemplo `node tools/publicKeyJwk.js <privateKeyHex>`
+
+### Clave pública (issuer) hex (en caso de no utilizar una clave JWK)
+
+Obtener la clave pública hex de la cuenta que se usará para emitir los certificados.
+
+Por ejemplo `node tools/publicKeyHex.js <privateKeyHex>` o `cat ~/.certissuer/pk_issuer.txt | xargs node publicKeyHex.js` (si queremos leer la clave privada desde un archivo).
+
 ### Sepolia infura API key
 Registrarse en https://developer.metamask.io/ y obtener una API key para la red Sepolia.
 
@@ -35,6 +47,8 @@ PRIVATE_KEY_PATH="/home/emilio/.certissuer/pk_issuer.txt"
 
 Necesitamos configurar un perfil público para el emisor y publicarlo en un servidor web para que pueda ser accedido por la aplicación.
 
+Se deberá servir en el raiz del domino.
+
 El perfil público debe tener el siguiente formato:
 
 ```json
@@ -43,15 +57,15 @@ El perfil público debe tener el siguiente formato:
     "https://w3id.org/openbadges/v2",
     "https://w3id.org/blockcerts/v3"
   ],
-  "id": "https://raw.githubusercontent.com/MatiasTixeira/cert-tools-unq/issuerTestConfiguration/cert-issuer/issuer.json",
   "type": "Profile",
-  "name": "Universidad Nacional de Quilmes",
-  "url": "https://www.unq.edu.ar/",
-  "description": "Issuer de prueba para Blockcerts v3 en Sepolia usando did:key y dirección 0x8f64f4...",
+  "id": "https://emiliolalvarez.github.io/issuer-blockcerts.json",
+  "name": "Universidad Nacional de Quilmes (pruebas)",
+  "url": "https://emiliolalvarez.github.io",
+  "email": "emiliolalvarez@gmail.com",
   "publicKey": [
     {
       "id": "ecdsa-koblitz-pubkey:0x8f64f436d9c0806a7662df1541a47e5ff3e36923",
-      "created": "2025-01-01T00:00:00Z"
+      "created": "2025-11-28T00:00:00Z"
     }
   ]
 }
@@ -60,12 +74,57 @@ El perfil público debe tener el siguiente formato:
 Los datos mas relevantes son:
 
 `id`: URL del perfil público.
+`url`: URL del emisor.
 `publicKey`: El atributo id contendrá la clave pública del emisor, por ej `ecdsa-koblitz-pubkey:0x8f64f436d9c0806a7662df1541a47e5ff3e36923` donde **0x8f64f436d9c0806a7662df1541a47e5ff3e36923** es la dirección publica de la cuenta que se usará para emitir los certificados.
 
+### DID Web document
+
+Este documento contendrá toda la información referente a las claves utlizadas para los mecanismos de 
+verificación, autenticación, etc
+
+Se deberá servir en la carpeta `example.com/.well-known/did.json`.
+
+```json
+{
+  "@context": [
+    "https://www.w3.org/ns/did/v1",
+    "https://w3id.org/security/suites/jws-2020/v1"
+  ],
+  "id": "did:web:emiliolalvarez.github.io",
+  "verificationMethod": [
+    {
+      "id": "did:web:emiliolalvarez.github.io#key-1",
+      "type": "JsonWebKey2020",
+      "controller": "did:web:emiliolalvarez.github.io",
+      "publicKeyJwk": {
+        "kty": "EC",
+        "crv": "K-256",
+        "x": "Aw9s7HjIUOALhDDwf26ySCeZoJFFu2K3ZDnzqAHvt9k",
+        "y": "f5w8pYvE5hC0kZRDMoeKEvTQFXRn-18cQjCO2NARB2g"
+      }
+    }
+  ],
+  "authentication": ["did:web:emiliolalvarez.github.io#key-1"],
+  "assertionMethod": ["did:web:emiliolalvarez.github.io#key-1"],
+  "service": [
+    {
+      "id": "#issuer-profile",
+      "type": "IssuerProfile",
+      "serviceEndpoint": "https://emiliolalvarez.github.io/issuer-blockcerts.json"
+    }
+  ]
+}
+
+Nota: en vez de una clave de tipo JWK se puede usar una publicKeyHex
+"publicKeyHex": "02030f6cec78c850e00b8430f07f6eb2482799a09145bb62b76439f3a801efb7d9",
+      
+```
 
 ## Instrucciones
 
-1. Crear un perfil público para el emisor y publicarlo en un servidor web.
+1. Configuración de did:web document & issuer profile
+  1.1. Crear el archivo `did.json` en la carpeta `example.com/.well-known/did.json`.
+  1.2. Crear el archivo `issuer-blockcerts.json` en la carpeta `exmpale.com/issuer-blockcerts.json`.
 
 2. Crear API keys para Sepolia y Etherscan.
 
@@ -75,17 +134,23 @@ Los datos mas relevantes son:
 SEPOLIA_RPC_URL="https://sepolia.infura.io/v3/69c54f6a69174135bdd2e522d13d3eef"
 ETHERSCAN_API_KEY="UIE4KAQURVWRPVH3IP1181W7NN1YBXZ2DI"
 ```
-
-4. Editar en el archivo `cert-tools/conf.ini` el atributo `issuer_id` para que apunte al perfil público del emisor.
-    Por ejemplo:
-    ```ini
-    issuer_id = https://cdn.jsdelivr.net/gh/MatiasTixeira/cert-tools-unq@issuerTestConfiguration/cert-issuer/issuer.json
-    ```
+4. Configurar cert-tools
+  4.1. Editar en el archivo `cert-tools/conf.ini` el atributo `issuer_id` para que apunte al perfil
+      público del emisor.
+      Por ejemplo:
+      ```ini
+      issuer_id = did:web:emiliolalvarez.github.io
+      ```
+  4.2. Editar el archivo `cert-tools/template/test.json` para que apunte al perfil público del emisor.
+      Por ejemplo:
+      ```ini
+      issuer = did:web:emiliolalvarez.github.io
+      ```
 5. Editar en el archivo `cert-issuer/conf.ini` los atributos `issuing_address` y `verification_method`.
     Por ejemplo:
     ```ini
     issuing_address = 0x8f64f436d9c0806a7662df1541a47e5ff3e36923 
-    verification_method = ecdsa-koblitz-pubkey:0x8f64f436d9c0806a7662df1541a47e5ff3e36923
+    verification_method = did:web:emiliolalvarez.github.io#key-1
     ```
     donde `0x8f64f436d9c0806a7662df1541a47e5ff3e36923` es la dirección publica de la cuenta que se usará para emitir los certificados. Está es la misma dirección que se usó en la definición del perfil público.
 
