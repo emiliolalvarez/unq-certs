@@ -8,7 +8,7 @@
         }
     ],
     "type": ["VerifiableCredential", "BlockcertsCredential"],
-    "issuer": "https://cdn.jsdelivr.net/gh/MatiasTixeira/cert-tools-unq@issuerTestConfiguration/cert-issuer/issuer.json",
+    "issuer": "did:web:emiliolalvarez.github.io",
     "issuanceDate": "*|DATE|*",
     "id": "urn:uuid:*|CERTUID|*",
     "credentialSubject": {
