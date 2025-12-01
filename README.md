@@ -22,7 +22,7 @@ Por ejemplo `/home/emilio/.certissuer/pk_issuer.txt`
 
 Obtener la clave pública JWK de la cuenta que se usará para emitir los certificados.
 
-Por ejemplo `node tools/publicKeyJwk.js <privateKeyHex>`
+Por ejemplo `node tools/publicKeyJwk.js <privateKeyHex>`  o `cat ~/.certissuer/pk_issuer.txt | xargs node publicKeyJwk.js`
 
 ### Clave pública (issuer) hex (en caso de no utilizar una clave JWK)
 
@@ -153,24 +153,32 @@ ETHERSCAN_API_KEY="UIE4KAQURVWRPVH3IP1181W7NN1YBXZ2DI"
     verification_method = did:web:emiliolalvarez.github.io#key-1
     ```
     donde `0x8f64f436d9c0806a7662df1541a47e5ff3e36923` es la dirección publica de la cuenta que se usará para emitir los certificados. Está es la misma dirección que se usó en la definición del perfil público.
+6. Editar el archivo `blockcerts-verifier/demo/explorer-api-overwrite-default.html` para que utilice etherscan como API con nuestra API key.
+    Por ejemplo:
+    ```html
+    const explorerAPI = {
+      serviceName: 'etherscan',
+      key: 'UIE4KAQURVWRPVH3IP1181W7NN1YBXZ2DI',
+      keyPropertyName: 'apikey'
+    };
+    ```
+7.  Correr `docker compose build --no-cache` para construir los contenedores.
 
-6.  Correr `docker compose build --no-cache` para construir los contenedores.
+8.  Correr `docker compose up -d` para iniciar los contenedores.
 
-7.  Correr `docker compose up -d` para iniciar los contenedores.
-
-8.  Generar el batch de unsigned certificates:
+9.  Generar el batch de unsigned certificates:
 ```bash
 docker exec cert-tools instantiate-certificate-batch -c conf.ini
 ```
 Los certificados se generarán en el directorio `shared/unsigned_certificates`
 
-9.  Firmar certifiados:
+10.  Firmar certifiados:
 
 ```bash
 docker exec cert-issuer ./issue-certificates.sh
 ```
 Los certificados se firmados serán guardados en el directorio `shared/blockchain_certificates`
 
-10. Verificar certificados
+11. Verificar certificados
 
 Ir a `https://localhost:8002/explorer-api.html` y verificar cualquier certificado firmado (carpeta `shared/blockchain_certificates`)
