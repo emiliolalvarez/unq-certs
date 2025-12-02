@@ -1,4 +1,4 @@
 .env
 shared/blockchain_certificates/*
 shared/unsigned_certificates/*
-/**/node-modules/
+**/node_modules/
