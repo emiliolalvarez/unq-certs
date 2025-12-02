@@ -1,9 +1,11 @@
 {
   "dependencies": {
     "@trust/keyto": "^1.0.1",
+    "cbor": "^10.0.11",
     "elliptic": "^6.6.1",
     "ethereum-cryptography": "^3.2.0",
     "js-sha3": "^0.9.3",
+    "multiformats": "^13.4.1",
     "secp256k1": "^5.0.1"
   }
 }
