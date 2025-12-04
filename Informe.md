@@ -2,9 +2,10 @@
 
 ## Introducción
 
-El proyecto consiste en la implementación de microcertificados utilizando la tecnología blockchain para mantener un registro de los mismos, inicialmente en la red de Ethereum Sepolia, pudiéndose en un futuro acoplar el pryecto a otra red.
-
+El proyecto consiste en la implementación de microcertificados utilizando criptografía para la firma y verficación de documentos. 
 Nos basaremos en el framework opensource BLOCKCERTS `https://www.blockcerts.org`, utilizando DID (decentralized identifier) en su formato web.
+Adicionalmente se utiliza la tecnología blockchain para mantener un registro en la red donde queda asentado un hash merkle root asociado al batch de certificados procesados. Inicialmente utlizaremos la red de Ethereum Sepolia, pudiéndose en un futuro acoplar el pryecto a otra red.
+La persistencia de este registro en la red blockchain en teoría podría ser opcional, ya que la verificación es plausible de realizarce totalmente offline utlizando la prueba (proof value) que se encuentra en el certificado firmado. Sin embargo, el framework BLOCKCERTS no permite realizar la verificación de un certificado sin la persistencia de su registro en la red blockchain, ya que requiere la consulta de la transacción que ancla el certificado.
 
 ## Estructura del proyecto Cert-Tools-UNQ
 
