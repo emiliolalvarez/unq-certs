@@ -31,7 +31,7 @@ El alcance de este desarrollo es **posibilitar la configuración y ejecución de
 2. **Emisión / anclaje** en blockchain y generación de credenciales “signed” (con `proof`).
 3. **Verificación** de credenciales firmadas mediante interfaz web.
 
-> Fuera de alcance (por el momento): integración y pruebas completas con billetera (*Blockcerts Wallet*), y evaluación funcional completa del rol de la clave pública del receptor en ese componente.
+> Fuera de alcance de este trabajo práctico: integración y pruebas completas con billetera (*Blockcerts Wallet*), y evaluación funcional completa del rol de la clave pública del receptor en ese componente.
 
 ---
 
