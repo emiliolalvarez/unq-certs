@@ -19,10 +19,6 @@ RUN npm install
 ARG ETHERSCAN_API_KEY
 ENV ETHERSCAN_API_KEY=${ETHERSCAN_API_KEY}
 
-# Parchear node_modules/@blockcerts para cualquier module=proxy sin apikey
-#RUN set -e; \
-#  find node_modules/@blockcerts -type f \( -name "*.js" -o -name "*.ts" \) -print0 \
-#    | xargs -0 -I{} perl -0777 -i -pe 's/([?&]module=proxy)(?![^`"'\''\n]*\bapikey=)/$1\&apikey=$ENV{ETHERSCAN_API_KEY}/g' "{}"
 
 # Build final
 RUN npm run build
