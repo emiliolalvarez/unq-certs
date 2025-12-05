@@ -1,19 +1,3 @@
-Te dejo una **revisión editorial + técnica** (correcciones de ortografía/consistencia) y una **versión reescrita** del borrador para que quede más “informe final” (más claro, con mejor hilo y menos repetición). Mantengo tu contenido, pero lo ordeno y ajusto afirmaciones para que queden defendibles.
-
----
-
-## Observaciones principales (para mejorar el informe)
-
-* **Errores de tipeo**: *proeycto, posiblitar, basdos, generadosno, Serivicio, verficación*, etc.
-* **Consistencia de nombres**: usar “**Blockcerts**” (no “BLOCKCERTS”) salvo en títulos; y “**blockcerts-verifier**”, “**cert-issuer**”, “**cert-tools**” siempre igual.
-* **Alcance**: está bien, pero conviene declarar explícitamente qué incluye el “flujo completo”: *authoring → emisión/anclaje → verificación* (y qué queda fuera: wallet).
-* **Afirmaciones técnicas**: donde hablás de v3, VC y MerkleProof2019, conviene citar la documentación del repo (o de Blockcerts) para que sea sólido. ([GitHub][1])
-* **Troubleshooting**: “librería `w3`” probablemente sea **web3.py**; además, el cambio camelCase→snake_case aplica a varios *kwargs/atributos* según versión (no necesariamente “métodos”). ([web3py.readthedocs.io][2])
-
----
-
-## Versión reescrita (lista para pegar como informe)
-
 # Implementación de Blockcerts para la Universidad Nacional de Quilmes
 
 ## 1. Introducción
