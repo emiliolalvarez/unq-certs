@@ -188,17 +188,17 @@ Finalmente, como trabajo futuro, se considera prioritario incorporar pruebas con
 ---
 
 Referencias:
-[1]: https://github.com/blockchain-certificates/cert-issuer "GitHub - blockchain-certificates/cert-issuer: Issues Blockcerts using either the Bitcoin or Ethereum blockchain"
-[2]: https://web3py.readthedocs.io/en/stable/migration.html "Migration Guide — web3.py 7.14.0 documentation"
-[3]: https://www.blockcerts.org/guide/quick-start.html "Quick Start - Blockcerts : The Open Standard for Blockchain ..."
-[4]: https://github.com/blockchain-certificates/cert-tools "blockchain-certificates/cert-tools"
-[5]: https://etherscan.io/apis "Etherscan APIs- Ethereum (ETH) API Provider"
-[6]: https://w3c-ccg.github.io/lds-merkle-proof-2019 "Merkle Proof Signature Suite 2019"
-[7]: https://www.w3.org/TR/vc-di-ecdsa/ "Data Integrity ECDSA Cryptosuites v1.0"
-[8]: https://community.blockcerts.org/t/blockcert-verifier-explorerapi/3001 "Blockcert-verifier explorerAPI"
-[9]: https://github.com/blockchain-certificates/cert-verifier-js "blockchain-certificates/cert-verifier-js: Javascript library for ..."
-[10]: https://github.com/orgs/blockchain-certificates/repositories "blockchain-certificates repositories"
-[11]: https://lists.w3.org/Archives/Public/public-credentials/2021Dec/0051.html "Blockcerts v3 release, a Verifiable Credentials ..."
-[12]: https://github.com/blockchain-certificates/blockcerts-verifier "blockchain-certificates/blockcerts-verifier"
+- [1]: https://github.com/blockchain-certificates/cert-issuer "GitHub - blockchain-certificates/cert-issuer: Issues Blockcerts using either the Bitcoin or Ethereum blockchain"
+- [2]: https://web3py.readthedocs.io/en/stable/migration.html "Migration Guide — web3.py 7.14.0 documentation"
+- [3]: https://www.blockcerts.org/guide/quick-start.html "Quick Start - Blockcerts : The Open Standard for Blockchain ..."
+- [4]: https://github.com/blockchain-certificates/cert-tools "blockchain-certificates/cert-tools"
+- [5]: https://etherscan.io/apis "Etherscan APIs- Ethereum (ETH) API Provider"
+- [6]: https://w3c-ccg.github.io/lds-merkle-proof-2019 "Merkle Proof Signature Suite 2019"
+- [7]: https://www.w3.org/TR/vc-di-ecdsa/ "Data Integrity ECDSA Cryptosuites v1.0"
+- [8]: https://community.blockcerts.org/t/blockcert-verifier-explorerapi/3001 "Blockcert-verifier explorerAPI"
+- [9]: https://github.com/blockchain-certificates/cert-verifier-js "blockchain-certificates/cert-verifier-js: Javascript library for ..."
+- [10]: https://github.com/orgs/blockchain-certificates/repositories "blockchain-certificates repositories"
+- [11]: https://lists.w3.org/Archives/Public/public-credentials/2021Dec/0051.html "Blockcerts v3 release, a Verifiable Credentials ..."
+- [12]: https://github.com/blockchain-certificates/blockcerts-verifier "blockchain-certificates/blockcerts-verifier"
 
 
