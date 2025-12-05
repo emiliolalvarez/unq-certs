@@ -1,4 +1,4 @@
-# Implementación de Blockcerts para la Universidad Nacional de Quilmes
+# Implementación de Blockcerts para la UNQ
 
 ## 1. Introducción
 
