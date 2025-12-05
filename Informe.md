@@ -188,6 +188,7 @@ Finalmente, como trabajo futuro, se considera prioritario incorporar pruebas con
 ---
 
 Referencias:
+
 [1]: https://github.com/blockchain-certificates/cert-issuer "GitHub - blockchain-certificates/cert-issuer: Issues Blockcerts using either the Bitcoin or Ethereum blockchain"
 [2]: https://web3py.readthedocs.io/en/stable/migration.html "Migration Guide — web3.py 7.14.0 documentation"
 [3]: https://www.blockcerts.org/guide/quick-start.html "Quick Start - Blockcerts : The Open Standard for Blockchain ..."
