@@ -163,12 +163,6 @@ Como workaround, se aplicó un parche local ajustando los llamados para alinearl
 Si no se configura explícitamente el explorer/API del entorno, la verificación puede intentar resolver transacciones en una red distinta a la de emisión (por ejemplo Mainnet en vez de Sepolia).
 La solución aplicada es usar un HTML/widget de verificación configurado con el explorer correspondiente (p. ej. Etherscan Sepolia) y la API key requerida. ([Blockcerts Forum][8])
 
----
-
-Acá tenés una versión **más sólida y “defendible”** de tu sección de conclusiones (corrigiendo afirmaciones que pueden ser discutibles y mejorando redacción). Incluyo también notas breves de por qué ajusté ciertas frases.
-
----
-
 ## 9. Conclusiones (versión revisada)
 
 El ecosistema **Blockcerts** continúa siendo una alternativa valiosa para emisión y verificación de credenciales digitales, en particular por su enfoque de verificación independiente (sin servidor central) y por su alineación con el modelo de **W3C Verifiable Credentials** en sus implementaciones modernas. ([GitHub][9])
