@@ -161,7 +161,7 @@ Como workaround, se aplicó un parche local ajustando los llamados para alinearl
 ### 8.2. `cert-verifier`: configuración de red (Mainnet vs testnet)
 
 Si no se configura explícitamente el explorer/API del entorno, la verificación puede intentar resolver transacciones en una red distinta a la de emisión (por ejemplo Mainnet en vez de Sepolia).
-La solución aplicada es usar un HTML/widget de verificación configurado con el explorer correspondiente (p. ej. Etherscan Sepolia) y la API key requerida. ([Blockcerts Forum][8])
+La solución aplicada es usar un HTML/widget de verificación personalizado (cert-verifier provee una plantilla html) configurado con el explorer correspondiente (p. ej. Etherscan Sepolia) y la API key requerida. ([Blockcerts Forum][8])
 
 ## 9. Conclusiones (versión revisada)
 
