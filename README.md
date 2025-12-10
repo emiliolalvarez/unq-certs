@@ -167,6 +167,12 @@ ETHERSCAN_API_KEY="UIE4KAQURVWRPVH3IP1181W7NN1YBXZ2DI"
 8.  Correr `docker compose up -d` para iniciar los contenedores.
 
 9.  Generar el batch de unsigned certificates:
+
+Si no existe el template o queremos regenerarlo, ejecutar primero:
+```bash
+docker exec cert-tools create-certificate-template -c conf.ini
+```
+Luego generar el batch de unsigned certificates:
 ```bash
 docker exec cert-tools instantiate-certificate-batch -c conf.ini
 ```
