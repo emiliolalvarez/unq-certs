@@ -22,4 +22,7 @@ RUN git clone --branch master --depth 1 \
     && python3 -m pip install -r requirements.txt \
     && python3 -m pip install .
 
+# Crear template
+RUN cd /workspace/cert-tools && create-certificate-template -c conf.ini
+
 WORKDIR /workspace/cert-tools
