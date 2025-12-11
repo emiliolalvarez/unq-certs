@@ -134,7 +134,7 @@ Nota: en vez de una clave de tipo JWK se puede usar una publicKeyHex
 
 #### 3.1. Blockchain network
 
-```bash
+```ini
 SEPOLIA_RPC_URL="https://sepolia.infura.io/v3/69c54f6a69174135bdd2e522d13d3eef"
 ETHERSCAN_API_KEY="UIE4KAQURVWRPVH3IP1181W7NN1YBXZ2DI"
 ```
