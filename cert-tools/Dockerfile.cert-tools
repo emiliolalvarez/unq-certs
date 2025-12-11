@@ -3,12 +3,20 @@ FROM ubuntu:22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
+ARG ISSUER_ID
+ARG ADDITIONAL_GLOBAL_FIELDS
+ARG ADDITIONAL_PER_RECIPIENT_FIELDS
+ENV ISSUER_ID=${ISSUER_ID}
+ENV ADDITIONAL_GLOBAL_FIELDS=${ADDITIONAL_GLOBAL_FIELDS}
+ENV ADDITIONAL_PER_RECIPIENT_FIELDS=${ADDITIONAL_PER_RECIPIENT_FIELDS}
+
 # Python3 + pip + git
 RUN apt-get update && \
     apt-get install -y \
       python3 \
       python3-pip \
       git \
+      vim \
     && rm -rf /var/lib/apt/lists/*
 
 RUN mkdir -p /workspace
@@ -21,6 +29,21 @@ RUN git clone --branch master --depth 1 \
     && python3 -m pip install --upgrade pip \
     && python3 -m pip install -r requirements.txt \
     && python3 -m pip install .
+
+# Crear conf.ini    
+RUN cd /workspace/cert-tools && mv conf.ini conf.ini.sample \ 
+&& echo "" > conf.ini \ 
+&& echo "# Issuer info" >> conf.ini \ 
+&& echo "issuer_id=${ISSUER_ID}" >> conf.ini \ 
+&& echo "# Template additional fields" >> conf.ini \ 
+&& echo "additional_global_fields=${ADDITIONAL_GLOBAL_FIELDS}" >> conf.ini \ 
+&& echo "additional_per_recipient_fields=${ADDITIONAL_PER_RECIPIENT_FIELDS}" >> conf.ini \  
+&& echo "# Directories" >> conf.ini \ 
+&& echo "data_dir=sample_data" >> conf.ini \ 
+&& echo "template_dir=certificate_templates" >> conf.ini \ 
+&& echo "template_file_name=test.json" >> conf.ini \ 
+&& echo "unsigned_certificates_dir=unsigned_certificates" >> conf.ini \ 
+&& echo "roster=rosters/roster_testnet.csv" >> conf.ini 
 
 # Crear template
 RUN cd /workspace/cert-tools && create-certificate-template -c conf.ini

@@ -3,11 +3,14 @@ services:
     build:
       context: .
       dockerfile: cert-tools/Dockerfile.cert-tools
+      args:
+        ISSUER_ID: "${ISSUER_ID}"
+        ADDITIONAL_GLOBAL_FIELDS: "${ADDITIONAL_GLOBAL_FIELDS}"
+        ADDITIONAL_PER_RECIPIENT_FIELDS: "${ADDITIONAL_PER_RECIPIENT_FIELDS}"
     container_name: cert-tools
     working_dir: /workspace/cert-tools
     volumes:
       - ./cert-tools/data/rosters/roster_testnet.csv:/workspace/cert-tools/sample_data/rosters/roster_testnet.csv
-      - ./cert-tools/conf.ini:/workspace/cert-tools/conf.ini
       - ./shared/unsigned_certificates:/workspace/cert-tools/sample_data/unsigned_certificates
     tty: true
     stdin_open: true
@@ -17,6 +20,10 @@ services:
     build:
       context: .
       dockerfile: cert-issuer/Dockerfile.cert-issuer
+      args:
+        ISSUING_ADDRESS: "${ISSUING_ADDRESS}"
+        VERIFICATION_METHOD: "${VERIFICATION_METHOD}"
+        CHAIN: "${CHAIN}"
     container_name: cert-issuer
     working_dir: /workspace/cert-issuer
     environment:
@@ -24,7 +31,6 @@ services:
     volumes:
       - ./shared/unsigned_certificates:/workspace/cert-issuer/data/unsigned_certificates
       - ./shared/blockchain_certificates:/workspace/cert-issuer/data/blockchain_certificates
-      - ./cert-issuer/conf.ini:/workspace/cert-issuer/conf.ini
       - ${PRIVATE_KEY_PATH}:/workspace/cert-issuer/pk_issuer.txt
       - ./cert-issuer/issue-certificates.sh:/workspace/cert-issuer/issue-certificates.sh
     tty: true

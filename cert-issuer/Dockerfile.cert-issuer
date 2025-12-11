@@ -2,6 +2,13 @@ FROM ubuntu:22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
+ARG ISSUING_ADDRESS
+ARG VERIFICATION_METHOD
+ARG CHAIN
+ENV ISSUING_ADDRESS=${ISSUING_ADDRESS}
+ENV VERIFICATION_METHOD=${VERIFICATION_METHOD}
+ENV CHAIN=${CHAIN}
+
 # Python3 + pip + git
 RUN apt-get update && \
     apt-get install -y \
@@ -30,6 +37,27 @@ RUN SITEPKG=$(python3 -c "import site; print(site.getsitepackages()[0])") \
     && sed -i 's/getTransactionCount/get_transaction_count/g' "$FILE" \
     && sed -i 's/self\.w3\.eth\.send_raw_transaction(tx)\.hex()/self.w3.eth.send_raw_transaction(HexBytes(tx)).hex()/' "$FILE" \
     && echo "Parche aplicado en: $FILE"
+
+RUN cd /workspace/cert-issuer \ 
+&& echo "" > conf.ini \ 
+&& echo "# Issuer info" >> conf.ini \ 
+&& echo "issuing_address=${ISSUING_ADDRESS}" >> conf.ini \ 
+&& echo "verification_method=${VERIFICATION_METHOD}" >> conf.ini \ 
+&& echo "" >> conf.ini \ 
+&& echo "# Red objetivo" >> conf.ini \ 
+&& echo "chain=${CHAIN}" >> conf.ini \ 
+&& echo "" >> conf.ini \ 
+&& echo "# Directorios" >> conf.ini \ 
+&& echo "unsigned_certificates_dir=/workspace/cert-issuer/data/unsigned_certificates" >> conf.ini \ 
+&& echo "blockchain_certificates_dir=/workspace/cert-issuer/data/blockchain_certificates" >> conf.ini \ 
+&& echo "work_dir=/workspace/cert-issuer/data/work" >> conf.ini \ 
+&& echo "" >> conf.ini \ 
+&& echo "# Clave privada (hex, sin 0x) guardada en archivo seguro" >> conf.ini \ 
+&& echo "key_file=/workspace/cert-issuer/pk_issuer.txt" >> conf.ini \ 
+&& echo "usb_name=/workspace/cert-issuer/data" >> conf.ini \ 
+&& echo "" >> conf.ini \ 
+&& echo "# Opcional para evitar prompts" >> conf.ini \ 
+&& echo "no_safe_mode" >> conf.ini
 
 # Directorio de trabajo por defecto
 WORKDIR /workspace/cert-issuer
