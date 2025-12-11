@@ -44,8 +44,6 @@ services:
       dockerfile: blockcerts-verifier/Dockerfile.blockcerts-verifier
       args:
         ETHERSCAN_API_KEY: "${ETHERSCAN_API_KEY}"
-    volumes:
-      - ./blockcerts-verifier/demo/explorer-api-overwrite-default.html:/workspace/blockcerts-verifier/demo/explorer-api-overwrite-default.html
     container_name: blockcerts-verifier
     ports:
     - "8002:8081"   # host:container
