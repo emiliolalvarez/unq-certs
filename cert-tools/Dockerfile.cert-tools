@@ -7,10 +7,12 @@ ARG ISSUER_ID
 ARG ADDITIONAL_GLOBAL_FIELDS
 ARG ADDITIONAL_PER_RECIPIENT_FIELDS
 ARG ADDITIONAL_FIELDS_SCHEMA
+ARG TEMPLATE_DISPLAY
 ENV ISSUER_ID=${ISSUER_ID}
 ENV ADDITIONAL_GLOBAL_FIELDS=${ADDITIONAL_GLOBAL_FIELDS}
 ENV ADDITIONAL_PER_RECIPIENT_FIELDS=${ADDITIONAL_PER_RECIPIENT_FIELDS}
 ENV ADDITIONAL_FIELDS_SCHEMA=${ADDITIONAL_FIELDS_SCHEMA}
+ENV TEMPLATE_DISPLAY=${TEMPLATE_DISPLAY}
 
 # Python3 + pip + git
 RUN apt-get update && \
@@ -49,7 +51,7 @@ RUN cd /workspace/cert-tools && mv conf.ini conf.ini.sample \
 
 # Crear template y agregar la definición de esquema de campos adicionales al bloque @context
 RUN cd /workspace/cert-tools && create-certificate-template -c conf.ini \
-&& sed -i "s|\"https://w3id.org/blockcerts/v3\"|\"https://w3id.org/blockcerts/v3\",\
-${ADDITIONAL_FIELDS_SCHEMA}|" sample_data/certificate_templates/test.json
+&& sed -i "s#\"https://w3id.org/blockcerts/v3\"#\"https://w3id.org/blockcerts/v3\", ${ADDITIONAL_FIELDS_SCHEMA}#" sample_data/certificate_templates/test.json \
+&& sed -i "s#__TEMPLATE_DISPLAY__#${TEMPLATE_DISPLAY}#" sample_data/certificate_templates/test.json
 
 WORKDIR /workspace/cert-tools
