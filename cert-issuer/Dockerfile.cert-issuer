@@ -12,6 +12,7 @@ ENV CHAIN=${CHAIN}
 # Python3 + pip + git
 RUN apt-get update && \
     apt-get install -y \
+      wkhtmltopdf \
       python3 \
       python3-pip \
       git \
@@ -27,7 +28,8 @@ RUN git clone --branch master --depth 1 \
     && cd /workspace/cert-issuer \
     && python3 -m pip install --upgrade pip  \
     && python3 -m pip install -r requirements.txt \
-    && python3 -m pip install . 
+    && python3 -m pip install .  \
+    && python3 -m pip install qrcode[pil]
 
 # Aplicar parche (hexbytes && replace camelCase with snake_case) 
 RUN SITEPKG=$(python3 -c "import site; print(site.getsitepackages()[0])") \

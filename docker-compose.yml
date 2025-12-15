@@ -34,6 +34,7 @@ services:
       - ./shared/blockchain_certificates:/workspace/cert-issuer/data/blockchain_certificates
       - ${PRIVATE_KEY_PATH}:/workspace/cert-issuer/pk_issuer.txt
       - ./cert-issuer/issue-certificates.sh:/workspace/cert-issuer/issue-certificates.sh
+      - ./cert-issuer/certs_to_pdf.py:/workspace/cert-issuer/certs_to_pdf.py
     tty: true
     stdin_open: true
     command: ["bash", "-c", "tail -f /dev/null"]
