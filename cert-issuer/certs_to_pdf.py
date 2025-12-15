@@ -20,27 +20,25 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     h1 {{ font-size: 24px; margin-bottom: 0; }}
     h2 {{ font-size: 18px; margin-top: 5px; color: #555; }}
     p  {{ font-size: 14px; line-height: 1.4; }}
-    .row {{ display: flex; justify-content: space-between; align-items: flex-start; }}
-    .qr {{ margin-left: 40px; }}
+    .qr-container {{ margin-top: 40px; text-align: left; }}
+    .qr-container img {{ width: 400px; height: auto; }}
+    .qr-caption {{ font-size: 12px; margin-bottom: 4px; color: #555; }}
   </style>
 </head>
 <body>
-  <div class="row">
-    <div class="text">
-      <h1>Universidad Nacional de Quilmes</h1>
-      <h2>Certificado de aprobación</h2>
-      <p>
-        Se certifica que <strong>{name}</strong> ha obtenido el título de
-        <strong>{degree}</strong> en <strong>{alumni}</strong>.
-      </p>
-      <p>
-        Calificación final: <strong>{grade}</strong>.
-      </p>
-    </div>
-    <div class="qr">
-      <p style="font-size:12px;margin-bottom:4px;">Certificado firmado (JSON):</p>
-      {qr_img_tag}
-    </div>
+  <h1>Universidad Nacional de Quilmes</h1>
+  <h2>Certificado de aprobación</h2>
+  <p>
+    Se certifica que <strong>{name}</strong> ha obtenido el título de
+    <strong>{degree}</strong> en <strong>{alumni}</strong>.
+  </p>
+  <p>
+    Calificación final: <strong>{grade}</strong>.
+  </p>
+
+  <div class="qr-container">
+    <div class="qr-caption">Certificado firmado (JSON):</div>
+    {qr_img_tag}
   </div>
 </body>
 </html>
