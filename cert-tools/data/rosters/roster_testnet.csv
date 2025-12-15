@@ -1,4 +1,4 @@
-name,pubkey,identity,final_grade,alumni_of
-Juan Pérez,ecdsa-koblitz-pubkey:msBCHdwaQ7N2ypBYupkp6uNxtr9Pg76imj,juan.perez@universidad.edu,9.5,https://www.issuer.org
-María García,ecdsa-koblitz-pubkey:mtKDYa5HGi9P8EWNe7MzC2zLpBDJ5g8QT,maria.garcia@universidad.edu,8.7,https://www.issuer.org
-Carlos López,ecdsa-koblitz-pubkey:n2j3PqYfZxvMHqAJHfq8VzPvLKjG7MnRT,carlos.lopez@universidad.edu,7.8,https://www.issuer.org
+name,pubkey,identity,final_grade,alumni_of,degree_name
+Juan Pérez,ecdsa-koblitz-pubkey:msBCHdwaQ7N2ypBYupkp6uNxtr9Pg76imj,juan.perez@universidad.edu,9.5,https://www.unq.edu.ar, Licenciatura en Informática
+María García,ecdsa-koblitz-pubkey:mtKDYa5HGi9P8EWNe7MzC2zLpBDJ5g8QT,maria.garcia@universidad.edu,8.7,https://www.unq.edu.ar, Licenciatura en Informática
+Carlos López,ecdsa-koblitz-pubkey:n2j3PqYfZxvMHqAJHfq8VzPvLKjG7MnRT,carlos.lopez@universidad.edu,7.8,https://www.unq.edu.ar, Licenciatura en Informática

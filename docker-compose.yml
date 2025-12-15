@@ -8,7 +8,6 @@ services:
         ADDITIONAL_GLOBAL_FIELDS: "${ADDITIONAL_GLOBAL_FIELDS}"
         ADDITIONAL_PER_RECIPIENT_FIELDS: "${ADDITIONAL_PER_RECIPIENT_FIELDS}"
         ADDITIONAL_FIELDS_SCHEMA: "${ADDITIONAL_FIELDS_SCHEMA}"
-        TEMPLATE_DISPLAY: "${TEMPLATE_DISPLAY}"
     container_name: cert-tools
     working_dir: /workspace/cert-tools
     volumes:
