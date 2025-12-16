@@ -27,7 +27,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     h2 {{ font-size: 18px; margin-top: 5px; color: #555; }}
     p  {{ font-size: 14px; line-height: 1.4; }}
     .qr-container {{ margin-top: 40px; text-align: left; }}
-    .qr-container img {{ width: 140px; height: auto; }}
+    .qr-container img {{ width: 480px; height: auto; }}
     .qr-caption {{ font-size: 12px; margin-bottom: 4px; color: #555; }}
   </style>
 </head>
