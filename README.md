@@ -122,93 +122,63 @@ Nota: en vez de una clave de tipo JWK se puede usar una publicKeyHex
 
 ## Instrucciones
 
-### 1. Configuración de did:web document & issuer profile
+1. Configuración de did:web document & issuer profile
+  1.1. Crear el archivo `did.json` en la carpeta `example.com/.well-known/did.json`.
+  1.2. Crear el archivo `issuer-blockcerts.json` en la carpeta `exmpale.com/issuer-blockcerts.json`.
 
-#### 1.1. Crear el archivo `did.json` en la carpeta `example.com/.well-known/did.json`.
+2. Crear API keys para Sepolia y Etherscan.
 
-#### 1.2. Crear el archivo `issuer-blockcerts.json` en la carpeta `exmpale.com/issuer-blockcerts.json`.
+3. Editar el archivo `.env` y agregar las API keys obtenidas. Por ejemplo:
 
-### 2. Crear API keys para Sepolia y Etherscan.
-
-### 3. Editar el archivo `.env` y configurar las variables de entorno necesarias:
-
-#### 3.1. Blockchain network
-
-```ini
+```bash
 SEPOLIA_RPC_URL="https://sepolia.infura.io/v3/69c54f6a69174135bdd2e522d13d3eef"
 ETHERSCAN_API_KEY="UIE4KAQURVWRPVH3IP1181W7NN1YBXZ2DI"
 ```
-#### 3.2. Cert-tools 
+4. Configurar cert-tools
+  4.1. Editar en el archivo `cert-tools/conf.ini` el atributo `issuer_id` para que apunte al perfil
+      público del emisor.
+      Por ejemplo:
+      ```ini
+      issuer_id = did:web:emiliolalvarez.github.io
+      ```
+  4.2. Editar el archivo `cert-tools/template/test.json` para que apunte al perfil público del emisor.
+      Por ejemplo:
+      ```ini
+      issuer = did:web:emiliolalvarez.github.io
+      ```
+5. Editar en el archivo `cert-issuer/conf.ini` los atributos `issuing_address` y `verification_method`.
+    Por ejemplo:
+    ```ini
+    issuing_address = 0x8f64f436d9c0806a7662df1541a47e5ff3e36923 
+    verification_method = did:web:emiliolalvarez.github.io#key-1
+    ```
+    donde `0x8f64f436d9c0806a7662df1541a47e5ff3e36923` es la dirección publica de la cuenta que se usará para emitir los certificados. Está es la misma dirección que se usó en la definición del perfil público.
+6. Editar el archivo `blockcerts-verifier/demo/explorer-api-overwrite-default.html` para que utilice etherscan como API con nuestra API key.
+    Por ejemplo:
+    ```html
+    const explorerAPI = {
+      serviceName: 'etherscan',
+      key: 'UIE4KAQURVWRPVH3IP1181W7NN1YBXZ2DI',
+      keyPropertyName: 'apikey'
+    };
+    ```
+7.  Correr `docker compose build --no-cache` para construir los contenedores.
 
-##### 3.2.1. Editar en el archivo .env la variable `ISSUER_ID` para que apunte al perfil público del emisor.
+8.  Correr `docker compose up -d` para iniciar los contenedores.
 
-Por ejemplo:
-```ini
-ISSUER_ID="did:web:emiliolalvarez.github.io"
-```
-##### 3.2.2. Editar en el archivo .env la variable `ADDITIONAL_GLOBAL_FIELDS` con la configuración de los campos globales
-
-Por ejemplo:
-```ini
-ADDITIONAL_GLOBAL_FIELDS='{"fields": [{"path": "$.nonce","value": "sec:nonce"}, {"path": "$.issuer","value": "did:web:emiliolalvarez.github.io"}]}'
-```    
-##### 3.2.3. Editar en el archivo .env la variable `ADDITIONAL_PER_RECIPIENT_FIELDS` con la configuración de los campos adicionales del destinatario.
-
-Por ejemplo:
-```ini
-ADDITIONAL_PER_RECIPIENT_FIELDS='{"fields": [{"path": "$.credentialSubject.finalGrade","value": "*|FINAL_GRADE|*","csv_column": "final_grade"}, {"path": "$.credentialSubject.alumniOf.id","value": "*|ALUMNI_OF|*","csv_column": "alumni_of"}]}'
-```
-##### 3.2.4. Editar en el archivo .env la variable `ADDITIONAL_FIELDS_SCHEMA` con la definición del schema de los campos adicionales agregados.
-
-Por ejemplo:
-```ini
-ADDITIONAL_FIELDS_SCHEMA='{"alumniOf": {"@id": "https://schema.org/alumniOf", "@type": "@id"}, "finalGrade": "https://schema.org/gradeValue"}'
-```
-#### 3.3. Cert-issuer
-
-##### 3.3.1. Issuing address
-Por ejemplo:
-```ini
-ISSUING_ADDRESS="0x8f64f436d9c0806a7662df1541a47e5ff3e36923"
-```
-donde `0x8f64f436d9c0806a7662df1541a47e5ff3e36923` es la dirección publica de la cuenta que se usará para emitir los certificados. Está es la misma dirección que se usó en la definición del perfil público.
-
-##### 3.3.2. Verification method
-Por ejemplo:
-```ini
-VERIFICATION_METHOD="did:web:emiliolalvarez.github.io#key-1"
-```
-##### 3.3.3. Chain
-Por ejemplo:
-```ini
-CHAIN="ethereum_sepolia"
-```  
-### 4. Docker compose build & up
-```bash 
-# Construir contenedores
-docker compose build --no-cache
-# Inciar contenedores
-docker compose up -d
-```
-### 5.  Generar el batch de unsigned certificates:
-
-Si no existe el template o queremos regenerarlo, ejecutar primero:
-```bash
-docker exec cert-tools create-certificate-template -c conf.ini
-```
-Luego generar el batch de unsigned certificates:
+9.  Generar el batch de unsigned certificates:
 ```bash
 docker exec cert-tools instantiate-certificate-batch -c conf.ini
 ```
 Los certificados se generarán en el directorio `shared/unsigned_certificates`
 
-### 6.  Firmar certifiados:
+10.  Firmar certifiados:
 
 ```bash
 docker exec cert-issuer ./issue-certificates.sh
 ```
 Los certificados se firmados serán guardados en el directorio `shared/blockchain_certificates`
 
-### 7. Verificar certificados
+11. Verificar certificados
 
 Ir a `https://localhost:8002/explorer-api-overwrite-default.html` y verificar cualquier certificado firmado (carpeta `shared/blockchain_certificates`)
