@@ -61,7 +61,7 @@ def build_verifier_url(json_compact: str) -> str:
     # Base64 URL-safe del JSON (sin saltos, sin espacios)
     b64 = base64.urlsafe_b64encode(json_compact.encode("utf-8")).decode("ascii")
     # Escapar para usar como valor de query param
-    cert_param = urllib.parse.quote_plus(b64_stripped)
+    cert_param = urllib.parse.quote_plus(b64)
     # Armar la URL final
     return f"{BASE_URL}?cert={cert_param}"
 
