@@ -18,6 +18,17 @@ WORKDIR /workspace/blockcerts-verifier
 
 # Reemplazar API key
 RUN sed -i "s|key: 'a-key'|key: '${ETHERSCAN_API_KEY}'|" demo/explorer-api-overwrite-default.html
+# Agregar auto carga de certificado via src si el parámetro "cert" está presente en el query string
+RUN sed -i '/verifierElement.explorerAPIs = \[explorerAPI\];/a \
+  const params = new URLSearchParams(window.location.search); \
+  const certParam = params.get("cert"); \
+  if (certParam) { \
+    const decoded = decodeURIComponent(certParam); \
+    const b64 = decoded.replace(/-/g, "+").replace(/_/g, "/"); \
+    const jsonStr = atob(b64); \
+    const cert = JSON.parse(jsonStr); \
+    verifierElement.setAttribute("src", JSON.stringify(cert)); \
+  }' demo/explorer-api-overwrite-default.html
 
 
 RUN npm install
