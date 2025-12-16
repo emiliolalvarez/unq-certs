@@ -2,9 +2,6 @@ FROM node:24
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-ARG ETHERSCAN_API_KEY
-ENV ETHERSCAN_API_KEY=${ETHERSCAN_API_KEY}
-
 RUN apt-get update && \
     apt-get install -y git && \
     rm -rf /var/lib/apt/lists/*
@@ -16,11 +13,12 @@ RUN git clone --branch master --depth 1 \
 
 WORKDIR /workspace/blockcerts-verifier
 
-# Reemplazar API key
-RUN sed -i "s|key: 'a-key'|key: '${ETHERSCAN_API_KEY}'|" demo/explorer-api-overwrite-default.html
-
-
 RUN npm install
+
+# --- API KEY EN BUILD TIME (parchea dependencias antes del build) ---
+ARG ETHERSCAN_API_KEY
+ENV ETHERSCAN_API_KEY=${ETHERSCAN_API_KEY}
+
 
 # Build final
 RUN npm run build

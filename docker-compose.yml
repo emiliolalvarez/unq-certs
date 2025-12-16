@@ -25,6 +25,7 @@ services:
         ISSUING_ADDRESS: "${ISSUING_ADDRESS}"
         VERIFICATION_METHOD: "${VERIFICATION_METHOD}"
         CHAIN: "${CHAIN}"
+        VERIFIER_BASE_URL: "${VERIFIER_BASE_URL}"
     container_name: cert-issuer
     working_dir: /workspace/cert-issuer
     environment:
