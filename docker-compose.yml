@@ -46,9 +46,24 @@ services:
       dockerfile: Dockerfile.blockcerts-verifier
       args:
         ETHERSCAN_API_KEY: "${ETHERSCAN_API_KEY}"
+        DID_RESOLVER_URL: "${DID_RESOLVER_URL}"
     container_name: blockcerts-verifier
     ports:
     - "8002:8081"   # host:container
     working_dir: /workspace/blockcerts-verifier
     tty: true
     stdin_open: true
+  
+  did-resolver:
+    build:
+      context: ./did-resolver
+      dockerfile: Dockerfile.did-resolver
+    container_name: did-resolver
+    ports:
+      - "8003:8080"   # host:contenedor
+    environment:
+      - NODE_ENV=production
+      - CERT_PATH=/certs/cert.pem
+      - KEY_PATH=/certs/key.pem
+    volumes:
+      - ./did-resolver/certs:/certs:ro  

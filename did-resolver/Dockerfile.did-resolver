@@ -1,0 +1,14 @@
+FROM node:18-alpine
+
+WORKDIR /app
+
+COPY package*.json ./
+
+# En npm 8/9+: --omit=dev para instalar sólo prod
+RUN npm install --omit=dev
+
+COPY src ./src
+
+EXPOSE 8080
+
+CMD ["node", "src/index.js"]

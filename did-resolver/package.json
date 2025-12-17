@@ -1,0 +1,13 @@
+{
+  "name": "did-web-resolver",
+  "version": "1.0.0",
+  "description": "Minimal did:web resolver compatible with Blockcerts didResolverUrl",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "express": "^4.19.0"
+  }
+}

@@ -3,10 +3,12 @@ FROM node:24
 ENV DEBIAN_FRONTEND=noninteractive
 
 ARG ETHERSCAN_API_KEY
+ARG DID_RESOLVER_URL
 ENV ETHERSCAN_API_KEY=${ETHERSCAN_API_KEY}
+ENV DID_RESOLVER_URL=${DID_RESOLVER_URL}
 
 RUN apt-get update && \
-    apt-get install -y git && \
+    apt-get install -y git vim && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /workspace
@@ -18,8 +20,9 @@ WORKDIR /workspace/blockcerts-verifier
 
 COPY ./index.html /workspace/blockcerts-verifier/demo/index.html 
 
-# Reemplazar API key
+# Reemplazar API key y DID resolver URL
 RUN sed -i "s|__ETHERSCAN_API_KEY__|${ETHERSCAN_API_KEY}|" demo/index.html
+RUN sed -i "s|__DID_RESOLVER_URL__|${DID_RESOLVER_URL}|" demo/index.html
 
 
 RUN npm install
