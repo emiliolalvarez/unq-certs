@@ -42,8 +42,8 @@ services:
 
   blockcerts-verifier:
     build:
-      context: .
-      dockerfile: blockcerts-verifier/Dockerfile.blockcerts-verifier
+      context: ./blockcerts-verifier
+      dockerfile: Dockerfile.blockcerts-verifier
       args:
         ETHERSCAN_API_KEY: "${ETHERSCAN_API_KEY}"
     container_name: blockcerts-verifier
