@@ -107,7 +107,7 @@ def generate_pdf_for_cert(json_path: pathlib.Path):
     data = json.loads(raw)
 
     # Minificar JSON para el parámetro (sin espacios ni saltos de línea)
-    json_compact = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    json_compact = json.dumps(data, ensure_ascii=True, separators=(",", ":"))
 
     # Construir HTML con datos + QR (que ahora apunta al verifier)
     html = build_html_from_cert(data, json_compact)
