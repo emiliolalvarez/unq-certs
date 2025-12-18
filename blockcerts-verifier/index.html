@@ -5,6 +5,7 @@
         <meta name="viewport" content="width=device-width, minimum-scale=1, initial-scale=1, user-scalable=yes">
 
         <title>blockcerts-verifier demo</title>
+        <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
         <script src="./@webcomponents/webcomponentsjs/webcomponents-loader.js"></script>
         <script type="module" src="./index.js"></script>
 
@@ -45,12 +46,36 @@
             const verifierElement = document.querySelectorAll('blockcerts-verifier')[0];
             const params = new URLSearchParams(window.location.search);   
             const certParam = params.get("cert");   
-            if (certParam) {     
+            if (certParam) {
+              try {
+                // 1) Base64 URL-safe -> base64 estándar
                 const b64 = certParam.replace(/-/g, '+').replace(/_/g, '/');
-                const jsonStr = atob(b64);
+
+                // 2) base64 -> Uint8Array (bytes comprimidos)
+                function base64ToUint8Array(base64) {
+                  const binary = atob(base64);
+                  const len = binary.length;
+                  const bytes = new Uint8Array(len);
+                  for (let i = 0; i < len; i++) {
+                    bytes[i] = binary.charCodeAt(i);
+                  }
+                  return bytes;
+                }
+
+                const compressedBytes = base64ToUint8Array(b64);
+
+                // 3) zlib inflate -> string JSON
+                const jsonStr = window.pako.inflate(compressedBytes, { to: 'string' });
+
+                // 4) parsear JSON y pasarlo al componente
                 const cert = JSON.parse(jsonStr);
-                const stringifiedCert = JSON.stringify(cert); 
+                const stringifiedCert = JSON.stringify(cert);
+
+                console.log('[cert-from-qr]', stringifiedCert);
                 verifierElement.setAttribute('src', stringifiedCert);
+              } catch (e) {
+                console.error('[cert-from-qr] Error al decodificar/descomprimir cert:', e);
+              }
             }
           });
         </script>

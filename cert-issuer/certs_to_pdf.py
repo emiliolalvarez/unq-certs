@@ -6,6 +6,7 @@ import io
 import base64
 import os
 import urllib.parse
+import zlib
 
 import qrcode
 
@@ -55,21 +56,29 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 def build_verifier_url(json_compact: str) -> str:
     """
     Construye la URL:
-      BASE_URL?cert=<base64_url(json_compact)>
-    usando base64 URL-safe y escapando para query string.
+      BASE_URL?cert=<base64_url(zlib(json_compact))>
+    usando zlib para comprimir el JSON y base64 URL-safe.
     """
-    # Base64 URL-safe del JSON (sin saltos, sin espacios)
-    b64 = base64.urlsafe_b64encode(json_compact.encode("utf-8")).decode("ascii")
-    # Escapar para usar como valor de query param
+    # 1) JSON -> bytes UTF-8
+    data = json_compact.encode("utf-8")
+
+    # 2) Comprimir con zlib (nivel 9 = máxima compresión)
+    compressed = zlib.compress(data, level=9)
+
+    # 3) Base64 URL-safe (apto para usar en query string)
+    b64 = base64.urlsafe_b64encode(compressed).decode("ascii")
+
+    # 4) Escapar para query param
     cert_param = urllib.parse.quote_plus(b64)
-    # Armar la URL final
+
     return f"{BASE_URL}?cert={cert_param}"
+
 
 def build_qr_img_tag(verifier_url: str) -> str:
     """Genera un PNG con la URL del verifier y devuelve un <img> embebido en base64."""
     qr = qrcode.QRCode(
         version=None,  # que la librería elija versión adecuada
-        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        error_correction=qrcode.constants.ERROR_CORRECT_L,
         box_size=4,
         border=2,
     )
