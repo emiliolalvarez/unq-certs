@@ -1,4 +1,4 @@
-FROM node:24
+FROM node:20
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -24,11 +24,14 @@ COPY ./index.html /workspace/blockcerts-verifier/demo/index.html
 RUN sed -i "s|__ETHERSCAN_API_KEY__|${ETHERSCAN_API_KEY}|" demo/index.html
 RUN sed -i "s|__DID_RESOLVER_URL__|${DID_RESOLVER_URL}|" demo/index.html
 
-
 RUN npm install
 
-# Build final
-RUN npm run build
+# Parche: @blockcerts/ecdsa-secp256k1-verification-key-2019 usa require('buffer')
+# que no existe en browser. preferBuiltins:true hace que Rollup lo ignore en vez de
+# resolverlo al paquete npm → "buffer$3 is not defined" en runtime.
+# npm run start usa rollup.dev.config.mjs, por eso se parchea ese archivo.
+RUN npm install buffer \
+    && sed -i 's/preferBuiltins: true/preferBuiltins: false/' rollup.dev.config.mjs
 
 EXPOSE 8081
 CMD ["npm", "run", "start"]
