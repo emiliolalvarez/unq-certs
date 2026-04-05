@@ -42,7 +42,10 @@ RUN SITEPKG=$(python3 -c "import site; print(site.getsitepackages()[0])") \
     && sed -i 's/\.eth\.sendRawTransaction/.eth.send_raw_transaction/g' "$FILE" \
     && sed -i 's/\.eth\.getTransactionCount/.eth.get_transaction_count/g' "$FILE" \
     && sed -i 's/self\.w3\.eth\.send_raw_transaction(tx)\.hex()/self.w3.eth.send_raw_transaction(HexBytes(tx)).hex()/' "$FILE" \
-    && echo "Parche aplicado en: $FILE"
+    && echo "Parche aplicado en: $FILE" \
+    && FILE2="$SITEPKG/cert_issuer/blockchain_handlers/ethereum/signer.py" \
+    && sed -i "s/sign_transaction(transaction_to_sign, wif)\['rawTransaction'\]/sign_transaction(transaction_to_sign, wif).raw_transaction/" "$FILE2" \
+    && echo "Parche aplicado en: $FILE2"
 
 RUN cd /workspace/cert-issuer \ 
 && echo "" > conf.ini \ 
