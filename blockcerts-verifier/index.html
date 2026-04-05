@@ -18,64 +18,56 @@
             }
           };
 
-          document.addEventListener('DOMContentLoaded', function () { 
-            const OriginalXHR = window.XMLHttpRequest;
-            function PatchedXHR() {
-              const xhr = new OriginalXHR();
-              const originalOpen = xhr.open;
-              xhr.open = function(method, url, async, user, password) {
-                try {
-                  console.log('[patched XHR] URL original:', url);
-                  if (typeof url === 'string' &&
-                      url.startsWith('https://api.etherscan.io/v2/api') &&
-                      !url.includes('apikey=')) {
-
-                    const sep = url.includes('?') ? '&' : '?';
-                    url = `${url}${sep}apikey=__ETHERSCAN_API_KEY__`;
-
-                    console.log('[patched XHR] URL con apikey:', url);
-                  }
-                } catch (e) {
-                  console.warn('[patched XHR] error al procesar URL:', e);
-                }
-                return originalOpen.call(this, method, url, async, user, password);
-              };
-              return xhr;
-            }
-            window.XMLHttpRequest = PatchedXHR;
+          document.addEventListener('DOMContentLoaded', function () {
             const verifierElement = document.querySelectorAll('blockcerts-verifier')[0];
+
+            // Configurar Etherscan API key usando la API oficial del componente.
+            // IMPORTANTE: explorerAPIs debe llegar al store Redux ANTES de que se
+            // cargue el certificado (src), porque _propertiesChanged procesa src
+            // antes que explorerAPIs cuando ambos cambian en el mismo ciclo de
+            // LitElement. Sin el requestAnimationFrame, la verificación arranca
+            // sin API key → Etherscan falla → cae a BlockCypher (no soporta Sepolia).
+            verifierElement.explorerAPIs = [{
+              serviceName: 'etherscan',
+              key: '__ETHERSCAN_API_KEY__',
+              keyPropertyName: 'apikey'
+            }];
+
             const params = new URLSearchParams(window.location.search);   
             const certParam = params.get("cert");   
             if (certParam) {
-              try {
-                // 1) Base64 URL-safe -> base64 estándar
-                const b64 = certParam.replace(/-/g, '+').replace(/_/g, '/');
+              // Esperar un frame para que explorerAPIs se propague al store
+              requestAnimationFrame(function () {
+                try {
+                  // 1) Base64 URL-safe -> base64 estándar
+                  const b64 = certParam.replace(/-/g, '+').replace(/_/g, '/');
 
-                // 2) base64 -> Uint8Array (bytes comprimidos)
-                function base64ToUint8Array(base64) {
-                  const binary = atob(base64);
-                  const len = binary.length;
-                  const bytes = new Uint8Array(len);
-                  for (let i = 0; i < len; i++) {
-                    bytes[i] = binary.charCodeAt(i);
+                  // 2) base64 -> Uint8Array (bytes comprimidos)
+                  function base64ToUint8Array(base64) {
+                    const binary = atob(base64);
+                    const len = binary.length;
+                    const bytes = new Uint8Array(len);
+                    for (let i = 0; i < len; i++) {
+                      bytes[i] = binary.charCodeAt(i);
+                    }
+                    return bytes;
                   }
-                  return bytes;
+
+                  const compressedBytes = base64ToUint8Array(b64);
+
+                  // 3) zlib inflate -> string JSON
+                  const jsonStr = window.pako.inflate(compressedBytes, { to: 'string' });
+
+                  // 4) parsear JSON y pasarlo al componente
+                  const cert = JSON.parse(jsonStr);
+                  const stringifiedCert = JSON.stringify(cert);
+
+                  console.log('[cert-from-qr]', stringifiedCert);
+                  verifierElement.setAttribute('src', stringifiedCert);
+                } catch (e) {
+                  console.error('[cert-from-qr] Error al decodificar/descomprimir cert:', e);
                 }
-
-                const compressedBytes = base64ToUint8Array(b64);
-
-                // 3) zlib inflate -> string JSON
-                const jsonStr = window.pako.inflate(compressedBytes, { to: 'string' });
-
-                // 4) parsear JSON y pasarlo al componente
-                const cert = JSON.parse(jsonStr);
-                const stringifiedCert = JSON.stringify(cert);
-
-                console.log('[cert-from-qr]', stringifiedCert);
-                verifierElement.setAttribute('src', stringifiedCert);
-              } catch (e) {
-                console.error('[cert-from-qr] Error al decodificar/descomprimir cert:', e);
-              }
+              });
             }
           });
         </script>

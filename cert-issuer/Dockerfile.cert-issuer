@@ -24,23 +24,29 @@ RUN apt-get update && \
 RUN mkdir -p /workspace
 WORKDIR /workspace
 
-# Clonar repo (branch issuerTestConfiguration) e instalar cert-issuer
+# Pineado a commit 62642ea (2026-04-04) — último verificado funcionando
 RUN git clone --branch master --depth 1 \
     https://github.com/blockchain-certificates/cert-issuer.git \
     && cd /workspace/cert-issuer \
+    && git fetch --depth 1 origin 62642ea && git checkout 62642ea \
     && python3 -m pip install --upgrade pip  \
     && python3 -m pip install -r requirements.txt \
     && python3 -m pip install .  \
     && python3 -m pip install qrcode[pil]
 
-# Aplicar parche (hexbytes && replace camelCase with snake_case) 
+# Aplicar parche (hexbytes && replace camelCase with snake_case en llamadas Python de web3.py)
+# NOTA: solo se reemplazan las llamadas al API Python (self.w3.eth.*), NO los strings de protocolo
+# JSON-RPC (eth_sendRawTransaction) ni los parámetros de Etherscan API (action=eth_sendRawTransaction)
 RUN SITEPKG=$(python3 -c "import site; print(site.getsitepackages()[0])") \
     && FILE="$SITEPKG/cert_issuer/blockchain_handlers/ethereum/connectors.py" \
     && grep -q 'from hexbytes import HexBytes' "$FILE" || sed -i '1i from hexbytes import HexBytes' "$FILE" \
-    && sed -i 's/sendRawTransaction/send_raw_transaction/g' "$FILE" \
-    && sed -i 's/getTransactionCount/get_transaction_count/g' "$FILE" \
+    && sed -i 's/\.eth\.sendRawTransaction/.eth.send_raw_transaction/g' "$FILE" \
+    && sed -i 's/\.eth\.getTransactionCount/.eth.get_transaction_count/g' "$FILE" \
     && sed -i 's/self\.w3\.eth\.send_raw_transaction(tx)\.hex()/self.w3.eth.send_raw_transaction(HexBytes(tx)).hex()/' "$FILE" \
-    && echo "Parche aplicado en: $FILE"
+    && echo "Parche aplicado en: $FILE" \
+    && FILE2="$SITEPKG/cert_issuer/blockchain_handlers/ethereum/signer.py" \
+    && sed -i "s/sign_transaction(transaction_to_sign, wif)\['rawTransaction'\]/sign_transaction(transaction_to_sign, wif).raw_transaction/" "$FILE2" \
+    && echo "Parche aplicado en: $FILE2"
 
 RUN cd /workspace/cert-issuer \ 
 && echo "" > conf.ini \ 

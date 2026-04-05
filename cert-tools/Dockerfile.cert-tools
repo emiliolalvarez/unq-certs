@@ -24,10 +24,11 @@ RUN apt-get update && \
 RUN mkdir -p /workspace
 WORKDIR /workspace
 
-# Clonar repo y preparar entorno
+# Pineado a commit ac6a4ff (2026-04-04) — último verificado funcionando
 RUN git clone --branch master --depth 1 \
     https://github.com/blockchain-certificates/cert-tools.git \
     && cd /workspace/cert-tools \
+    && git fetch --depth 1 origin ac6a4ff && git checkout ac6a4ff \
     && python3 -m pip install --upgrade pip \
     && python3 -m pip install -r requirements.txt \
     && python3 -m pip install .
