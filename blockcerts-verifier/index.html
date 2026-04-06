@@ -21,16 +21,16 @@
           document.addEventListener('DOMContentLoaded', function () {
             const verifierElement = document.querySelectorAll('blockcerts-verifier')[0];
 
-            // Configurar Etherscan API key usando la API oficial del componente.
+            // Configurar blockchain explorer API usando la API oficial del componente.
             // IMPORTANTE: explorerAPIs debe llegar al store Redux ANTES de que se
             // cargue el certificado (src), porque _propertiesChanged procesa src
             // antes que explorerAPIs cuando ambos cambian en el mismo ciclo de
             // LitElement. Sin el requestAnimationFrame, la verificación arranca
             // sin API key → Etherscan falla → cae a BlockCypher (no soporta Sepolia).
             verifierElement.explorerAPIs = [{
-              serviceName: 'etherscan',
-              key: '__ETHERSCAN_API_KEY__',
-              keyPropertyName: 'apikey'
+              serviceName: '__BLOCKCHAIN_EXPLORER_SERVICE_NAME__',
+              key: '__BLOCKCHAIN_EXPLORER_API_KEY__',
+              keyPropertyName: '__BLOCKCHAIN_EXPLORER_SERVICE_KEY_PROPERTY_NAME__'
             }];
 
             const params = new URLSearchParams(window.location.search);   

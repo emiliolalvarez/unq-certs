@@ -45,7 +45,9 @@ services:
       context: ./blockcerts-verifier
       dockerfile: Dockerfile.blockcerts-verifier
       args:
-        ETHERSCAN_API_KEY: "${ETHERSCAN_API_KEY}"
+        BLOCKCHAIN_EXPLORER_API_KEY: "${BLOCKCHAIN_EXPLORER_API_KEY}"
+        BLOCKCHAIN_EXPLORER_SERVICE_NAME: "${BLOCKCHAIN_EXPLORER_SERVICE_NAME}"
+        BLOCKCHAIN_EXPLORER_SERVICE_KEY_PROPERTY_NAME: "${BLOCKCHAIN_EXPLORER_SERVICE_KEY_PROPERTY_NAME}"
         DID_RESOLVER_URL: "${DID_RESOLVER_URL}"
     container_name: blockcerts-verifier
     ports:
