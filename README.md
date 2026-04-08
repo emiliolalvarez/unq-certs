@@ -181,4 +181,4 @@ Los certificados se firmados serán guardados en el directorio `shared/blockchai
 
 11. Verificar certificados
 
-Ir a `https://localhost:8002/explorer-api-overwrite-default.html` y verificar cualquier certificado firmado (carpeta `shared/blockchain_certificates`)
+Ir a `https://localhost:8002/index.html` y verificar cualquier certificado firmado (carpeta `shared/blockchain_certificates`)
