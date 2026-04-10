@@ -1,0 +1,14 @@
+{
+  "template": "academic-degree",
+  "recipients": [
+    {
+      "recipient_name": "Juan Pérez",
+      "pubkey": "ecdsa-koblitz-pubkey:msBCHdwaQ7N2ypBYupkp6uNxtr9Pg76imj",
+      "identity": "juan.perez@universidad.edu",
+      "final_grade": "9.5",
+      "alumni_of": "https://www.unq.edu.ar",
+      "degree_name": "Licenciado en Informática",
+      "display_content": "<div style=\"font-family: sans-serif; max-width: 700px; margin: 0 auto; text-align: center;\"><h1>Universidad Nacional de Quilmes</h1><h2>Certificado de título</h2><p style=\"margin-top: 2em; font-size: 1.1em;\">La Universidad Nacional de Quilmes certifica que <strong>Juan Pérez</strong> se ha recibido de <strong>Licenciado en Informática</strong>.</p></div>"
+    }
+  ]
+}

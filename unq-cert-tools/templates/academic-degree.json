@@ -1,0 +1,26 @@
+{
+  "context": [
+    "https://www.w3.org/2018/credentials/v1",
+    "https://w3id.org/blockcerts/v3",
+    {
+      "alumniOf": {"@id": "https://schema.org/alumniOf", "@type": "@id"},
+      "finalGrade": "https://schema.org/gradeValue",
+      "name": "https://schema.org/name",
+      "educationalCredentialAwarded": "https://schema.org/educationalCredentialAwarded"
+    }
+  ],
+  "type": ["VerifiableCredential", "BlockcertsCredential"],
+  "nonce": "sec:nonce",
+  "display": {"content_media_type": "text/html"},
+  "credential_subject": {
+    "id_source": "pubkey",
+    "fields": {
+      "alumniOf": {"source": "alumni_of", "type": "id_object", "required": true},
+      "finalGrade": {"source": "final_grade", "type": "string", "required": true},
+      "educationalCredentialAwarded": {"source": "degree_name", "type": "string", "required": true},
+      "name": {"source": "recipient_name", "type": "string", "required": true}
+    }
+  },
+  "name_source": "degree_name",
+  "display_content_source": "display_content"
+}

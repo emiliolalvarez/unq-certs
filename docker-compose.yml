@@ -68,4 +68,24 @@ services:
       - CERT_PATH=/certs/cert.pem
       - KEY_PATH=/certs/key.pem
     volumes:
-      - ./did-resolver/certs:/certs:ro  
+      - ./did-resolver/certs:/certs:ro
+
+  unq-cert-tools:
+    build:
+      context: ./unq-cert-tools
+      dockerfile: Dockerfile
+    container_name: unq-cert-tools
+    ports:
+      - "8004:8004"
+    environment:
+      UNQ_ISSUER_ID: "${ISSUER_ID}"
+      UNQ_OUTPUT_DIR: "/workspace/unsigned_certificates"
+    volumes:
+      - ./shared/unsigned_certificates:/workspace/unsigned_certificates
+      - ./unq-cert-tools/templates:/app/templates
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8004/health')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3

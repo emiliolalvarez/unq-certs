@@ -3,3 +3,8 @@ shared/blockchain_certificates/*
 shared/unsigned_certificates/*
 **/node_modules/
 **/.atl
+**/__pycache__/
+**/*.pyc
+**/.venv/
+**/*.egg-info/
+**/.pytest_cache/
