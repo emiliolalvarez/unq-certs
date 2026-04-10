@@ -14,7 +14,7 @@
   "issuanceDate": "*|DATE|*",
   "id": "urn:uuid:*|CERTUID|*",
   "credentialSubject": {
-    "id": "ecdsa-koblitz-pubkey:*|PUBKEY|*",
+    "id": "*|PUBKEY|*",
     "alumniOf": {"id": "*|ALUMNI_OF|*"},
     "finalGrade": "*|FINAL_GRADE|*",
     "educationalCredentialAwarded": "*|DEGREE_NAME|*",
