@@ -14,7 +14,7 @@ PROJECT_ROOT = Path(__file__).parent.parent
 def sample_recipient() -> dict:
     return {
         "recipient_name": "Juan Pérez",
-        "pubkey": "ecdsa-koblitz-pubkey:msBCHdwaQ7N2ypBYupkp6uNxtr9Pg76imj",
+        "pubkey": "msBCHdwaQ7N2ypBYupkp6uNxtr9Pg76imj",
         "identity": "juan.perez@universidad.edu",
         "final_grade": "9.5",
         "alumni_of": "https://www.unq.edu.ar",

@@ -11,7 +11,6 @@ from .models import (
     CertificateRequest,
     CertificateResponse,
     CertificateResult,
-    ErrorDetail,
     ValidationResult,
 )
 from .template_engine import TemplateNotFoundError
@@ -56,12 +55,7 @@ async def create_unsigned_certificates(
             )
 
         # Build unsigned certificate
-        cert = build_unsigned_certificate(
-            template=template,
-            recipient=recipient,
-            issuer_id=settings.issuer_id,
-            nonce=settings.nonce,
-        )
+        cert = build_unsigned_certificate(template=template, recipient=recipient)
 
         # Validate against schema
         validation: ValidationResult | None = None
@@ -113,10 +107,9 @@ async def list_templates(request: Request) -> dict[str, Any]:
 async def get_template(name: str, request: Request) -> dict[str, Any]:
     engine = request.app.state.engine
     try:
-        template = engine.get_template(name)
+        return engine.get_template(name)
     except TemplateNotFoundError:
         raise HTTPException(status_code=404, detail=f"Template '{name}' not found")
-    return template.model_dump()
 
 
 @router.get("/health")

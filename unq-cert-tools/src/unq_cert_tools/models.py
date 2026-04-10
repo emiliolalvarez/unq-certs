@@ -1,46 +1,12 @@
 from __future__ import annotations
 
-from enum import Enum
 from typing import Any
 
 from pydantic import BaseModel, field_validator
 
 
-class FieldType(str, Enum):
-    STRING = "string"
-    ID_OBJECT = "id_object"
-    NUMBER = "number"
-    BOOLEAN = "boolean"
-
-
-class TemplateFieldDef(BaseModel):
-    source: str
-    type: FieldType = FieldType.STRING
-    required: bool = True
-
-
-class DisplayConfig(BaseModel):
-    content_media_type: str = "text/html"
-
-
-class CredentialSubjectTemplate(BaseModel):
-    id_source: str = "pubkey"
-    fields: dict[str, TemplateFieldDef]
-
-
-class TemplateModel(BaseModel):
-    context: list[Any]
-    type: list[str]
-    issuer: str | None = None
-    nonce: str | None = None
-    display: DisplayConfig = DisplayConfig()
-    credential_subject: CredentialSubjectTemplate
-    name_source: str
-    display_content_source: str
-
-
 class CertificateRequest(BaseModel):
-    template: str | TemplateModel
+    template: str | dict[str, Any]
     recipients: list[dict[str, Any]]
 
     @field_validator("recipients")
@@ -66,9 +32,3 @@ class CertificateResult(BaseModel):
 
 class CertificateResponse(BaseModel):
     certificates: list[CertificateResult]
-
-
-class ErrorDetail(BaseModel):
-    field: str | None = None
-    message: str
-    schema_path: str | None = None

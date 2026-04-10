@@ -19,6 +19,8 @@ def test_get_template(client):
     assert resp.status_code == 200
     data = resp.json()
     assert data["type"] == ["VerifiableCredential", "BlockcertsCredential"]
+    # Template should still have placeholders visible
+    assert "*|DATE|*" in data["issuanceDate"]
 
 
 def test_get_template_not_found(client):
@@ -44,9 +46,11 @@ def test_create_certificates_happy_path(client, sample_request_body):
     assert c["credentialSubject"]["finalGrade"] == "9.5"
     assert c["name"] == "Licenciado en Informática"
     assert c["display"]["contentMediaType"] == "text/html"
+    # No leftover placeholders
+    assert "*|" not in str(c)
 
 
-def test_create_certificates_with_save(client, sample_request_body, tmp_path):
+def test_create_certificates_with_save(client, sample_request_body):
     resp = client.post(
         "/v1/certificates/unsigned?save=true", json=sample_request_body
     )
@@ -99,7 +103,7 @@ def test_create_certificates_multiple_recipients(client):
         "recipients": [
             {
                 "recipient_name": "Juan Pérez",
-                "pubkey": "ecdsa-koblitz-pubkey:key1",
+                "pubkey": "key1",
                 "identity": "juan@test.com",
                 "final_grade": "9.5",
                 "alumni_of": "https://www.unq.edu.ar",
@@ -108,7 +112,7 @@ def test_create_certificates_multiple_recipients(client):
             },
             {
                 "recipient_name": "María García",
-                "pubkey": "ecdsa-koblitz-pubkey:key2",
+                "pubkey": "key2",
                 "identity": "maria@test.com",
                 "final_grade": "8.7",
                 "alumni_of": "https://www.unq.edu.ar",

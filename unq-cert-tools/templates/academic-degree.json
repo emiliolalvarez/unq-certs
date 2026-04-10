@@ -1,5 +1,5 @@
 {
-  "context": [
+  "@context": [
     "https://www.w3.org/2018/credentials/v1",
     "https://w3id.org/blockcerts/v3",
     {
@@ -10,17 +10,20 @@
     }
   ],
   "type": ["VerifiableCredential", "BlockcertsCredential"],
-  "nonce": "sec:nonce",
-  "display": {"content_media_type": "text/html"},
-  "credential_subject": {
-    "id_source": "pubkey",
-    "fields": {
-      "alumniOf": {"source": "alumni_of", "type": "id_object", "required": true},
-      "finalGrade": {"source": "final_grade", "type": "string", "required": true},
-      "educationalCredentialAwarded": {"source": "degree_name", "type": "string", "required": true},
-      "name": {"source": "recipient_name", "type": "string", "required": true}
-    }
+  "issuer": "did:web:emiliolalvarez.github.io",
+  "issuanceDate": "*|DATE|*",
+  "id": "urn:uuid:*|CERTUID|*",
+  "credentialSubject": {
+    "id": "ecdsa-koblitz-pubkey:*|PUBKEY|*",
+    "alumniOf": {"id": "*|ALUMNI_OF|*"},
+    "finalGrade": "*|FINAL_GRADE|*",
+    "educationalCredentialAwarded": "*|DEGREE_NAME|*",
+    "name": "*|RECIPIENT_NAME|*"
   },
-  "name_source": "degree_name",
-  "display_content_source": "display_content"
+  "nonce": "sec:nonce",
+  "display": {
+    "contentMediaType": "text/html",
+    "content": "*|DISPLAY_CONTENT|*"
+  },
+  "name": "*|DEGREE_NAME|*"
 }
