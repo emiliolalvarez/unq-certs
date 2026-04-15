@@ -89,3 +89,28 @@ services:
       timeout: 5s
       start_period: 10s
       retries: 3
+
+  unq-cert-issuer:
+    build:
+      context: ./unq-cert-issuer
+      dockerfile: Dockerfile
+    container_name: unq-cert-issuer
+    ports:
+      - "8005:8005"
+    environment:
+      UNQ_ISSUER_RPC_URL: "${SEPOLIA_RPC_URL}"
+      UNQ_ISSUER_ISSUING_ADDRESS: "${ISSUING_ADDRESS}"
+      UNQ_ISSUER_VERIFICATION_METHOD: "${VERIFICATION_METHOD}"
+      UNQ_ISSUER_CHAIN: "${CHAIN}"
+      UNQ_ISSUER_CHAIN_ID: "11155111"
+      UNQ_ISSUER_VERIFIER_BASE_URL: "${VERIFIER_BASE_URL}"
+    volumes:
+      - ./shared/unsigned_certificates:/workspace/unsigned_certificates
+      - ./shared/blockchain_certificates:/workspace/blockchain_certificates
+      - ${PRIVATE_KEY_PATH}:/workspace/unq-cert-issuer/pk_issuer.txt:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8005/health')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
