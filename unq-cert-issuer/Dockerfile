@@ -1,10 +1,13 @@
 FROM python:3.11-slim-bookworm AS builder
 
 WORKDIR /app
+COPY requirements.lock .
 COPY pyproject.toml .
 COPY src/ src/
 
-RUN pip install --no-cache-dir .
+# Install pinned versions from lock file, then the app itself
+RUN pip install --no-cache-dir -r requirements.lock && \
+    pip install --no-cache-dir --no-deps .
 
 FROM python:3.11-slim-bookworm
 
