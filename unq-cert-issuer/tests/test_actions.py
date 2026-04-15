@@ -7,7 +7,6 @@ from unq_cert_issuer.actions.build_merkle_tree import BuildMerkleTreeAction
 from unq_cert_issuer.actions.ensure_balance import EnsureBalanceAction
 from unq_cert_issuer.actions.generate_proofs import GenerateProofsAction, _encode_proof_value
 from unq_cert_issuer.actions.attach_proofs import AttachProofsAction
-from unq_cert_issuer.actions.update_context import UpdateContextAction
 from unq_cert_issuer.pipeline.context import CertificateData, PipelineContext
 
 
@@ -112,23 +111,3 @@ def test_attach_proofs_action():
     assert signed["proof"]["type"] == "DataIntegrityProof"
     # Original should be unchanged
     assert "proof" not in cert.unsigned_certificate
-
-
-def test_update_context_action():
-    cert = CertificateData(
-        uid="t1",
-        unsigned_certificate={
-            "@context": [
-                "https://www.w3.org/2018/credentials/v1",
-                "https://w3id.org/blockcerts/v3",
-                {"custom": "fields"},
-            ],
-        },
-    )
-    ctx = PipelineContext(certificates=[cert])
-    result = UpdateContextAction().execute(ctx)
-    new_ctx = result.certificates[0].unsigned_certificate["@context"]
-    assert "https://w3id.org/blockcerts/v3" not in new_ctx
-    assert "https://w3id.org/security/data-integrity/v2" in new_ctx
-    assert "https://w3id.org/blockcerts/v3.1" in new_ctx
-    assert new_ctx[0] == "https://www.w3.org/2018/credentials/v1"

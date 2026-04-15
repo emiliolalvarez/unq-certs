@@ -13,7 +13,6 @@ from ..actions.broadcast_transaction import BroadcastTransactionAction
 from ..actions.wait_confirmation import WaitConfirmationAction
 from ..actions.generate_proofs import GenerateProofsAction
 from ..actions.attach_proofs import AttachProofsAction
-from ..actions.update_context import UpdateContextAction
 from ..actions.save_certificates import SaveCertificatesAction
 from ..actions.generate_pdf import GeneratePdfAction
 from ..config import IssuerSettings
@@ -22,7 +21,6 @@ from ..ethereum import EthereumConnector
 
 def build_default_pipeline(settings: IssuerSettings, save: bool = True) -> PipelineRunner:
     actions: list[Action] = [
-        UpdateContextAction(),       # @context must be final BEFORE canonicalization
         CanonicalizeAction(),
         HashAction(),
         BuildMerkleTreeAction(),

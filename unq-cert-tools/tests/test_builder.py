@@ -66,13 +66,14 @@ def test_build_no_leftover_placeholders(sample_recipient: dict):
     assert "*|" not in raw, f"Leftover placeholders found in output: {raw}"
 
 
-def test_build_context_matches_golden(sample_recipient: dict):
+def test_build_context_matches_signed_cert(sample_recipient: dict):
     cert = build_unsigned_certificate(_load_template(), sample_recipient)
     ctx = cert["@context"]
     assert ctx[0] == "https://www.w3.org/2018/credentials/v1"
-    assert ctx[1] == "https://w3id.org/blockcerts/v3"
-    assert isinstance(ctx[2], dict)
-    assert "alumniOf" in ctx[2]
+    assert isinstance(ctx[1], dict)
+    assert "alumniOf" in ctx[1]
+    assert ctx[2] == "https://w3id.org/security/data-integrity/v2"
+    assert ctx[3] == "https://w3id.org/blockcerts/v3.1"
 
 
 def test_build_issuer_from_template(sample_recipient: dict):
