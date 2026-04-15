@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from merkletools import MerkleTools
-
+from ..merkle import MerkleTree
 from ..pipeline.context import PipelineContext, PipelineError
 
 
@@ -11,7 +10,8 @@ class BuildMerkleTreeAction:
         return "build_merkle_tree"
 
     def execute(self, context: PipelineContext) -> PipelineContext:
-        hashes = []
+        tree = MerkleTree()
+
         for cert_data in context.certificates:
             if cert_data.certificate_hash is None:
                 context.errors.append(
@@ -21,11 +21,8 @@ class BuildMerkleTreeAction:
                     )
                 )
                 return context
-            hashes.append(cert_data.certificate_hash)
+            tree.add_leaf(cert_data.certificate_hash)
 
-        tree = MerkleTools(hash_type="sha256")
-        for h in hashes:
-            tree.add_leaf(h, do_hash=False)
         tree.make_tree()
 
         context.merkle_root_hex = tree.get_merkle_root()

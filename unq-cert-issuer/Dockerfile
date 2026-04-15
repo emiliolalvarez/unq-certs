@@ -4,10 +4,7 @@ WORKDIR /app
 COPY pyproject.toml .
 COPY src/ src/
 
-# merkletools declares pysha3 as dependency but only imports it on Python < 3.6
-# On 3.11+ it uses hashlib natively. Install merkletools --no-deps to skip pysha3.
-RUN pip install --no-cache-dir --no-deps merkletools && \
-    pip install --no-cache-dir .
+RUN pip install --no-cache-dir .
 
 FROM python:3.11-slim-bookworm
 

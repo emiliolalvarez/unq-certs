@@ -82,9 +82,9 @@ def test_generate_proofs_action(mock_settings):
     ctx = PipelineContext(certificates=[cert], config=mock_settings, tx_hash="0xabc")
 
     # Build merkle tree first
-    from merkletools import MerkleTools
-    tree = MerkleTools(hash_type="sha256")
-    tree.add_leaf(h, do_hash=False)
+    from unq_cert_issuer.merkle import MerkleTree
+    tree = MerkleTree()
+    tree.add_leaf(h)
     tree.make_tree()
     ctx.merkle_tree = tree
     ctx.merkle_root_hex = tree.get_merkle_root()
