@@ -7,6 +7,6 @@ gas_limit: 25000
 tx_retries: 3
 tx_timeout: 120
 min_balance_wei: 100000000000000
-generate_pdf: true
+generate_pdf: false
 verifier_base_url: "https://localhost:8002/index.html"
 context_cache_dir: "contexts"
