@@ -17,20 +17,17 @@ class UpdateContextAction:
 
     def execute(self, context: PipelineContext) -> PipelineContext:
         for cert_data in context.certificates:
-            cert = cert_data.signed_certificate
-            if cert is None:
-                continue
+            # Operates on unsigned_certificate (runs BEFORE canonicalize/hash)
+            cert = cert_data.unsigned_certificate
 
             ctx = cert.get("@context", [])
             new_ctx = []
 
             for item in ctx:
-                # Remove old blockcerts/v3 (will be replaced by v3.1)
                 if item == _BLOCKCERTS_V3:
                     continue
                 new_ctx.append(item)
 
-            # Append new contexts if not already present
             if _DATA_INTEGRITY_V2 not in new_ctx:
                 new_ctx.append(_DATA_INTEGRITY_V2)
             if _BLOCKCERTS_V3_1 not in new_ctx:

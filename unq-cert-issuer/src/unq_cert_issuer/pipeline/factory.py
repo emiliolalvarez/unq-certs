@@ -22,6 +22,7 @@ from ..ethereum import EthereumConnector
 
 def build_default_pipeline(settings: IssuerSettings, save: bool = True) -> PipelineRunner:
     actions: list[Action] = [
+        UpdateContextAction(),       # @context must be final BEFORE canonicalization
         CanonicalizeAction(),
         HashAction(),
         BuildMerkleTreeAction(),
@@ -32,7 +33,6 @@ def build_default_pipeline(settings: IssuerSettings, save: bool = True) -> Pipel
         WaitConfirmationAction(),
         GenerateProofsAction(),
         AttachProofsAction(),
-        UpdateContextAction(),
     ]
 
     if save:

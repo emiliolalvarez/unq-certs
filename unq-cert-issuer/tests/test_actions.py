@@ -117,8 +117,7 @@ def test_attach_proofs_action():
 def test_update_context_action():
     cert = CertificateData(
         uid="t1",
-        unsigned_certificate={},
-        signed_certificate={
+        unsigned_certificate={
             "@context": [
                 "https://www.w3.org/2018/credentials/v1",
                 "https://w3id.org/blockcerts/v3",
@@ -128,7 +127,7 @@ def test_update_context_action():
     )
     ctx = PipelineContext(certificates=[cert])
     result = UpdateContextAction().execute(ctx)
-    new_ctx = result.certificates[0].signed_certificate["@context"]
+    new_ctx = result.certificates[0].unsigned_certificate["@context"]
     assert "https://w3id.org/blockcerts/v3" not in new_ctx
     assert "https://w3id.org/security/data-integrity/v2" in new_ctx
     assert "https://w3id.org/blockcerts/v3.1" in new_ctx
