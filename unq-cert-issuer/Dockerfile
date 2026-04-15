@@ -22,7 +22,7 @@ COPY contexts/ contexts/
 
 EXPOSE 8005
 
-HEALTHCHECK --interval=30s --timeout=5s --start_period=15s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8005/health')" || exit 1
 
 CMD ["uvicorn", "unq_cert_issuer.main:app", "--host", "0.0.0.0", "--port", "8005"]
