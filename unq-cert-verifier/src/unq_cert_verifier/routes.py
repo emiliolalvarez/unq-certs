@@ -32,7 +32,7 @@ async def verify_certificate(body: VerifyRequest, request: Request) -> VerifyRes
 @router.get("/", response_class=HTMLResponse)
 async def index(request: Request) -> HTMLResponse:
     templates = request.app.state.templates
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="index.html")
 
 
 @router.get("/health")
