@@ -35,11 +35,17 @@ async def _run_verification(certificate: dict, request: Request) -> VerifyRespon
         subj = certificate.get("credentialSubject", {})
         tx_hash = ctx.tx_hash or ""
         explorer_url = ""
-        if tx_hash and settings.explorer_base_url:
-            # Build etherscan tx URL from base API URL
-            base = settings.explorer_base_url.replace("/api", "")
+        if tx_hash:
             tx_id = tx_hash if tx_hash.startswith("0x") else f"0x{tx_hash}"
-            explorer_url = f"{base}/tx/{tx_id}"
+            # Derive explorer URL from chain_id
+            chain_id = ctx.anchor_chain_id or settings.chain_id
+            if chain_id == 11155111:
+                explorer_url = f"https://sepolia.etherscan.io/tx/{tx_id}"
+            elif chain_id == 1:
+                explorer_url = f"https://etherscan.io/tx/{tx_id}"
+            elif settings.explorer_base_url:
+                base = settings.explorer_base_url.rstrip("/").removesuffix("/api")
+                explorer_url = f"{base}/tx/{tx_id}"
 
         cert_info = CertificateInfo(
             name=certificate.get("name", ""),
