@@ -70,8 +70,11 @@ def build_verification_pipeline() -> VerificationRunner:
     from .steps.s11_compare_issuer_address import compare_issuer_address
     from .steps.s12_check_revocation import check_revocation
     from .steps.s13_check_expiration import check_expiration
+    from .steps.s14_verify_validity_start import verify_validity_start
+    from .steps.s15_ensure_vm_validity import ensure_verification_method_validity
 
     return VerificationRunner([
+        # Proof Verification
         StepDefinition("Parse certificate", parse_certificate, []),
         StepDefinition("Decode proof", decode_proof, ["Parse certificate"]),
         StepDefinition("Compute local hash", compute_local_hash, ["Parse certificate"]),
@@ -79,10 +82,14 @@ def build_verification_pipeline() -> VerificationRunner:
         StepDefinition("Verify Merkle proof", verify_merkle_proof, ["Decode proof"]),
         StepDefinition("Fetch transaction", fetch_transaction, ["Decode proof"]),
         StepDefinition("Verify on-chain anchor", verify_on_chain_anchor, ["Fetch transaction", "Decode proof"]),
+        # Identity Verification
         StepDefinition("Resolve DID", resolve_did, ["Parse certificate"]),
         StepDefinition("Extract public key", extract_public_key, ["Resolve DID"]),
         StepDefinition("Derive Ethereum address", derive_ethereum_address, ["Extract public key"]),
         StepDefinition("Compare issuer address", compare_issuer_address, ["Derive Ethereum address", "Fetch transaction"]),
+        StepDefinition("Ensure verification method validity", ensure_verification_method_validity, ["Resolve DID"]),
+        # Status Check
         StepDefinition("Check revocation", check_revocation, []),
+        StepDefinition("Verify validity start date", verify_validity_start, []),
         StepDefinition("Check expiration", check_expiration, []),
     ])

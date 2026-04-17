@@ -32,6 +32,13 @@ async def parse_certificate(ctx: VerificationContext) -> StepResult:
     if not proof.get("proofValue"):
         return StepResult(name=STEP_NAME, status=StepStatus.FAIL, message="Missing proofValue")
 
+    proof_purpose = proof.get("proofPurpose", "")
+    if proof_purpose != "assertionMethod":
+        return StepResult(
+            name=STEP_NAME, status=StepStatus.FAIL,
+            message=f"Invalid proofPurpose: {proof_purpose}. Expected assertionMethod",
+        )
+
     ctx.proof_object = proof
     cert_copy = copy.deepcopy(cert)
     del cert_copy["proof"]
