@@ -20,33 +20,59 @@
         .upload-area:hover, .upload-area.dragover { border-color: #2196F3; }
         .upload-area input { display: none; }
 
-        .verifying { text-align: center; padding: 2rem; color: #666; font-size: 1.1rem; }
-
-        .steps { margin-top: 2rem; }
-        .step {
-            display: flex; align-items: center; padding: 0.75rem 1rem;
-            background: white; margin-bottom: 4px; border-radius: 8px;
-            opacity: 0; transform: translateY(10px);
-            transition: opacity 0.3s, transform 0.3s;
+        /* Single step display area */
+        .step-display {
+            text-align: center; padding: 2rem; margin-top: 2rem;
+            background: white; border-radius: 12px; min-height: 80px;
+            display: flex; align-items: center; justify-content: center; gap: 1rem;
+            transition: opacity 0.3s;
         }
-        .step.visible { opacity: 1; transform: translateY(0); }
-        .step-icon { font-size: 1.4rem; margin-right: 1rem; min-width: 2rem; text-align: center; }
-        .step-name { flex: 1; font-weight: 500; }
-        .step-message { color: #999; font-size: 0.85rem; margin-left: 1rem; max-width: 300px;
-                        overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .step-display .icon { font-size: 1.6rem; }
+        .step-display .icon.pass::after { content: '\2713'; color: #4CAF50; }
+        .step-display .icon.fail::after { content: '\2717'; color: #f44336; }
+        .step-display .icon.skip::after { content: '\2014'; color: #FF9800; }
+        .step-display .icon.spin::after { content: '\25CB'; color: #999; animation: pulse 0.8s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
+        .step-display .label { font-size: 1.1rem; font-weight: 500; }
+        .step-display .msg { font-size: 0.85rem; color: #f44336; margin-top: 0.3rem; }
 
-        .step.pass .step-icon::after { content: '\2713'; color: #4CAF50; }
-        .step.fail .step-icon::after { content: '\2717'; color: #f44336; }
-        .step.fail .step-message { color: #f44336; }
-        .step.skip .step-icon::after { content: '\2014'; color: #FF9800; }
+        /* Certificate card */
+        .cert-card {
+            background: white; border-radius: 16px; padding: 2.5rem 2rem;
+            margin-top: 2rem; text-align: center; position: relative;
+            border: 2px solid #E8F5E9; box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+        }
+        .cert-card .seal {
+            font-size: 4rem; margin-bottom: 0.5rem;
+        }
+        .cert-card .verified-badge {
+            display: inline-block; background: #4CAF50; color: white;
+            padding: 0.3rem 1rem; border-radius: 20px; font-size: 0.85rem;
+            font-weight: 600; margin-bottom: 1.5rem; letter-spacing: 0.5px;
+        }
+        .cert-card .institution { font-size: 1.4rem; font-weight: 700; color: #1a237e; margin-bottom: 0.3rem; }
+        .cert-card .cert-title { font-size: 1rem; color: #666; margin-bottom: 1.5rem; }
+        .cert-card .recipient { font-size: 1.8rem; font-weight: 600; margin-bottom: 0.3rem; }
+        .cert-card .degree { font-size: 1.1rem; color: #555; margin-bottom: 1.5rem; }
+        .cert-card .details { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap;
+                              margin-bottom: 1.5rem; }
+        .cert-card .detail { text-align: center; }
+        .cert-card .detail-label { font-size: 0.75rem; color: #999; text-transform: uppercase; letter-spacing: 0.5px; }
+        .cert-card .detail-value { font-size: 1rem; font-weight: 500; margin-top: 0.2rem; }
+        .cert-card .tx-link {
+            display: inline-block; margin-top: 1rem; padding: 0.5rem 1.2rem;
+            background: #f5f5f5; border-radius: 8px; color: #1565C0;
+            text-decoration: none; font-size: 0.85rem; transition: background 0.2s;
+        }
+        .cert-card .tx-link:hover { background: #e3f2fd; }
 
+        /* Error banner */
         .result-banner {
             text-align: center; padding: 1.5rem; border-radius: 12px;
             margin-top: 1.5rem; font-size: 1.2rem; font-weight: 600;
             opacity: 0; transition: opacity 0.4s;
         }
         .result-banner.visible { opacity: 1; }
-        .result-banner.valid { background: #E8F5E9; color: #2E7D32; }
         .result-banner.invalid { background: #FFEBEE; color: #C62828; }
 
         .reset-btn {
@@ -67,8 +93,15 @@
             <input type="file" id="fileInput" accept=".json">
         </div>
 
-        <div class="verifying" id="verifying" style="display:none">Verificando certificado...</div>
-        <div class="steps" id="stepsContainer"></div>
+        <div class="step-display" id="stepDisplay" style="display:none">
+            <span class="icon spin" id="stepIcon"></span>
+            <div>
+                <div class="label" id="stepLabel">Verificando...</div>
+                <div class="msg" id="stepMsg"></div>
+            </div>
+        </div>
+
+        <div id="certCard"></div>
         <div class="result-banner" id="resultBanner"></div>
         <button class="reset-btn" id="resetBtn" style="display:none">Verificar otro</button>
     </div>
@@ -76,121 +109,121 @@
     <script>
     const uploadArea = document.getElementById('uploadArea');
     const fileInput = document.getElementById('fileInput');
-    const verifying = document.getElementById('verifying');
-    const stepsContainer = document.getElementById('stepsContainer');
+    const stepDisplay = document.getElementById('stepDisplay');
+    const stepIcon = document.getElementById('stepIcon');
+    const stepLabel = document.getElementById('stepLabel');
+    const stepMsg = document.getElementById('stepMsg');
+    const certCard = document.getElementById('certCard');
     const resultBanner = document.getElementById('resultBanner');
     const resetBtn = document.getElementById('resetBtn');
 
     uploadArea.addEventListener('click', () => fileInput.click());
-    uploadArea.addEventListener('dragover', e => {
-        e.preventDefault(); uploadArea.classList.add('dragover');
-    });
+    uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
     uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
     uploadArea.addEventListener('drop', e => {
-        e.preventDefault();
-        uploadArea.classList.remove('dragover');
+        e.preventDefault(); uploadArea.classList.remove('dragover');
         if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
     });
-    fileInput.addEventListener('change', () => {
-        if (fileInput.files.length) handleFile(fileInput.files[0]);
-    });
+    fileInput.addEventListener('change', () => { if (fileInput.files.length) handleFile(fileInput.files[0]); });
 
     async function handleFile(file) {
         const text = await file.text();
         let cert;
         try { cert = JSON.parse(text); } catch { alert('JSON invalido'); return; }
-
-        uploadArea.style.display = 'none';
-        verifying.style.display = 'block';
-        stepsContainer.innerHTML = '';
-        resultBanner.className = 'result-banner';
-        resultBanner.textContent = '';
-
-        try {
-            const res = await fetch('/v1/verify', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({certificate: cert}),
-            });
-            const data = await res.json();
-            verifying.style.display = 'none';
-            animateSteps(data.steps, data.valid);
-        } catch (err) {
-            verifying.style.display = 'none';
-            resultBanner.textContent = 'Error de conexion con el servidor';
-            resultBanner.className = 'result-banner visible invalid';
-            resetBtn.style.display = 'block';
-        }
+        runVerification('/v1/verify', {certificate: cert});
     }
 
-    function animateSteps(steps, valid) {
-        steps.forEach(step => {
-            const div = document.createElement('div');
-            div.className = 'step';
-            div.innerHTML = `
-                <span class="step-icon"></span>
-                <span class="step-name">${step.name}</span>
-                ${step.message ? `<span class="step-message" title="${step.message}">${step.message}</span>` : ''}
-            `;
-            stepsContainer.appendChild(div);
-        });
-
-        const stepDivs = stepsContainer.querySelectorAll('.step');
-        steps.forEach((step, i) => {
-            setTimeout(() => {
-                stepDivs[i].className = `step ${step.status} visible`;
-                if (i === steps.length - 1) {
-                    setTimeout(() => {
-                        resultBanner.textContent = valid
-                            ? 'Certificado verificado correctamente'
-                            : 'La verificacion del certificado fallo';
-                        resultBanner.className = `result-banner visible ${valid ? 'valid' : 'invalid'}`;
-                        resetBtn.style.display = 'block';
-                    }, 400);
-                }
-            }, 300 * (i + 1));
-        });
-    }
-
-    resetBtn.addEventListener('click', () => {
-        uploadArea.style.display = '';
-        verifying.style.display = 'none';
-        stepsContainer.innerHTML = '';
-        resultBanner.className = 'result-banner';
-        resultBanner.textContent = '';
-        resetBtn.style.display = 'none';
-        fileInput.value = '';
-        // Clean URL params
-        history.replaceState(null, '', '/');
-    });
-
-    // Auto-verify if ?cert= is in the URL (from QR code)
-    // Sends the encoded cert to the backend for decoding and verification
-    (async function checkCertParam() {
-        const search = window.location.search;
-        const match = search.match(/[?&]cert=([^&]+)/);
-        if (!match) return;
-        const certParam = decodeURIComponent(match[1]);
-
+    async function runVerification(url, body) {
         uploadArea.style.display = 'none';
-        verifying.style.display = 'block';
+        stepDisplay.style.display = 'flex';
+        stepIcon.className = 'icon spin';
+        stepLabel.textContent = 'Verificando...';
+        stepMsg.textContent = '';
+        certCard.innerHTML = '';
+        resultBanner.className = 'result-banner';
 
         try {
-            const res = await fetch('/v1/verify-encoded', {
+            const res = await fetch(url, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({cert: certParam}),
+                body: JSON.stringify(body),
             });
             const data = await res.json();
-            verifying.style.display = 'none';
-            animateSteps(data.steps, data.valid);
+            animateSteps(data.steps, data.valid, data.certificate_info);
         } catch (err) {
-            console.error('[cert-from-qr] Error:', err);
-            verifying.style.display = 'none';
+            stepDisplay.style.display = 'none';
             resultBanner.textContent = 'Error: ' + err.message;
             resultBanner.className = 'result-banner visible invalid';
             resetBtn.style.display = 'block';
         }
+    }
+
+    function animateSteps(steps, valid, certInfo) {
+        let i = 0;
+        function showStep() {
+            if (i >= steps.length) {
+                stepDisplay.style.display = 'none';
+                if (valid && certInfo) {
+                    showCertificate(certInfo);
+                } else {
+                    resultBanner.textContent = 'La verificacion del certificado fallo';
+                    resultBanner.className = 'result-banner visible invalid';
+                }
+                resetBtn.style.display = 'block';
+                return;
+            }
+            const step = steps[i];
+            stepIcon.className = 'icon ' + step.status;
+            stepLabel.textContent = step.name;
+            stepMsg.textContent = step.message || '';
+            i++;
+            setTimeout(showStep, 400);
+        }
+        showStep();
+    }
+
+    function showCertificate(info) {
+        const date = info.issuance_date ? new Date(info.issuance_date).toLocaleDateString('es-AR', {year:'numeric',month:'long',day:'numeric'}) : '';
+        certCard.innerHTML = `
+            <div class="cert-card">
+                <div class="seal">&#127894;</div>
+                <div class="verified-badge">&#10003; CERTIFICADO VERIFICADO</div>
+                <div class="institution">Universidad Nacional de Quilmes</div>
+                <div class="cert-title">Certificado de titulo</div>
+                <div class="recipient">${info.recipient_name}</div>
+                <div class="degree">${info.degree}</div>
+                <div class="details">
+                    ${info.grade ? `<div class="detail"><div class="detail-label">Calificacion</div><div class="detail-value">${info.grade}</div></div>` : ''}
+                    <div class="detail">
+                        <div class="detail-label">Fecha de emision</div>
+                        <div class="detail-value">${date}</div>
+                    </div>
+                    <div class="detail">
+                        <div class="detail-label">Emisor</div>
+                        <div class="detail-value">${info.issuer}</div>
+                    </div>
+                </div>
+                ${info.explorer_url ? `<a class="tx-link" href="${info.explorer_url}" target="_blank" rel="noopener">&#128279; Ver transaccion en blockchain</a>` : ''}
+            </div>
+        `;
+    }
+
+    resetBtn.addEventListener('click', () => {
+        uploadArea.style.display = '';
+        stepDisplay.style.display = 'none';
+        certCard.innerHTML = '';
+        resultBanner.className = 'result-banner';
+        resultBanner.textContent = '';
+        resetBtn.style.display = 'none';
+        fileInput.value = '';
+        history.replaceState(null, '', '/');
+    });
+
+    // Auto-verify if ?cert= is in the URL (from QR code)
+    (async function checkCertParam() {
+        const match = window.location.search.match(/[?&]cert=([^&]+)/);
+        if (!match) return;
+        runVerification('/v1/verify-encoded', {cert: decodeURIComponent(match[1])});
     })();
     </script>
 </body>

@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from .context import VerificationContext
-from .models import VerifyRequest, VerifyResponse
+from .models import CertificateInfo, VerifyRequest, VerifyResponse
 from .verifier import build_verification_pipeline
 
 router = APIRouter()
@@ -29,7 +29,31 @@ async def _run_verification(certificate: dict, request: Request) -> VerifyRespon
     runner = build_verification_pipeline()
     ctx = await runner.run(ctx)
 
-    return VerifyResponse(valid=ctx.all_passed, steps=ctx.steps)
+    # Extract certificate info for display
+    cert_info = None
+    if ctx.all_passed:
+        subj = certificate.get("credentialSubject", {})
+        tx_hash = ctx.tx_hash or ""
+        explorer_url = ""
+        if tx_hash and settings.explorer_base_url:
+            # Build etherscan tx URL from base API URL
+            base = settings.explorer_base_url.replace("/api", "")
+            tx_id = tx_hash if tx_hash.startswith("0x") else f"0x{tx_hash}"
+            explorer_url = f"{base}/tx/{tx_id}"
+
+        cert_info = CertificateInfo(
+            name=certificate.get("name", ""),
+            recipient_name=subj.get("name", ""),
+            degree=subj.get("educationalCredentialAwarded", ""),
+            grade=subj.get("finalGrade", ""),
+            institution=subj.get("alumniOf", {}).get("id", "") if isinstance(subj.get("alumniOf"), dict) else str(subj.get("alumniOf", "")),
+            issuer=certificate.get("issuer", ""),
+            issuance_date=certificate.get("issuanceDate", ""),
+            tx_hash=tx_hash,
+            explorer_url=explorer_url,
+        )
+
+    return VerifyResponse(valid=ctx.all_passed, steps=ctx.steps, certificate_info=cert_info)
 
 
 def _decode_cert_param(encoded: str) -> dict:

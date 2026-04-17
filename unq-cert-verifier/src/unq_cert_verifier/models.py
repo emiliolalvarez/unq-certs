@@ -22,6 +22,19 @@ class VerifyRequest(BaseModel):
     certificate: dict[str, Any]
 
 
+class CertificateInfo(BaseModel):
+    name: str = ""
+    recipient_name: str = ""
+    degree: str = ""
+    grade: str = ""
+    institution: str = ""
+    issuer: str = ""
+    issuance_date: str = ""
+    tx_hash: str = ""
+    explorer_url: str = ""
+
+
 class VerifyResponse(BaseModel):
     valid: bool
     steps: list[StepResult]
+    certificate_info: CertificateInfo | None = None
