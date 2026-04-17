@@ -86,19 +86,11 @@
         .diploma-footer .issuer-logo img {
             max-height: 64px; max-width: 120px; opacity: 0.85;
         }
-        .diploma-footer .issuer-logo .logo-label {
-            font-size: 0.7rem; color: #999; font-family: sans-serif;
-            text-transform: uppercase; margin-top: 0.3rem;
-        }
         .diploma-footer .seal {
             text-align: center;
         }
-        .diploma-footer .seal .seal-icon {
-            font-size: 3.5rem; line-height: 1;
-        }
-        .diploma-footer .seal .seal-label {
-            font-size: 0.65rem; color: #999; font-family: sans-serif;
-            text-transform: uppercase; margin-top: 0.2rem; letter-spacing: 0.5px;
+        .diploma-footer .seal svg {
+            width: 80px; height: auto;
         }
 
         .verified-strip {
@@ -269,11 +261,35 @@
                 <div class="diploma-footer">
                     <div class="issuer-logo">
                         ${logoHtml}
-                        <div class="logo-label">Emisor</div>
                     </div>
                     <div class="seal">
-                        <div class="seal-icon">&#127894;</div>
-                        <div class="seal-label">Verificado en blockchain</div>
+                        <svg viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Ribbons -->
+                            <path d="M40 95 L25 155 L45 130 L55 158 L55 95" fill="#c62828" opacity="0.9"/>
+                            <path d="M80 95 L95 155 L75 130 L65 158 L65 95" fill="#c62828" opacity="0.9"/>
+                            <!-- Medal shadow -->
+                            <circle cx="60" cy="60" r="42" fill="#b8860b" opacity="0.3"/>
+                            <!-- Medal outer -->
+                            <circle cx="60" cy="58" r="40" fill="url(#gold1)"/>
+                            <!-- Medal inner ring -->
+                            <circle cx="60" cy="58" r="33" fill="none" stroke="#a07000" stroke-width="1.5"/>
+                            <circle cx="60" cy="58" r="30" fill="url(#gold2)"/>
+                            <!-- Star -->
+                            <polygon points="60,35 64,49 79,49 67,57 71,71 60,63 49,71 53,57 41,49 56,49" fill="#a07000" opacity="0.7"/>
+                            <polygon points="60,37 63.5,49.5 77,49.5 66,56.5 69.5,69 60,62 50.5,69 54,56.5 43,49.5 56.5,49.5" fill="#d4a017"/>
+                            <defs>
+                                <radialGradient id="gold1" cx="40%" cy="35%">
+                                    <stop offset="0%" stop-color="#f5d442"/>
+                                    <stop offset="50%" stop-color="#d4a017"/>
+                                    <stop offset="100%" stop-color="#b8860b"/>
+                                </radialGradient>
+                                <radialGradient id="gold2" cx="40%" cy="35%">
+                                    <stop offset="0%" stop-color="#f7e27a"/>
+                                    <stop offset="60%" stop-color="#d4a017"/>
+                                    <stop offset="100%" stop-color="#a07000"/>
+                                </radialGradient>
+                            </defs>
+                        </svg>
                     </div>
                 </div>
             </div>
