@@ -168,16 +168,24 @@
     // Auto-verify if ?cert= is in the URL (from QR code)
     // Decodes base64url + zlib in the browser, then POSTs the JSON to /v1/verify
     (async function checkCertParam() {
-        const params = new URLSearchParams(window.location.search);
-        const certParam = params.get('cert');
-        if (!certParam) return;
+        // Extract cert param manually to avoid URLSearchParams mangling
+        const search = window.location.search;
+        const match = search.match(/[?&]cert=([^&]+)/);
+        if (!match) return;
+        const certParam = decodeURIComponent(match[1]);
+
+        console.log('[cert-from-qr] certParam length:', certParam.length);
 
         uploadArea.style.display = 'none';
         verifying.style.display = 'block';
 
         try {
-            // base64url → standard base64
-            const b64 = certParam.replace(/-/g, '+').replace(/_/g, '/');
+            // base64url → standard base64 (replace URL-safe chars + add padding)
+            let b64 = certParam.replace(/-/g, '+').replace(/_/g, '/');
+            while (b64.length % 4) b64 += '=';
+
+            console.log('[cert-from-qr] b64 length after padding:', b64.length);
+
             // base64 → bytes
             const binary = atob(b64);
             const bytes = new Uint8Array(binary.length);
@@ -185,6 +193,8 @@
             // zlib inflate → JSON string
             const jsonStr = window.pako.inflate(bytes, { to: 'string' });
             const cert = JSON.parse(jsonStr);
+
+            console.log('[cert-from-qr] Decoded cert id:', cert.id);
 
             // POST decoded cert to verify endpoint
             const res = await fetch('/v1/verify', {
@@ -196,8 +206,9 @@
             verifying.style.display = 'none';
             animateSteps(data.steps, data.valid);
         } catch (err) {
+            console.error('[cert-from-qr] Error:', err);
             verifying.style.display = 'none';
-            resultBanner.textContent = 'Error al decodificar o verificar el certificado';
+            resultBanner.textContent = 'Error: ' + err.message;
             resultBanner.className = 'result-banner visible invalid';
             resetBtn.style.display = 'block';
         }
