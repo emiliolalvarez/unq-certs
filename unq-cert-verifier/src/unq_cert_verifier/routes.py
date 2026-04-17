@@ -42,10 +42,20 @@ async def verify_encoded(
     cert: str = Query(..., description="base64 URL-safe + zlib compressed certificate JSON"),
 ) -> VerifyResponse:
     """Verify a certificate from QR-encoded parameter (?cert=...)."""
+    import logging
+    logger = logging.getLogger("unq_cert_verifier.routes")
+
     # Decode: base64 URL-safe → bytes → zlib inflate → JSON
-    # Strip any existing padding, then re-pad correctly
-    # (padding gets lost in URL encoding/decoding chain)
-    clean = cert.rstrip("=")
+    # Strip any existing padding and whitespace/newlines
+    clean = cert.strip().rstrip("=")
+    logger.info("cert param length after strip: %d (mod 4 = %d)", len(clean), len(clean) % 4)
+
+    # If length mod 4 == 1, the string itself is corrupt (1 extra or 3 missing chars)
+    # Try trimming the last char as a workaround
+    if len(clean) % 4 == 1:
+        logger.warning("base64 length %d is 1 mod 4 — trimming last char", len(clean))
+        clean = clean[:-1]
+
     padded = clean + "=" * (-len(clean) % 4)
     compressed = base64.urlsafe_b64decode(padded)
     json_str = zlib.decompress(compressed).decode("utf-8")
