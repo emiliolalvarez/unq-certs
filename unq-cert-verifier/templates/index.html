@@ -160,7 +160,31 @@
         resultBanner.textContent = '';
         resetBtn.style.display = 'none';
         fileInput.value = '';
+        // Clean URL params
+        history.replaceState(null, '', '/');
     });
+
+    // Auto-verify if ?cert= is in the URL (from QR code)
+    (async function checkCertParam() {
+        const params = new URLSearchParams(window.location.search);
+        const certParam = params.get('cert');
+        if (!certParam) return;
+
+        uploadArea.style.display = 'none';
+        verifying.style.display = 'block';
+
+        try {
+            const res = await fetch('/v1/verify-encoded?cert=' + encodeURIComponent(certParam));
+            const data = await res.json();
+            verifying.style.display = 'none';
+            animateSteps(data.steps, data.valid);
+        } catch (err) {
+            verifying.style.display = 'none';
+            resultBanner.textContent = 'Error de conexion con el servidor';
+            resultBanner.className = 'result-banner visible invalid';
+            resetBtn.style.display = 'block';
+        }
+    })();
     </script>
 </body>
 </html>
