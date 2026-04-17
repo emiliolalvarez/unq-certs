@@ -114,3 +114,27 @@ services:
       timeout: 5s
       start_period: 15s
       retries: 3
+
+  unq-cert-verifier:
+    build:
+      context: ./unq-cert-verifier
+      dockerfile: Dockerfile
+    container_name: unq-cert-verifier
+    ports:
+      - "8006:8006"
+    environment:
+      UNQ_VERIFIER_RPC_URL: "${SEPOLIA_RPC_URL}"
+      UNQ_VERIFIER_EXPLORER_API_KEY: "${BLOCKCHAIN_EXPLORER_API_KEY}"
+      UNQ_VERIFIER_EXPLORER_SERVICE: "${BLOCKCHAIN_EXPLORER_SERVICE_NAME}"
+      UNQ_VERIFIER_EXPLORER_KEY_PARAM: "${BLOCKCHAIN_EXPLORER_SERVICE_KEY_PROPERTY_NAME}"
+      UNQ_VERIFIER_DID_RESOLVER_URL: "https://did-resolver:8080/1.0/identifiers"
+    volumes:
+      - ./unq-cert-verifier/templates:/app/templates
+    depends_on:
+      - did-resolver
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8006/health')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
