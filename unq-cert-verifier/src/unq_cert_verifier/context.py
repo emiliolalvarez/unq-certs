@@ -40,6 +40,7 @@ class VerificationContext:
 
     # Step 8: Resolve DID
     did_document: dict[str, Any] | None = None
+    issuer_profile: dict[str, Any] | None = None
 
     # Step 9: Extract public key
     public_key_jwk: dict[str, Any] | None = None

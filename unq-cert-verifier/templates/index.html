@@ -6,26 +6,26 @@
     <title>UNQ Certificate Verifier</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-               background: #f5f5f5; color: #333; }
-        .container { max-width: 700px; margin: 2rem auto; padding: 0 1rem; }
-        h1 { text-align: center; margin-bottom: 0.5rem; }
-        .subtitle { text-align: center; color: #666; margin-bottom: 2rem; }
+        body { font-family: 'Georgia', 'Times New Roman', serif;
+               background: #f0ebe3; color: #333; }
+        .container { max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
+        .page-title { text-align: center; margin-bottom: 0.5rem; font-family: sans-serif; font-size: 1.3rem; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 2rem; font-family: sans-serif; font-size: 0.95rem; }
 
         .upload-area {
-            border: 2px dashed #ccc; border-radius: 12px; padding: 3rem;
+            border: 2px dashed #c4b49a; border-radius: 12px; padding: 3rem;
             text-align: center; cursor: pointer; transition: border-color 0.2s;
-            background: white;
+            background: white; font-family: sans-serif;
         }
-        .upload-area:hover, .upload-area.dragover { border-color: #2196F3; }
+        .upload-area:hover, .upload-area.dragover { border-color: #8b7355; }
         .upload-area input { display: none; }
 
-        /* Single step display area */
+        /* Single step display */
         .step-display {
             text-align: center; padding: 2rem; margin-top: 2rem;
             background: white; border-radius: 12px; min-height: 80px;
             display: flex; align-items: center; justify-content: center; gap: 1rem;
-            transition: opacity 0.3s;
+            font-family: sans-serif;
         }
         .step-display .icon { font-size: 1.6rem; }
         .step-display .icon.pass::after { content: '\2713'; color: #4CAF50; }
@@ -36,41 +36,90 @@
         .step-display .label { font-size: 1.1rem; font-weight: 500; }
         .step-display .msg { font-size: 0.85rem; color: #f44336; margin-top: 0.3rem; }
 
-        /* Certificate card */
-        .cert-card {
-            background: white; border-radius: 16px; padding: 2.5rem 2rem;
-            margin-top: 2rem; text-align: center; position: relative;
-            border: 2px solid #E8F5E9; box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+        /* Diploma */
+        .diploma {
+            background: #fffef9; border: 3px double #c4a35a; border-radius: 4px;
+            padding: 3rem 2.5rem 2rem; margin-top: 2rem; position: relative;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
         }
-        .cert-card .seal {
-            font-size: 4rem; margin-bottom: 0.5rem;
+        .diploma::before {
+            content: ''; position: absolute; inset: 8px;
+            border: 1px solid #d4c49a; border-radius: 2px; pointer-events: none;
         }
-        .cert-card .verified-badge {
-            display: inline-block; background: #4CAF50; color: white;
-            padding: 0.3rem 1rem; border-radius: 20px; font-size: 0.85rem;
-            font-weight: 600; margin-bottom: 1.5rem; letter-spacing: 0.5px;
+        .diploma-header { text-align: center; margin-bottom: 2rem; }
+        .diploma-header .issuer-name {
+            font-size: 1.6rem; font-weight: 700; color: #1a237e;
+            letter-spacing: 1px; text-transform: uppercase;
         }
-        .cert-card .institution { font-size: 1.4rem; font-weight: 700; color: #1a237e; margin-bottom: 0.3rem; }
-        .cert-card .cert-title { font-size: 1rem; color: #666; margin-bottom: 1.5rem; }
-        .cert-card .recipient { font-size: 1.8rem; font-weight: 600; margin-bottom: 0.3rem; }
-        .cert-card .degree { font-size: 1.1rem; color: #555; margin-bottom: 1.5rem; }
-        .cert-card .details { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap;
-                              margin-bottom: 1.5rem; }
-        .cert-card .detail { text-align: center; }
-        .cert-card .detail-label { font-size: 0.75rem; color: #999; text-transform: uppercase; letter-spacing: 0.5px; }
-        .cert-card .detail-value { font-size: 1rem; font-weight: 500; margin-top: 0.2rem; }
-        .cert-card .tx-link {
-            display: inline-block; margin-top: 1rem; padding: 0.5rem 1.2rem;
-            background: #f5f5f5; border-radius: 8px; color: #1565C0;
-            text-decoration: none; font-size: 0.85rem; transition: background 0.2s;
+        .diploma-header .cert-type {
+            font-size: 0.95rem; color: #888; margin-top: 0.3rem;
+            letter-spacing: 2px; text-transform: uppercase;
         }
-        .cert-card .tx-link:hover { background: #e3f2fd; }
+        .diploma-body { text-align: center; margin-bottom: 2rem; }
+        .diploma-body .preamble {
+            font-size: 1rem; color: #666; margin-bottom: 1rem;
+            font-style: italic;
+        }
+        .diploma-body .recipient {
+            font-size: 2rem; font-weight: 700; color: #222;
+            margin-bottom: 0.5rem; border-bottom: 2px solid #c4a35a;
+            display: inline-block; padding-bottom: 0.3rem;
+        }
+        .diploma-body .degree-text {
+            font-size: 1.05rem; color: #555; margin-top: 1rem; line-height: 1.6;
+        }
+        .diploma-body .degree-name {
+            font-weight: 700; font-size: 1.15rem; color: #333;
+        }
+        .diploma-details {
+            display: flex; justify-content: center; gap: 3rem; flex-wrap: wrap;
+            margin: 1.5rem 0; font-family: sans-serif; font-size: 0.85rem;
+        }
+        .diploma-details .detail { text-align: center; }
+        .diploma-details .detail-label { color: #999; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.5px; }
+        .diploma-details .detail-value { font-weight: 600; margin-top: 0.2rem; color: #444; }
 
-        /* Error banner */
+        .diploma-footer {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #e8e0d0;
+        }
+        .diploma-footer .issuer-logo img {
+            max-height: 64px; max-width: 120px; opacity: 0.85;
+        }
+        .diploma-footer .issuer-logo .logo-label {
+            font-size: 0.7rem; color: #999; font-family: sans-serif;
+            text-transform: uppercase; margin-top: 0.3rem;
+        }
+        .diploma-footer .seal {
+            text-align: center;
+        }
+        .diploma-footer .seal .seal-icon {
+            font-size: 3.5rem; line-height: 1;
+        }
+        .diploma-footer .seal .seal-label {
+            font-size: 0.65rem; color: #999; font-family: sans-serif;
+            text-transform: uppercase; margin-top: 0.2rem; letter-spacing: 0.5px;
+        }
+
+        .verified-strip {
+            text-align: center; margin-top: 1rem;
+        }
+        .verified-strip .badge {
+            display: inline-block; background: #4CAF50; color: white;
+            padding: 0.4rem 1.5rem; border-radius: 20px; font-size: 0.85rem;
+            font-weight: 600; font-family: sans-serif; letter-spacing: 0.5px;
+        }
+        .verified-strip .tx-link {
+            display: block; margin-top: 0.8rem; color: #1565C0;
+            text-decoration: none; font-size: 0.8rem; font-family: sans-serif;
+        }
+        .verified-strip .tx-link:hover { text-decoration: underline; }
+
+        /* Error */
         .result-banner {
             text-align: center; padding: 1.5rem; border-radius: 12px;
             margin-top: 1.5rem; font-size: 1.2rem; font-weight: 600;
-            opacity: 0; transition: opacity 0.4s;
+            opacity: 0; transition: opacity 0.4s; font-family: sans-serif;
         }
         .result-banner.visible { opacity: 1; }
         .result-banner.invalid { background: #FFEBEE; color: #C62828; }
@@ -78,14 +127,14 @@
         .reset-btn {
             display: block; margin: 1.5rem auto 0; padding: 0.6rem 2rem;
             border: 1px solid #ccc; border-radius: 8px; background: white;
-            cursor: pointer; font-size: 1rem;
+            cursor: pointer; font-size: 1rem; font-family: sans-serif;
         }
         .reset-btn:hover { background: #f0f0f0; }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>Universidad Nacional de Quilmes</h1>
+        <h1 class="page-title">Universidad Nacional de Quilmes</h1>
         <p class="subtitle">Verificador de Certificados Blockchain</p>
 
         <div class="upload-area" id="uploadArea">
@@ -164,7 +213,7 @@
             if (i >= steps.length) {
                 stepDisplay.style.display = 'none';
                 if (valid && certInfo) {
-                    showCertificate(certInfo);
+                    showDiploma(certInfo);
                 } else {
                     resultBanner.textContent = 'La verificacion del certificado fallo';
                     resultBanner.className = 'result-banner visible invalid';
@@ -182,28 +231,56 @@
         showStep();
     }
 
-    function showCertificate(info) {
-        const date = info.issuance_date ? new Date(info.issuance_date).toLocaleDateString('es-AR', {year:'numeric',month:'long',day:'numeric'}) : '';
+    function showDiploma(info) {
+        const date = info.issuance_date
+            ? new Date(info.issuance_date).toLocaleDateString('es-AR', {year:'numeric', month:'long', day:'numeric'})
+            : '';
+        const issuerName = info.issuer_name || 'Universidad Nacional de Quilmes';
+
+        const logoHtml = info.issuer_image
+            ? `<img src="${info.issuer_image}" alt="Logo emisor">`
+            : `<div style="font-size:2.5rem; opacity:0.3;">&#127891;</div>`;
+
         certCard.innerHTML = `
-            <div class="cert-card">
-                <div class="seal">&#127894;</div>
-                <div class="verified-badge">&#10003; CERTIFICADO VERIFICADO</div>
-                <div class="institution">Universidad Nacional de Quilmes</div>
-                <div class="cert-title">Certificado de titulo</div>
-                <div class="recipient">${info.recipient_name}</div>
-                <div class="degree">${info.degree}</div>
-                <div class="details">
-                    ${info.grade ? `<div class="detail"><div class="detail-label">Calificacion</div><div class="detail-value">${info.grade}</div></div>` : ''}
+            <div class="diploma">
+                <div class="diploma-header">
+                    <div class="issuer-name">${issuerName}</div>
+                    <div class="cert-type">Diploma de titulo</div>
+                </div>
+
+                <div class="diploma-body">
+                    <div class="preamble">Por la presente se certifica que</div>
+                    <div class="recipient">${info.recipient_name}</div>
+                    <div class="degree-text">
+                        ha completado satisfactoriamente los estudios correspondientes
+                        y ha obtenido el titulo de<br>
+                        <span class="degree-name">${info.degree}</span>
+                    </div>
+                </div>
+
+                <div class="diploma-details">
+                    ${info.grade ? `<div class="detail"><div class="detail-label">Calificacion final</div><div class="detail-value">${info.grade}</div></div>` : ''}
                     <div class="detail">
                         <div class="detail-label">Fecha de emision</div>
                         <div class="detail-value">${date}</div>
                     </div>
-                    <div class="detail">
-                        <div class="detail-label">Emisor</div>
-                        <div class="detail-value">${info.issuer}</div>
+                </div>
+
+                <div class="diploma-footer">
+                    <div class="issuer-logo">
+                        ${logoHtml}
+                        <div class="logo-label">Emisor</div>
+                    </div>
+                    <div class="seal">
+                        <div class="seal-icon">&#127894;</div>
+                        <div class="seal-label">Verificado en blockchain</div>
                     </div>
                 </div>
-                ${info.explorer_url ? `<a class="tx-link" href="${info.explorer_url}" target="_blank" rel="noopener">&#128279; Ver transaccion en blockchain</a>` : ''}
+            </div>
+
+            <div class="verified-strip">
+                <span class="badge">&#10003; Certificado verificado exitosamente</span>
+                ${info.explorer_url ? `<a class="tx-link" href="${info.explorer_url}" target="_blank" rel="noopener">&#128279; Ver transaccion en blockchain (${info.tx_hash ? info.tx_hash.substring(0,10) + '...' : ''})</a>` : ''}
             </div>
         `;
     }

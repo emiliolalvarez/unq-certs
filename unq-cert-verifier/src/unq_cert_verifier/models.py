@@ -29,6 +29,8 @@ class CertificateInfo(BaseModel):
     grade: str = ""
     institution: str = ""
     issuer: str = ""
+    issuer_name: str = ""
+    issuer_image: str = ""  # data:image/png;base64,... or URL
     issuance_date: str = ""
     tx_hash: str = ""
     explorer_url: str = ""

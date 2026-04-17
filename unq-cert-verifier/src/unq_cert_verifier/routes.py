@@ -47,6 +47,11 @@ async def _run_verification(certificate: dict, request: Request) -> VerifyRespon
                 base = settings.explorer_base_url.rstrip("/").removesuffix("/api")
                 explorer_url = f"{base}/tx/{tx_id}"
 
+        # Extract issuer info from profile (fetched during DID resolution)
+        profile = ctx.issuer_profile or {}
+        issuer_name = profile.get("name", "")
+        issuer_image = profile.get("image", "")
+
         cert_info = CertificateInfo(
             name=certificate.get("name", ""),
             recipient_name=subj.get("name", ""),
@@ -54,6 +59,8 @@ async def _run_verification(certificate: dict, request: Request) -> VerifyRespon
             grade=subj.get("finalGrade", ""),
             institution=subj.get("alumniOf", {}).get("id", "") if isinstance(subj.get("alumniOf"), dict) else str(subj.get("alumniOf", "")),
             issuer=certificate.get("issuer", ""),
+            issuer_name=issuer_name,
+            issuer_image=issuer_image,
             issuance_date=certificate.get("issuanceDate", ""),
             tx_hash=tx_hash,
             explorer_url=explorer_url,
