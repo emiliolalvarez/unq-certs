@@ -43,8 +43,10 @@ async def verify_encoded(
 ) -> VerifyResponse:
     """Verify a certificate from QR-encoded parameter (?cert=...)."""
     # Decode: base64 URL-safe → bytes → zlib inflate → JSON
-    # Add padding for base64 (urlsafe_b64decode requires it)
-    padded = cert + "=" * (-len(cert) % 4)
+    # Strip any existing padding, then re-pad correctly
+    # (padding gets lost in URL encoding/decoding chain)
+    clean = cert.rstrip("=")
+    padded = clean + "=" * (-len(clean) % 4)
     compressed = base64.urlsafe_b64decode(padded)
     json_str = zlib.decompress(compressed).decode("utf-8")
     certificate = json.loads(json_str)
