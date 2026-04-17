@@ -1,6 +1,7 @@
 .env
 shared/blockchain_certificates/*
 shared/unsigned_certificates/*
+shared/certs/*
 **/node_modules/
 **/.atl
 **/__pycache__/

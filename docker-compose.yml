@@ -83,8 +83,9 @@ services:
     volumes:
       - ./shared/unsigned_certificates:/workspace/unsigned_certificates
       - ./unq-cert-tools/templates:/app/templates
+      - ./shared/certs:/certs:ro
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8004/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request,ssl; urllib.request.urlopen('https://localhost:8004/health', context=ssl._create_unverified_context())"]
       interval: 30s
       timeout: 5s
       start_period: 10s
@@ -108,8 +109,9 @@ services:
       - ./shared/unsigned_certificates:/workspace/unsigned_certificates
       - ./shared/blockchain_certificates:/workspace/blockchain_certificates
       - ${PRIVATE_KEY_PATH}:/workspace/unq-cert-issuer/pk_issuer.txt:ro
+      - ./shared/certs:/certs:ro
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8005/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request,ssl; urllib.request.urlopen('https://localhost:8005/health', context=ssl._create_unverified_context())"]
       interval: 30s
       timeout: 5s
       start_period: 15s
@@ -130,10 +132,11 @@ services:
       UNQ_VERIFIER_DID_RESOLVER_URL: "https://did-resolver:8080/1.0/identifiers"
     volumes:
       - ./unq-cert-verifier/templates:/app/templates
+      - ./shared/certs:/certs:ro
     depends_on:
       - did-resolver
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8006/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request,ssl; urllib.request.urlopen('https://localhost:8006/health', context=ssl._create_unverified_context())"]
       interval: 30s
       timeout: 5s
       start_period: 10s

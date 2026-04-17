@@ -23,6 +23,6 @@ COPY schemas/ schemas/
 EXPOSE 8004
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8004/health')" || exit 1
+    CMD python -c "import urllib.request,ssl; urllib.request.urlopen('https://localhost:8004/health', context=ssl._create_unverified_context())" || exit 1
 
-CMD ["uvicorn", "unq_cert_tools.main:app", "--host", "0.0.0.0", "--port", "8004"]
+CMD ["uvicorn", "unq_cert_tools.main:app", "--host", "0.0.0.0", "--port", "8004", "--ssl-keyfile", "/certs/key.pem", "--ssl-certfile", "/certs/cert.pem"]

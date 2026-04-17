@@ -19,6 +19,6 @@ COPY contexts/ contexts/
 EXPOSE 8006
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8006/health')" || exit 1
+    CMD python -c "import urllib.request,ssl; urllib.request.urlopen('https://localhost:8006/health', context=ssl._create_unverified_context())" || exit 1
 
-CMD ["uvicorn", "unq_cert_verifier.main:app", "--host", "0.0.0.0", "--port", "8006"]
+CMD ["uvicorn", "unq_cert_verifier.main:app", "--host", "0.0.0.0", "--port", "8006", "--ssl-keyfile", "/certs/key.pem", "--ssl-certfile", "/certs/cert.pem"]
