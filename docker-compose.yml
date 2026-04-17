@@ -55,7 +55,7 @@ services:
     working_dir: /workspace/blockcerts-verifier
     tty: true
     stdin_open: true
-  
+
   did-resolver:
     build:
       context: ./did-resolver
@@ -69,75 +69,3 @@ services:
       - KEY_PATH=/certs/key.pem
     volumes:
       - ./did-resolver/certs:/certs:ro
-
-  unq-cert-tools:
-    build:
-      context: ./unq-cert-tools
-      dockerfile: Dockerfile
-    container_name: unq-cert-tools
-    ports:
-      - "8004:8004"
-    environment:
-      UNQ_ISSUER_ID: "${ISSUER_ID}"
-      UNQ_OUTPUT_DIR: "/workspace/unsigned_certificates"
-    volumes:
-      - ./shared/unsigned_certificates:/workspace/unsigned_certificates
-      - ./unq-cert-tools/templates:/app/templates
-      - ./shared/certs:/certs:ro
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,ssl; urllib.request.urlopen('https://localhost:8004/health', context=ssl._create_unverified_context())"]
-      interval: 30s
-      timeout: 5s
-      start_period: 10s
-      retries: 3
-
-  unq-cert-issuer:
-    build:
-      context: ./unq-cert-issuer
-      dockerfile: Dockerfile
-    container_name: unq-cert-issuer
-    ports:
-      - "8005:8005"
-    environment:
-      UNQ_ISSUER_RPC_URL: "${SEPOLIA_RPC_URL}"
-      UNQ_ISSUER_ISSUING_ADDRESS: "${ISSUING_ADDRESS}"
-      UNQ_ISSUER_VERIFICATION_METHOD: "${VERIFICATION_METHOD}"
-      UNQ_ISSUER_CHAIN: "${CHAIN}"
-      UNQ_ISSUER_CHAIN_ID: "11155111"
-      UNQ_ISSUER_VERIFIER_BASE_URL: "${VERIFIER_BASE_URL}"
-    volumes:
-      - ./shared/unsigned_certificates:/workspace/unsigned_certificates
-      - ./shared/blockchain_certificates:/workspace/blockchain_certificates
-      - ${PRIVATE_KEY_PATH}:/workspace/unq-cert-issuer/pk_issuer.txt:ro
-      - ./shared/certs:/certs:ro
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,ssl; urllib.request.urlopen('https://localhost:8005/health', context=ssl._create_unverified_context())"]
-      interval: 30s
-      timeout: 5s
-      start_period: 15s
-      retries: 3
-
-  unq-cert-verifier:
-    build:
-      context: ./unq-cert-verifier
-      dockerfile: Dockerfile
-    container_name: unq-cert-verifier
-    ports:
-      - "8006:8006"
-    environment:
-      UNQ_VERIFIER_RPC_URL: "${SEPOLIA_RPC_URL}"
-      UNQ_VERIFIER_EXPLORER_API_KEY: "${BLOCKCHAIN_EXPLORER_API_KEY}"
-      UNQ_VERIFIER_EXPLORER_SERVICE: "${BLOCKCHAIN_EXPLORER_SERVICE_NAME}"
-      UNQ_VERIFIER_EXPLORER_KEY_PARAM: "${BLOCKCHAIN_EXPLORER_SERVICE_KEY_PROPERTY_NAME}"
-      UNQ_VERIFIER_DID_RESOLVER_URL: "https://did-resolver:8080/1.0/identifiers"
-    volumes:
-      - ./unq-cert-verifier/templates:/app/templates
-      - ./shared/certs:/certs:ro
-    depends_on:
-      - did-resolver
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,ssl; urllib.request.urlopen('https://localhost:8006/health', context=ssl._create_unverified_context())"]
-      interval: 30s
-      timeout: 5s
-      start_period: 10s
-      retries: 3
