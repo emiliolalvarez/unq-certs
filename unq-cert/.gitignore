@@ -9,4 +9,4 @@ shared/certs/*
 **/.venv/
 **/*.egg-info/
 **/.pytest_cache/
-**/.idea/*
+**/.idea/

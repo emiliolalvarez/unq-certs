@@ -11,3 +11,4 @@ shared/certs/*
 **/.pytest_cache/
 .DS_Store
 .claude
+**/.idea/
