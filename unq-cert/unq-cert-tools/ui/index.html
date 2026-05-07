@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Emitir Certificados — UNQ</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      color: #1a1a1a;
+      background: #f5f5f5;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #003366;
+      color: #fff;
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    header h1 { font-size: 18px; font-weight: 600; }
+    header span { font-size: 13px; opacity: 0.75; }
+
+    main {
+      max-width: 960px;
+      margin: 32px auto;
+      padding: 0 16px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .card h2 {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #003366;
+    }
+
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: #444;
+    }
+
+    select, input[type="file"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 14px;
+      background: #fff;
+    }
+    select:focus, input[type="file"]:focus { outline: 2px solid #003366; }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    button {
+      padding: 9px 20px;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary { background: #003366; color: #fff; }
+    .btn-primary:not(:disabled):hover { background: #004080; }
+    .btn-secondary { background: #e5e5e5; color: #333; }
+    .btn-secondary:not(:disabled):hover { background: #d5d5d5; }
+    .btn-success { background: #1a7a3a; color: #fff; }
+
+    /* Preview table */
+    #preview-section { margin-top: 20px; }
+    #preview-section h3 {
+      font-size: 13px;
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 10px;
+    }
+    .table-wrap { overflow-x: auto; border: 1px solid #ddd; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead { background: #f0f4f8; }
+    th {
+      padding: 8px 10px;
+      text-align: left;
+      font-weight: 600;
+      color: #444;
+      border-bottom: 1px solid #ddd;
+      white-space: nowrap;
+    }
+    td {
+      padding: 7px 10px;
+      border-bottom: 1px solid #eee;
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f9f9f9; }
+
+    /* Result list */
+    .result-list { list-style: none; }
+    .result-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+      font-size: 13px;
+    }
+    .result-list li:last-child { border-bottom: none; }
+    .result-list .icon-ok { color: #1a7a3a; font-size: 16px; }
+    .result-list .icon-err { color: #c0392b; font-size: 16px; }
+    .result-list code { font-size: 12px; color: #555; }
+
+    .summary-ok { color: #1a7a3a; font-weight: 600; margin-bottom: 12px; }
+    .summary-err { color: #c0392b; font-weight: 600; margin-bottom: 12px; }
+
+    .hidden { display: none !important; }
+
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Universidad Nacional de Quilmes</h1>
+  <span>Emisión de Certificados Blockcerts</span>
+</header>
+
+<main>
+
+  <!-- FORM -->
+  <div id="form-section">
+    <div class="card">
+      <h2>1. Seleccionar template</h2>
+      <div class="field">
+        <label for="template-select">Template de certificado</label>
+        <select id="template-select">
+          {% for name in template_names %}
+          <option value="{{ name }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Cargar CSV</h2>
+      <div class="field">
+        <label for="csv-file">Archivo CSV (encabezados = variables del template en minúsculas)</label>
+        <input type="file" id="csv-file" accept=".csv">
+      </div>
+
+      <div id="preview-section" class="hidden">
+        <h3 id="preview-count"></h3>
+        <div class="table-wrap">
+          <table id="preview-table">
+            <thead id="preview-head"></thead>
+            <tbody id="preview-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-secondary" id="reset-btn">Limpiar</button>
+      <button class="btn-primary" id="accept-btn" disabled>Aceptar</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="result-section" class="card hidden">
+    <h2>Resultado</h2>
+    <p id="result-summary"></p>
+    <ul class="result-list" id="result-list"></ul>
+    <div class="actions" style="margin-top: 16px;">
+      <button class="btn-secondary" id="new-btn">Nueva carga</button>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  // State
+  let parsedRows = [];
+  let selectedTemplateJson = null;
+
+  // Elements
+  const templateSelect = document.getElementById('template-select');
+  const csvFile = document.getElementById('csv-file');
+  const previewSection = document.getElementById('preview-section');
+  const previewCount = document.getElementById('preview-count');
+  const previewHead = document.getElementById('preview-head');
+  const previewBody = document.getElementById('preview-body');
+  const resetBtn = document.getElementById('reset-btn');
+  const acceptBtn = document.getElementById('accept-btn');
+  const formSection = document.getElementById('form-section');
+  const resultSection = document.getElementById('result-section');
+  const resultSummary = document.getElementById('result-summary');
+  const resultList = document.getElementById('result-list');
+  const newBtn = document.getElementById('new-btn');
+
+  // Load template JSON when selection changes
+  async function loadTemplate(name) {
+    if (!name) { selectedTemplateJson = null; updateAcceptBtn(); return; }
+    try {
+      const res = await fetch(`/v1/templates/${encodeURIComponent(name)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      selectedTemplateJson = await res.json();
+    } catch (e) {
+      selectedTemplateJson = null;
+      console.error('Error loading template:', e);
+    }
+    updateAcceptBtn();
+  }
+
+  templateSelect.addEventListener('change', () => loadTemplate(templateSelect.value));
+
+  // Auto-load on page start
+  if (templateSelect.options.length > 0) loadTemplate(templateSelect.value);
+
+  // CSV parser (RFC 4180)
+  function parseCSV(text) {
+    const lines = splitLines(text.trim());
+    if (lines.length < 2) return [];
+    const headers = parseCSVLine(lines[0]);
+    const rows = [];
+    for (let i = 1; i < lines.length; i++) {
+      if (!lines[i].trim()) continue;
+      const values = parseCSVLine(lines[i]);
+      const obj = {};
+      headers.forEach((h, idx) => {
+        if (h) obj[h] = values[idx] ?? '';
+      });
+      rows.push(obj);
+    }
+    return rows;
+  }
+
+  function splitLines(text) {
+    // Split on \n or \r\n, but not inside quoted fields
+    const lines = [];
+    let line = '';
+    let inQ = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (c === '"') { inQ = !inQ; line += c; }
+      else if ((c === '\n' || c === '\r') && !inQ) {
+        if (c === '\r' && text[i+1] === '\n') i++;
+        lines.push(line);
+        line = '';
+      } else {
+        line += c;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function parseCSVLine(line) {
+    const fields = [];
+    let field = '';
+    let inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"') {
+        if (inQ && line[i+1] === '"') { field += '"'; i++; }
+        else inQ = !inQ;
+      } else if (c === ',' && !inQ) {
+        fields.push(field);
+        field = '';
+      } else {
+        field += c;
+      }
+    }
+    fields.push(field);
+    return fields;
+  }
+
+  // CSV file input
+  csvFile.addEventListener('change', () => {
+    const file = csvFile.files[0];
+    if (!file) { parsedRows = []; renderPreview([]); updateAcceptBtn(); return; }
+    const reader = new FileReader();
+    reader.onload = e => {
+      parsedRows = parseCSV(e.target.result);
+      renderPreview(parsedRows);
+      updateAcceptBtn();
+    };
+    reader.readAsText(file);
+  });
+
+  function renderPreview(rows) {
+    if (!rows.length) { previewSection.classList.add('hidden'); return; }
+    const headers = Object.keys(rows[0]);
+    previewCount.textContent = `${rows.length} recipient${rows.length !== 1 ? 's' : ''} encontrado${rows.length !== 1 ? 's' : ''}`;
+
+    // Head
+    previewHead.innerHTML = '<tr>' + headers.map(h => `<th>${esc(h)}</th>`).join('') + '</tr>';
+
+    // Body (max 10 rows preview)
+    const shown = rows.slice(0, 10);
+    previewBody.innerHTML = shown.map(row =>
+      '<tr>' + headers.map(h => {
+        const val = row[h] || '';
+        const display = val.length > 50 ? val.slice(0, 50) + '…' : val;
+        return `<td title="${esc(val)}">${esc(display)}</td>`;
+      }).join('') + '</tr>'
+    ).join('');
+
+    if (rows.length > 10) {
+      const colspan = headers.length;
+      previewBody.innerHTML += `<tr><td colspan="${colspan}" style="color:#888;text-align:center;font-style:italic;">… y ${rows.length - 10} más</td></tr>`;
+    }
+
+    previewSection.classList.remove('hidden');
+  }
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function updateAcceptBtn() {
+    acceptBtn.disabled = !(parsedRows.length > 0 && selectedTemplateJson);
+  }
+
+  // Reset
+  resetBtn.addEventListener('click', () => {
+    csvFile.value = '';
+    parsedRows = [];
+    previewSection.classList.add('hidden');
+    updateAcceptBtn();
+  });
+
+  // Accept — POST to /v1/certificates/batch
+  acceptBtn.addEventListener('click', async () => {
+    acceptBtn.disabled = true;
+    acceptBtn.innerHTML = '<span class="spinner"></span> Procesando…';
+
+    try {
+      const res = await fetch('/v1/certificates/batch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ certificates: parsedRows, template: selectedTemplateJson }),
+      });
+
+      const data = await res.json();
+
+      formSection.classList.add('hidden');
+      resultSection.classList.remove('hidden');
+
+      if (!res.ok) {
+        const msg = data.detail?.message || data.detail || JSON.stringify(data);
+        const errors = data.detail?.errors ? '<ul style="margin-top:8px;padding-left:20px">' +
+          data.detail.errors.map(e => `<li>${esc(e)}</li>`).join('') + '</ul>' : '';
+        resultSummary.className = 'summary-err';
+        resultSummary.innerHTML = `Error: ${esc(msg)}${errors}`;
+        resultList.innerHTML = '';
+      } else {
+        const certs = data.certificates || [];
+        resultSummary.className = 'summary-ok';
+        resultSummary.textContent = `${certs.length} certificado${certs.length !== 1 ? 's' : ''} emitido${certs.length !== 1 ? 's' : ''} y guardado${certs.length !== 1 ? 's' : ''} en disco.`;
+        resultList.innerHTML = certs.map(c =>
+          `<li><span class="icon-ok">✓</span> <strong>${esc(c.filename)}</strong> <code>${esc(c.id)}</code></li>`
+        ).join('');
+      }
+    } catch (err) {
+      formSection.classList.add('hidden');
+      resultSection.classList.remove('hidden');
+      resultSummary.className = 'summary-err';
+      resultSummary.textContent = `Error de red: ${err}`;
+      resultList.innerHTML = '';
+    }
+
+    acceptBtn.innerHTML = 'Aceptar';
+    acceptBtn.disabled = false;
+  });
+
+  // Nueva carga
+  newBtn.addEventListener('click', () => {
+    resultSection.classList.add('hidden');
+    formSection.classList.remove('hidden');
+    parsedRows = [];
+    csvFile.value = '';
+    previewSection.classList.add('hidden');
+    updateAcceptBtn();
+  });
+</script>
+
+</body>
+</html>

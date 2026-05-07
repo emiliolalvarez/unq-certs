@@ -8,6 +8,9 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from .builder import build_unsigned_certificate
 from .models import (
+    BatchCertificateResult,
+    BatchRequest,
+    BatchResponse,
     CertificateRequest,
     CertificateResponse,
     CertificateResult,
@@ -110,6 +113,70 @@ async def get_template(name: str, request: Request) -> dict[str, Any]:
         return engine.get_template(name)
     except TemplateNotFoundError:
         raise HTTPException(status_code=404, detail=f"Template '{name}' not found")
+
+
+@router.get("/ui/upload", include_in_schema=False)
+async def upload_ui(request: Request):
+    engine = request.app.state.engine
+    jinja = request.app.state.ui_templates
+    return jinja.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={"template_names": engine.list_templates()},
+    )
+
+
+@router.post("/v1/certificates/batch", response_model=BatchResponse)
+async def create_certificates_batch(
+    body: BatchRequest,
+    request: Request,
+) -> BatchResponse:
+    engine = request.app.state.engine
+    validator = request.app.state.validator
+    settings = request.app.state.settings
+
+    results: list[BatchCertificateResult] = []
+
+    for idx, recipient in enumerate(body.certificates):
+        errors = engine.validate_recipient(body.template, recipient)
+        if errors:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "message": f"Recipient at index {idx} is missing required fields",
+                    "errors": errors,
+                },
+            )
+
+        cert = build_unsigned_certificate(template=body.template, recipient=recipient)
+
+        if settings.validate_certificates and validator is not None:
+            schema_errors = validator.validate(cert, ignore_proof=True)
+            if schema_errors:
+                raise HTTPException(
+                    status_code=400,
+                    detail={
+                        "message": f"Certificate for recipient at index {idx} failed schema validation",
+                        "errors": schema_errors,
+                    },
+                )
+
+        cert_uuid = cert["id"].replace("urn:uuid:", "")
+        filename = f"{cert_uuid}.json"
+        output_path = Path(settings.output_dir) / filename
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(output_path, "w") as f:
+            json.dump(cert, f)
+
+        results.append(
+            BatchCertificateResult(
+                id=cert["id"],
+                filename=filename,
+                saved=True,
+            )
+        )
+
+    return BatchResponse(certificates=results)
 
 
 @router.get("/health")

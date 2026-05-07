@@ -17,6 +17,20 @@ class CertificateRequest(BaseModel):
         return v
 
 
+class BatchRequest(BaseModel):
+    """Used by the CSV upload UI: template is always the full JSON, always saves to disk."""
+
+    certificates: list[dict[str, Any]]
+    template: dict[str, Any]
+
+    @field_validator("certificates")
+    @classmethod
+    def _at_least_one(cls, v: list) -> list:
+        if not v:
+            raise ValueError("certificates must contain at least one entry")
+        return v
+
+
 class ValidationResult(BaseModel):
     schema_valid: bool
     schema_version: str = "blockcerts-v3"
@@ -32,3 +46,13 @@ class CertificateResult(BaseModel):
 
 class CertificateResponse(BaseModel):
     certificates: list[CertificateResult]
+
+
+class BatchCertificateResult(BaseModel):
+    id: str
+    filename: str
+    saved: bool
+
+
+class BatchResponse(BaseModel):
+    certificates: list[BatchCertificateResult]

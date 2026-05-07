@@ -18,6 +18,7 @@ class Settings(BaseSettings):
 
     # Paths
     templates_dir: Path = Path("templates")
+    ui_dir: Path = Path("ui")
     output_dir: Path = Path("/workspace/unsigned_certificates")
     schema_path: Path = Path("schemas/blockcerts-v3.json")
 
