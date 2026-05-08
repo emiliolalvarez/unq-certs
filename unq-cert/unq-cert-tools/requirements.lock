@@ -1,6 +1,8 @@
 # Frozen dependencies for reproducible builds
 # Generated from working environment — do not edit manually
 # To update: pip install -e ".[dev]" && pip freeze > requirements.lock
+aio-pika==9.5.6
+aiormq==6.8.1
 annotated-doc==0.0.4
 annotated-types==0.7.0
 anyio==4.13.0
@@ -18,6 +20,7 @@ pydantic==2.12.5
 pydantic-core==2.41.5
 pydantic-settings==2.13.1
 python-dotenv==1.2.2
+pamqp==3.3.0
 pyyaml==6.0.3
 referencing==0.37.0
 rpds-py==0.30.0
@@ -25,6 +28,9 @@ starlette==1.0.0
 typing-extensions==4.15.0
 typing-inspection==0.4.2
 uvicorn==0.44.0
+multidict==6.7.1
+propcache==0.4.1
 uvloop==0.22.1
 watchfiles==1.1.1
 websockets==16.0
+yarl==1.22.0

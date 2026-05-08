@@ -41,6 +41,19 @@ class IssuerSettings(BaseSettings):
     generate_pdf: bool = True
     verifier_base_url: str = "https://localhost:8002/index.html"
 
+    # RabbitMQ consumer
+    rabbitmq_url: str = "amqp://guest:guest@localhost:5672/"
+    rabbitmq_queue: str = "unsigned_certificates"
+    batch_size: int = 10
+    batch_timeout: float = 30.0
+
+    # MySQL
+    mysql_host: str = "localhost"
+    mysql_port: int = 3306
+    mysql_db: str = "certdb"
+    mysql_user: str = "certuser"
+    mysql_password: str = ""
+
     model_config = {"env_prefix": "UNQ_ISSUER_"}
 
     @model_validator(mode="before")

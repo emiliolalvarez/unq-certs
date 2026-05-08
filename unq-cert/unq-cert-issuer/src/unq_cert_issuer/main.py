@@ -6,6 +6,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from .config import IssuerSettings
+from .consumer import CertificateConsumer
+from .db import init_db
 from .ethereum import EthereumConnector
 from .routes import router
 
@@ -26,6 +28,19 @@ async def lifespan(app: FastAPI):
         logger.info("Connected to Ethereum RPC: chain_id=%d", ethereum.get_chain_id())
     else:
         logger.warning("Cannot connect to Ethereum RPC: %s", settings.rpc_url)
+
+    # Init MySQL (creates table if not exists)
+    init_db(
+        host=settings.mysql_host,
+        port=settings.mysql_port,
+        db=settings.mysql_db,
+        user=settings.mysql_user,
+        password=settings.mysql_password,
+    )
+
+    # Start RabbitMQ consumer
+    consumer = CertificateConsumer(settings, ethereum)
+    await consumer.start()
 
     app.state.settings = settings
     app.state.ethereum = ethereum

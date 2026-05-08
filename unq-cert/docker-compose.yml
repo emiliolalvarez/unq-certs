@@ -1,4 +1,39 @@
 services:
+  unq-cert-rabbitmq:
+    image: rabbitmq:3-management
+    container_name: unq-cert-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  unq-cert-mysql:
+    image: mysql:8
+    container_name: unq-cert-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD}"
+      MYSQL_DATABASE: "${MYSQL_DATABASE}"
+      MYSQL_USER: "${MYSQL_USER}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
   unq-did-resolver:
     build:
       context: ./unq-did-resolver
@@ -22,11 +57,14 @@ services:
       - "8004:8004"
     environment:
       UNQ_ISSUER_ID: "${ISSUER_ID}"
-      UNQ_OUTPUT_DIR: "/workspace/unsigned_certificates"
+      UNQ_RABBITMQ_URL: "amqp://guest:guest@unq-cert-rabbitmq:5672/"
+      UNQ_RABBITMQ_QUEUE: "unsigned_certificates"
     volumes:
-      - ./shared/unsigned_certificates:/workspace/unsigned_certificates
       - ./unq-cert-tools/templates:/app/templates
       - ./shared/certs:/certs:ro
+    depends_on:
+      unq-cert-rabbitmq:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,ssl; urllib.request.urlopen('https://localhost:8004/health', context=ssl._create_unverified_context())"]
       interval: 30s
@@ -48,11 +86,24 @@ services:
       UNQ_ISSUER_CHAIN: "${CHAIN}"
       UNQ_ISSUER_CHAIN_ID: "11155111"
       UNQ_ISSUER_VERIFIER_BASE_URL: "${VERIFIER_BASE_URL}"
+      UNQ_ISSUER_RABBITMQ_URL: "amqp://guest:guest@unq-cert-rabbitmq:5672/"
+      UNQ_ISSUER_RABBITMQ_QUEUE: "unsigned_certificates"
+      UNQ_ISSUER_BATCH_SIZE: "10"
+      UNQ_ISSUER_BATCH_TIMEOUT: "30"
+      UNQ_ISSUER_MYSQL_HOST: "unq-cert-mysql"
+      UNQ_ISSUER_MYSQL_PORT: "3306"
+      UNQ_ISSUER_MYSQL_DB: "${MYSQL_DATABASE}"
+      UNQ_ISSUER_MYSQL_USER: "${MYSQL_USER}"
+      UNQ_ISSUER_MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
     volumes:
-      - ./shared/unsigned_certificates:/workspace/unsigned_certificates
       - ./shared/blockchain_certificates:/workspace/blockchain_certificates
       - ${PRIVATE_KEY_PATH}:/workspace/unq-cert-issuer/pk_issuer.txt:ro
       - ./shared/certs:/certs:ro
+    depends_on:
+      unq-cert-rabbitmq:
+        condition: service_healthy
+      unq-cert-mysql:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,ssl; urllib.request.urlopen('https://localhost:8005/health', context=ssl._create_unverified_context())"]
       interval: 30s
@@ -84,3 +135,6 @@ services:
       timeout: 5s
       start_period: 10s
       retries: 3
+
+volumes:
+  mysql_data:

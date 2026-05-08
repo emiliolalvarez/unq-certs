@@ -51,7 +51,7 @@ class CertificateResponse(BaseModel):
 class BatchCertificateResult(BaseModel):
     id: str
     filename: str
-    saved: bool
+    queued: bool
 
 
 class BatchResponse(BaseModel):

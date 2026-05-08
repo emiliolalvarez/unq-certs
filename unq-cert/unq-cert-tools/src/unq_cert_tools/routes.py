@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import aio_pika
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from .builder import build_unsigned_certificate
@@ -134,6 +135,7 @@ async def create_certificates_batch(
     engine = request.app.state.engine
     validator = request.app.state.validator
     settings = request.app.state.settings
+    channel: aio_pika.abc.AbstractChannel = request.app.state.rabbitmq_channel
 
     results: list[BatchCertificateResult] = []
 
@@ -163,16 +165,21 @@ async def create_certificates_batch(
 
         cert_uuid = cert["id"].replace("urn:uuid:", "")
         filename = f"{cert_uuid}.json"
-        output_path = Path(settings.output_dir) / filename
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(output_path, "w") as f:
-            json.dump(cert, f)
+
+        await channel.default_exchange.publish(
+            aio_pika.Message(
+                body=json.dumps(cert).encode(),
+                delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+                content_type="application/json",
+            ),
+            routing_key=settings.rabbitmq_queue,
+        )
 
         results.append(
             BatchCertificateResult(
                 id=cert["id"],
                 filename=filename,
-                saved=True,
+                queued=True,
             )
         )
 

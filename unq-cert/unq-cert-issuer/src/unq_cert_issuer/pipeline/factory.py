@@ -13,6 +13,7 @@ from ..actions.broadcast_transaction import BroadcastTransactionAction
 from ..actions.wait_confirmation import WaitConfirmationAction
 from ..actions.generate_proofs import GenerateProofsAction
 from ..actions.attach_proofs import AttachProofsAction
+from ..actions.persist_to_db import PersistToDbAction
 from ..actions.save_certificates import SaveCertificatesAction
 from ..actions.generate_pdf import GeneratePdfAction
 from ..config import IssuerSettings
@@ -31,6 +32,7 @@ def build_default_pipeline(settings: IssuerSettings, save: bool = True) -> Pipel
         WaitConfirmationAction(),
         GenerateProofsAction(),
         AttachProofsAction(),
+        PersistToDbAction(),
     ]
 
     if save:

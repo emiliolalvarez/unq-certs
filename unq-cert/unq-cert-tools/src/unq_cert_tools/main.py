@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
+import aio_pika
 from fastapi import FastAPI
 from fastapi.templating import Jinja2Templates
 
@@ -35,12 +36,21 @@ async def lifespan(app: FastAPI):
             settings.schema_path,
         )
 
+    # RabbitMQ connection
+    rabbitmq_conn = await aio_pika.connect_robust(settings.rabbitmq_url)
+    rabbitmq_channel = await rabbitmq_conn.channel()
+    await rabbitmq_channel.declare_queue(settings.rabbitmq_queue, durable=True)
+    logger.info("Connected to RabbitMQ: queue=%s", settings.rabbitmq_queue)
+
     app.state.settings = settings
     app.state.engine = engine
     app.state.validator = validator
     app.state.ui_templates = Jinja2Templates(directory=str(settings.ui_dir))
+    app.state.rabbitmq_channel = rabbitmq_channel
 
     yield
+
+    await rabbitmq_conn.close()
 
 
 app = FastAPI(

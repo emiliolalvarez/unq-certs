@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     # Validation toggle
     validate_certificates: bool = True
 
+    # RabbitMQ
+    rabbitmq_url: str = "amqp://guest:guest@localhost:5672/"
+    rabbitmq_queue: str = "unsigned_certificates"
+
     model_config = {"env_prefix": "UNQ_"}
 
     @model_validator(mode="before")
