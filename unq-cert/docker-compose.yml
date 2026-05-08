@@ -1,7 +1,7 @@
 services:
   unq-cert-rabbitmq:
     image: rabbitmq:3-management
-    container_name: unq-cert-rabbitmq
+    container_name: "${UNQ_RABBITMQ_CONTAINER_NAME}"
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -17,7 +17,7 @@ services:
 
   unq-cert-mysql:
     image: mysql:8
-    container_name: unq-cert-mysql
+    container_name: "${UNQ_MYSQL_CONTAINER_NAME}"
     ports:
       - "3306:3306"
     environment:
@@ -38,7 +38,7 @@ services:
     build:
       context: ./unq-did-resolver
       dockerfile: Dockerfile.did-resolver
-    container_name: unq-did-resolver
+    container_name: "${UNQ_DID_RESOLVER_CONTAINER_NAME}"
     ports:
       - "8003:8080"
     environment:
@@ -52,12 +52,12 @@ services:
     build:
       context: ./unq-cert-tools
       dockerfile: Dockerfile
-    container_name: unq-cert-tools
+    container_name: "${UNQ_CERT_TOOLS_CONTAINER_NAME}"
     ports:
       - "8004:8004"
     environment:
       UNQ_ISSUER_ID: "${ISSUER_ID}"
-      UNQ_RABBITMQ_URL: "amqp://guest:guest@unq-cert-rabbitmq:5672/"
+      UNQ_RABBITMQ_URL: "amqp://guest:guest@${UNQ_RABBITMQ_CONTAINER_NAME}:5672/"
       UNQ_RABBITMQ_QUEUE: "unsigned_certificates"
     volumes:
       - ./unq-cert-tools/templates:/app/templates
@@ -76,7 +76,7 @@ services:
     build:
       context: ./unq-cert-issuer
       dockerfile: Dockerfile
-    container_name: unq-cert-issuer
+    container_name: "${UNQ_CERT_ISSUER_CONTAINER_NAME}"
     ports:
       - "8005:8005"
     environment:
@@ -86,11 +86,11 @@ services:
       UNQ_ISSUER_CHAIN: "${CHAIN}"
       UNQ_ISSUER_CHAIN_ID: "11155111"
       UNQ_ISSUER_VERIFIER_BASE_URL: "${VERIFIER_BASE_URL}"
-      UNQ_ISSUER_RABBITMQ_URL: "amqp://guest:guest@unq-cert-rabbitmq:5672/"
+      UNQ_ISSUER_RABBITMQ_URL: "amqp://guest:guest@${UNQ_RABBITMQ_CONTAINER_NAME}:5672/"
       UNQ_ISSUER_RABBITMQ_QUEUE: "unsigned_certificates"
       UNQ_ISSUER_BATCH_SIZE: "10"
       UNQ_ISSUER_BATCH_TIMEOUT: "30"
-      UNQ_ISSUER_MYSQL_HOST: "unq-cert-mysql"
+      UNQ_ISSUER_MYSQL_HOST: "${UNQ_MYSQL_CONTAINER_NAME}"
       UNQ_ISSUER_MYSQL_PORT: "3306"
       UNQ_ISSUER_MYSQL_DB: "${MYSQL_DATABASE}"
       UNQ_ISSUER_MYSQL_USER: "${MYSQL_USER}"
@@ -115,7 +115,7 @@ services:
     build:
       context: ./unq-cert-verifier
       dockerfile: Dockerfile
-    container_name: unq-cert-verifier
+    container_name: "${UNQ_CERT_VERIFIER_CONTAINER_NAME}"
     ports:
       - "8006:8006"
     environment:
@@ -123,7 +123,7 @@ services:
       UNQ_VERIFIER_EXPLORER_API_KEY: "${BLOCKCHAIN_EXPLORER_API_KEY}"
       UNQ_VERIFIER_EXPLORER_SERVICE: "${BLOCKCHAIN_EXPLORER_SERVICE_NAME}"
       UNQ_VERIFIER_EXPLORER_KEY_PARAM: "${BLOCKCHAIN_EXPLORER_SERVICE_KEY_PROPERTY_NAME}"
-      UNQ_VERIFIER_DID_RESOLVER_URL: "https://unq-did-resolver:8080/1.0/identifiers"
+      UNQ_VERIFIER_DID_RESOLVER_URL: "https://${UNQ_DID_RESOLVER_CONTAINER_NAME}:8080/1.0/identifiers"
     volumes:
       - ./unq-cert-verifier/templates:/app/templates
       - ./shared/certs:/certs:ro
