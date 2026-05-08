@@ -29,10 +29,10 @@ class Settings(BaseSettings):
     validate_certificates: bool = True
 
     # RabbitMQ
-    rabbitmq_url: str = "amqp://guest:guest@localhost:5672/"
+    rabbitmq_url: str = ""
     rabbitmq_queue: str = "unsigned_certificates"
 
-    model_config = {"env_prefix": "UNQ_"}
+    model_config = {"env_prefix": "UNQ_", "env_file": ".env", "env_file_encoding": "utf-8"}
 
     @model_validator(mode="before")
     @classmethod
