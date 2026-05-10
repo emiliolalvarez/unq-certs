@@ -5,7 +5,6 @@ from contextlib import asynccontextmanager
 
 import aio_pika
 from fastapi import FastAPI
-from fastapi.templating import Jinja2Templates
 
 from .config import Settings
 from .routes import router
@@ -45,7 +44,6 @@ async def lifespan(app: FastAPI):
     app.state.settings = settings
     app.state.engine = engine
     app.state.validator = validator
-    app.state.ui_templates = Jinja2Templates(directory=str(settings.ui_dir))
     app.state.rabbitmq_channel = rabbitmq_channel
 
     yield

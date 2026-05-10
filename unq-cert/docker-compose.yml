@@ -112,6 +112,27 @@ services:
       start_period: 15s
       retries: 3
 
+  unq-cert-microsite:
+    build:
+      context: ./unq-cert-microsite
+      dockerfile: Dockerfile
+    container_name: "${UNQ_CERT_MICROSITE_CONTAINER_NAME}"
+    ports:
+      - "8007:8007"
+    volumes:
+      - ./shared/certs:/certs:ro
+    depends_on:
+      unq-cert-tools:
+        condition: service_healthy
+      unq-cert-issuer:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--no-check-certificate", "--spider", "https://localhost:8007/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
   unq-cert-verifier:
     build:
       context: ./unq-cert-verifier

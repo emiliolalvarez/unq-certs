@@ -116,16 +116,6 @@ async def get_template(name: str, request: Request) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail=f"Template '{name}' not found")
 
 
-@router.get("/ui/upload", include_in_schema=False)
-async def upload_ui(request: Request):
-    engine = request.app.state.engine
-    jinja = request.app.state.ui_templates
-    return jinja.TemplateResponse(
-        request=request,
-        name="index.html",
-        context={"template_names": engine.list_templates()},
-    )
-
 
 @router.post("/v1/certificates/batch", response_model=BatchResponse)
 async def create_certificates_batch(

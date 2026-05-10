@@ -2,10 +2,8 @@ from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
 
 from .config import IssuerSettings
 from .consumer import CertificateConsumer
@@ -61,10 +59,6 @@ app = FastAPI(
 )
 app.include_router(router)
 app.include_router(microsite_router)
-
-_MICROSITE_STATIC = Path("/app/microsite_static")
-if _MICROSITE_STATIC.exists():
-    app.mount("/microsite", StaticFiles(directory=_MICROSITE_STATIC, html=True), name="microsite")
 
 
 if __name__ == "__main__":

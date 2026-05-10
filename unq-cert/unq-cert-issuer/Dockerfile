@@ -1,16 +1,4 @@
-# ── Stage 1: frontend-builder ──────────────────────────────────────────────
-FROM node:20-alpine AS frontend-builder
-
-WORKDIR /frontend
-COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci --prefer-offline
-
-COPY frontend/ ./
-RUN npm run build
-# Output en /microsite_static (outDir: '../microsite_static' en vite.config.ts)
-
-
-# ── Stage 2: python-builder ────────────────────────────────────────────────
+# ── Stage 1: python-builder ────────────────────────────────────────────────
 FROM python:3.11-slim-bookworm AS python-builder
 
 WORKDIR /app
@@ -22,7 +10,7 @@ RUN pip install --no-cache-dir -r requirements.lock && \
     pip install --no-cache-dir --no-deps .
 
 
-# ── Stage 3: runtime ───────────────────────────────────────────────────────
+# ── Stage 2: runtime ───────────────────────────────────────────────────────
 FROM python:3.11-slim-bookworm
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -40,8 +28,6 @@ COPY --from=python-builder /usr/local/bin/uvicorn /usr/local/bin/uvicorn
 COPY src/ src/
 COPY config.yaml .
 COPY contexts/ contexts/
-
-COPY --from=frontend-builder /microsite_static /app/microsite_static
 
 EXPOSE 8005
 

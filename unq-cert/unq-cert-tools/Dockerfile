@@ -19,7 +19,6 @@ COPY src/ src/
 COPY config.yaml .
 COPY templates/ templates/
 COPY schemas/ schemas/
-COPY ui/ ui/
 
 EXPOSE 8004
 
