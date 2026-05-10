@@ -1,0 +1,72 @@
+import { useState, useEffect, useCallback } from 'react'
+import type { CertificateSummary } from '../types'
+import { fetchCertificates } from '../api/certificates'
+
+interface UseCertificatesPaginationReturn {
+  items: CertificateSummary[]
+  loading: boolean
+  error: string | null
+  hasNext: boolean
+  hasPrev: boolean
+  goNext: () => void
+  goPrev: () => void
+  reload: () => void
+}
+
+export function useCertificatesPagination(pageSize: number = 20): UseCertificatesPaginationReturn {
+  // cursorStack[i] = cursor para cargar la página i (null = primera página)
+  const [cursorStack, setCursorStack] = useState<Array<number | null>>([null])
+  const [pageIndex, setPageIndex] = useState(0)
+  const [nextCursor, setNextCursor] = useState<number | null>(null)
+  const [items, setItems] = useState<CertificateSummary[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const loadPage = useCallback(async () => {
+    const cursor = cursorStack[pageIndex]
+    setLoading(true)
+    try {
+      const data = await fetchCertificates(pageSize, cursor)
+      setItems(data.items)
+      setNextCursor(data.next_cursor)
+      setError(null)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Error al cargar certificados'
+      setError(message)
+      // Don't clear items — keep previous page visible
+    } finally {
+      setLoading(false)
+    }
+  }, [pageIndex, cursorStack, pageSize])
+
+  useEffect(() => {
+    loadPage()
+  }, [loadPage])
+
+  const goNext = useCallback(() => {
+    if (nextCursor === null) return
+    setCursorStack((prev) => [...prev, nextCursor])
+    setPageIndex((prev) => prev + 1)
+  }, [nextCursor])
+
+  const goPrev = useCallback(() => {
+    if (pageIndex <= 0) return
+    setPageIndex((prev) => prev - 1)
+  }, [pageIndex])
+
+  const reload = useCallback(() => {
+    setCursorStack([null])
+    setPageIndex(0)
+  }, [])
+
+  return {
+    items,
+    loading,
+    error,
+    hasNext: nextCursor !== null && !loading,
+    hasPrev: pageIndex > 0,
+    goNext,
+    goPrev,
+    reload,
+  }
+}

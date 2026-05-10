@@ -48,7 +48,7 @@ def _create_table() -> None:
         conn.commit()
 
 
-def insert_certificate(
+def _insert_raw(
     body: dict,
     merkle_root: str | None,
     tx_hash: str | None,

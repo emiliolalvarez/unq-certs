@@ -2,13 +2,17 @@ from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from .config import IssuerSettings
 from .consumer import CertificateConsumer
 from .db import init_db
+from .db.connection import _get_conn
 from .ethereum import EthereumConnector
+from .microsite_routes import router as microsite_router
 from .routes import router
 
 logger = logging.getLogger("unq_cert_issuer")
@@ -44,6 +48,7 @@ async def lifespan(app: FastAPI):
 
     app.state.settings = settings
     app.state.ethereum = ethereum
+    app.state.conn_factory = _get_conn
 
     yield
 
@@ -55,6 +60,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(router)
+app.include_router(microsite_router)
+
+_MICROSITE_STATIC = Path("/app/microsite_static")
+if _MICROSITE_STATIC.exists():
+    app.mount("/microsite", StaticFiles(directory=_MICROSITE_STATIC, html=True), name="microsite")
 
 
 if __name__ == "__main__":

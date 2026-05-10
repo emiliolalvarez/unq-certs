@@ -54,6 +54,9 @@ class IssuerSettings(BaseSettings):
     mysql_user: str = ""
     mysql_password: str = ""
 
+    # Blockchain explorer
+    explorer_tx_url_template: str = "https://sepolia.etherscan.io/tx/{tx_hash}"
+
     model_config = {"env_prefix": "UNQ_ISSUER_", "env_file": ".env", "env_file_encoding": "utf-8"}
 
     @model_validator(mode="before")

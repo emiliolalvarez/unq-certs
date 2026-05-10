@@ -10,3 +10,4 @@ min_balance_wei: 100000000000000
 generate_pdf: true
 verifier_base_url: "https://localhost:8002/index.html"
 context_cache_dir: "contexts"
+# explorer_tx_url_template: "https://sepolia.etherscan.io/tx/{tx_hash}"
