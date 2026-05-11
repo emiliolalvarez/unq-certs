@@ -48,7 +48,7 @@ Este trabajo es relevante porque aborda un problema real de la propia Universida
 
 ### 1.3. Antecedentes
 
-La UNQ ha manifestado interés en la emisión de certificados digitales verificables mediante blockchain. Los módulos upstream de Blockcerts proveen la funcionalidad base, pero requieren un trabajo significativo de integración, containerización, resolución de incompatibilidades y adaptación al contexto institucional de la universidad. El presente trabajo se propone desarrollar esa implementación completa.
+La UNQ ha manifestado interés en la emisión de certificados digitales verificables mediante blockchain. Los módulos upstream de Blockcerts proveen la funcionalidad base, pero requieren un trabajo significativo de integración, containerización, resolución de incompatibilidades y adaptación al contexto institucional de la universidad. El presente trabajo se propone desarrollar esa implementación completa, incluyendo una reimplementación propia de los servicios como microservicios modernos que eliminan la dependencia de parches sobre código fuente ajeno, y la incorporación de una capa de seguridad y mejoras de usabilidad orientadas a la adopción institucional.
 
 ---
 
@@ -56,7 +56,7 @@ La UNQ ha manifestado interés en la emisión de certificados digitales verifica
 
 ### 2.1. Objetivo general
 
-Diseñar e implementar un sistema integrado de emisión y verificación de certificados académicos digitales basado en el estándar Blockcerts para la Universidad Nacional de Quilmes, resolviendo las incompatibilidades de los módulos upstream, containerizando el entorno completo mediante Docker, y proponiendo mejoras que habiliten su adopción institucional y su futura integración con la Blockchain Federal Argentina.
+Diseñar e implementar un sistema integrado de emisión y verificación de certificados académicos digitales basado en el estándar Blockcerts para la Universidad Nacional de Quilmes, resolviendo las incompatibilidades de los módulos upstream, containerizando el entorno completo mediante Docker, reimplementando los servicios como microservicios propios mantenibles, e incorporando mejoras de seguridad y usabilidad que habiliten su adopción institucional y su futura integración con la Blockchain Federal Argentina.
 
 ### 2.2. Objetivos específicos
 
@@ -70,13 +70,19 @@ Diseñar e implementar un sistema integrado de emisión y verificación de certi
 
 5. **Implementar el servicio de resolución de identidades descentralizadas (did-resolver)**: Desarrollar un resolvedor `did:web` compatible con la especificación Universal Resolver, integrarlo con el verificador web, y analizar el flujo completo de resolución DID para documentar sus alcances y limitaciones.
 
-6. **Proponer mejoras a la implementación del QR**: Evaluar una arquitectura alternativa donde el QR contenga un identificador corto en vez del certificado completo embebido, eliminando las limitaciones de tamaño actuales.
+6. **Reimplementar los servicios del ecosistema Blockcerts como microservicios propios (unq-cert-\*)**: Desarrollar implementaciones limpias de los cuatro servicios usando FastAPI y arquitectura moderna, eliminando la dependencia de parches sobre código fuente ajeno. El pipeline asíncrono de emisión se implementa sobre RabbitMQ como cola de mensajes y MySQL como almacenamiento de certificados. Los certificados de salida son compatibles con el formato Blockcerts/W3C VC y verificables con el ecosistema upstream.
 
-7. **Diseñar la integración con SIU Guaraní**: Proponer un formato de entrada JSON estructurado como alternativa al CSV roster, compatible con los datos de egresados que maneja SIU Guaraní, facilitando la integración programática con el pipeline de emisión.
+7. **Implementar un microsite unificado y mejoras iterativas al sistema**: Desarrollar `unq-cert-microsite`, un reverse proxy nginx con React SPA como único punto de entrada para los usuarios. Incorporar mejoras iterativas al listado de certificados: paginación cursor-based, filtros de búsqueda por beneficiario, fecha y Merkle root, y acciones por fila (descarga del JSON del certificado, descarga del PDF, apertura del verificador con el certificado pre-cargado).
 
-8. **Implementar la integración con la Blockchain Federal Argentina (BFA)**: Extender `cert-issuer` y el verificador para soportar BFA como red de anclaje, aprovechando sus transacciones gratuitas y el marco institucional existente para títulos académicos.
+8. **Implementar una capa de seguridad sobre el microsite**: Proteger los flujos de emisión de certificados mediante autenticación OAuth2/OIDC, manteniendo la verificación como acceso público. Documentar el modelo de control de acceso e integración con el proveedor de identidad institucional.
 
-9. **Preparar el despliegue en un entorno productivo**: Reemplazar certificados TLS autofirmados por certificados de una Autoridad Certificante reconocida, implementar gestión de secretos robusta en reemplazo de archivos `.env`, configurar dominios institucionales y elaborar una guía de despliegue para el equipo de sistemas de la UNQ.
+9. **Proponer mejoras a la implementación del QR**: Evaluar una arquitectura alternativa donde el QR contenga un identificador corto en vez del certificado completo embebido, eliminando las limitaciones de tamaño actuales.
+
+10. **Diseñar la integración con SIU Guaraní**: Proponer un formato de entrada JSON estructurado como alternativa al CSV roster, compatible con los datos de egresados que maneja SIU Guaraní, facilitando la integración programática con el pipeline de emisión.
+
+11. **Implementar la integración con la Blockchain Federal Argentina (BFA)**: Extender `unq-cert-issuer` y el verificador para soportar BFA como red de anclaje, aprovechando sus transacciones gratuitas y el marco institucional existente para títulos académicos.
+
+12. **Preparar el despliegue en un entorno productivo**: Reemplazar certificados TLS autofirmados por certificados de una Autoridad Certificante reconocida, implementar gestión de secretos robusta en reemplazo de archivos `.env`, configurar dominios institucionales y elaborar una guía de despliegue para el equipo de sistemas de la UNQ.
 
 ---
 
@@ -131,7 +137,54 @@ El desarrollo se llevará a cabo de forma remota utilizando infraestructura Dock
 - Documentación técnica del análisis DID con diagnóstico y propuestas de mejora.
 - **Entregable**: Servicio `did-resolver` funcional + informe técnico sobre resolución DID.
 
-### Etapa 6: Propuestas de mejora — QR e integración SIU Guaraní (Semanas 18-21)
+### Etapa 6: Reimplementación de servicios propios — unq-cert-* (Semanas 18-27)
+
+Una vez completada la integración con el ecosistema upstream (Etapas 1-5), se identificó que mantener parches sobre repositorios ajenos introduce deuda técnica: cada actualización upstream puede romper los parches, y la lógica de negocio queda acoplada a código legacy difícil de extender. Se decide reimplementar los cuatro servicios como microservicios propios usando FastAPI y arquitectura moderna, conservando estrictamente la compatibilidad con el formato de certificados Blockcerts/W3C VC, de modo que los certificados emitidos por el nuevo pipeline sean verificables tanto por el verificador propio como por el `blockcerts-verifier` original.
+
+#### Etapa 6a: unq-cert-tools (Semanas 18-20)
+- Reimplementación del servicio de generación de certificados como API REST (FastAPI + Python 3.11).
+- Gestión de plantillas JSON-LD: `GET /v1/templates`, `GET /v1/templates/{name}`.
+- Endpoint de emisión por lotes: recibe CSV roster, genera certificados unsigned, los encola en RabbitMQ.
+- Interfaz web de carga de CSV servida como SPA React (migrada en Etapa 7 al microsite).
+- **Entregable**: Servicio `unq-cert-tools` con API funcional y pipeline de generación sin dependencias upstream.
+
+#### Etapa 6b: unq-cert-issuer (Semanas 21-25)
+- Reimplementación del pipeline de emisión como servicio asíncrono basado en cola RabbitMQ.
+- Implementación del algoritmo de árbol de Merkle y anclaje on-chain en Ethereum Sepolia, sin dependencia del codebase upstream de `cert-issuer`.
+- Almacenamiento de certificados emitidos en MySQL: `id`, `created_at`, `merkle_root`, `tx_hash`, `body` (JSON), `chain_type`.
+- Generación de PDFs con código QR verificador mediante el mismo esquema de codificación (zlib + Base64 URL-safe).
+- API de consulta: `GET /v1/microsite/certificates` con paginación cursor-based y `GET /v1/microsite/certificates/{id}`.
+- Los certificados firmados son compatibles con el formato `MerkleProof2019 / DataIntegrityProof` y verificables por `blockcerts-verifier` upstream.
+- **Entregable**: Servicio `unq-cert-issuer` con pipeline completo y API REST de consulta.
+
+#### Etapa 6c: unq-cert-verifier y unq-did-resolver (Semanas 26-27)
+- Reimplementación del verificador web como servicio propio (FastAPI + Jinja2) con pipeline de verificación modular: estructura JSON-LD, prueba Merkle, transacción on-chain, resolución DID.
+- Reimplementación del resolver DID como microservicio Python, manteniendo compatibilidad con la especificación Universal Resolver.
+- **Entregable**: Servicios `unq-cert-verifier` y `unq-did-resolver` propios, independientes del ecosistema Node.js upstream.
+
+### Etapa 7: Microsite unificado y mejoras iterativas (Semanas 28-32)
+
+#### Etapa 7a: unq-cert-microsite (Semanas 28-29)
+- Extracción de las interfaces de usuario de los backends a un servicio dedicado: `unq-cert-microsite` (nginx + React SPA).
+- nginx actúa como reverse proxy: `/v1/templates*` y `/v1/certificates/batch` → `unq-cert-tools`; `/v1/microsite*` → `unq-cert-issuer`. Fallback SPA para React Router.
+- Dos páginas: `/upload` (carga de CSV y emisión de lotes) y `/certificates` (listado de certificados emitidos).
+- Los backends quedan como APIs puras sin responsabilidades de UI.
+- **Entregable**: Servicio `unq-cert-microsite` operativo como único punto de entrada para los usuarios.
+
+#### Etapa 7b: Mejoras iterativas al listado de certificados (Semanas 30-32)
+- Filtros de búsqueda: nombre de beneficiario (coincidencia parcial sobre `credentialSubject.name`), rango de fechas de emisión, prefijo de Merkle root.
+- Iconos de acción por fila: descarga del JSON del certificado directamente desde la base de datos, descarga del PDF desde el filesystem del issuer, apertura del verificador con el certificado pre-cargado mediante deep-link `?cert=` (codificación zlib + Base64 URL-safe).
+- Backend: nuevos endpoints `GET /v1/microsite/certificates/{id}/json`, `GET /v1/microsite/certificates/{id}/pdf`, `GET /v1/microsite/certificates/{id}/verify-url`.
+- **Entregable**: Microsite con listado filtrable y acciones de descarga y verificación por certificado.
+
+### Etapa 8: Capa de seguridad (Semanas 33-35)
+- Evaluación de mecanismos de autenticación y autorización adecuados para el contexto institucional: OAuth2/OIDC con JWT, integración con proveedor de identidad de la UNQ.
+- Implementación del flujo de autenticación en `unq-cert-microsite`: protección de los endpoints de carga de CSV y emisión de lotes; la verificación de certificados permanece de acceso público.
+- Configuración de refresh tokens, gestión de sesiones y revocación.
+- Documentación del modelo de control de acceso y guía de integración con el proveedor de identidad institucional.
+- **Entregable**: Microsite con autenticación funcional + modelo de acceso documentado.
+
+### Etapa 9: Propuestas de mejora — QR e integración SIU Guaraní (Semanas 36-39)
 - Evaluación de arquitectura QR alternativa: identificador corto + servicio de consulta vs. certificado completo embebido.
 - Prototipo de generación de QR con identificador corto y endpoint de consulta.
 - Investigación de la arquitectura de SIU Guaraní y sus mecanismos de interoperabilidad.
@@ -140,22 +193,22 @@ El desarrollo se llevará a cabo de forma remota utilizando infraestructura Dock
 - Documentación de ambas propuestas con especificaciones y ejemplos.
 - **Entregable**: Documento de diseño QR mejorado + especificación de integración SIU Guaraní con esquema JSON + prototipos funcionales.
 
-### Etapa 7: Integración con Blockchain Federal Argentina (Semanas 22-26)
-- Investigación de la red BFA: arquitectura (Clique PoA, Geth nativo), chainId (`200941592`), endpoints RPC, block explorer (`bfaexplorer.com.ar`), proceso de registro y obtención de Ether.
-- Implementación de los cambios en `cert-issuer` para soportar BFA: nuevo chain en `cert-core`, provider en `connectors.py`, netcode EIP-155 en `signer.py`, mapeo de network en `lds-merkle-proof-2019`.
-- Configuración de `explorerAPIs` custom con `apiType: 'rpc'` apuntando al nodo BFA.
+### Etapa 10: Integración con Blockchain Federal Argentina (Semanas 40-44)
+- Investigación de la red BFA: arquitectura (Clique PoA, Geth nativo), chainId, endpoints RPC, BFA block explorer, proceso de registro y obtención de Ether.
+- Implementación del soporte BFA en `unq-cert-issuer`: nuevo chain configurable, provider Web3, netcode EIP-155, mapeo de network en la prueba `MerkleProof2019`.
+- Configuración del verificador para BFA: `explorerAPIs` con `apiType: 'rpc'` apuntando al nodo BFA.
 - Gestión de acceso a nodo RPC de BFA (contacto con BFA/SIU o despliegue de nodo transaccional propio).
 - Pruebas de emisión y verificación de certificados contra la red BFA.
 - **Entregable**: Sistema funcional emitiendo y verificando certificados en BFA.
 
-### Etapa 8: Preparación para entorno productivo (Semanas 27-30)
+### Etapa 11: Preparación para entorno productivo (Semanas 45-48)
 - Reemplazo de certificados TLS autofirmados por certificados de Autoridad Certificante reconocida (Let's Encrypt u otra). Configuración de renovación automática.
 - Evaluación e implementación de gestión de secretos: migración de archivos `.env` en texto plano a Docker Secrets, HashiCorp Vault u otro mecanismo adecuado para claves privadas, API keys y credenciales.
 - Configuración de dominios institucionales UNQ para verificador y did-resolver.
 - Documentación de requisitos de infraestructura productiva y guía de despliegue para el equipo de sistemas.
 - **Entregable**: Configuración production-ready + guía de despliegue + documentación de infraestructura.
 
-### Etapa 9: Documentación final y defensa (Semanas 31-34)
+### Etapa 12: Documentación final y defensa (Semanas 49-52)
 - Redacción del informe final del SCPI integrando toda la documentación técnica producida en cada etapa.
 - Preparación del repositorio con documentación completa (README, AGENTS.md, comentarios en Dockerfiles).
 - Preparación de la presentación/ponencia para la defensa.
@@ -188,13 +241,18 @@ El trabajo seguirá una **metodología iterativa incremental** con las siguiente
 | 11-12 | 4a | Despliegue verificador web, fix bundling (buffer polyfill), decodificación QR, configuración explorerAPIs | Verificador web operativo |
 | 13-14 | 4b | Fix timing LitElement, pruebas end-to-end completas (emisión → QR → verificación on-chain) | Sistema end-to-end verificado en Sepolia |
 | 15-17 | 5 | Desarrollo did-resolver, integración con verificador, análisis flujo DID en cert-verifier-js | Servicio did-resolver + informe técnico DID |
-| 18-19 | 6a | Evaluación y prototipo de arquitectura QR mejorada (identificador corto + servicio consulta) | Documento diseño QR + prototipo |
-| 20-21 | 6b | Investigación SIU Guaraní, diseño esquema JSON de integración, prototipo batch | Especificación integración SIU Guaraní + prototipo |
-| 22-24 | 7a | Investigación BFA, implementación cambios cert-issuer para BFA (chain, provider, signer, mappings) | Soporte BFA en cert-issuer |
-| 25-26 | 7b | Configuración verificador para BFA (explorerAPIs rpc), pruebas emisión/verificación en BFA | Sistema funcional en BFA |
-| 27-28 | 8a | Certificados TLS reales (Let's Encrypt), dominios institucionales UNQ | Servicios con TLS válido |
-| 29-30 | 8b | Gestión de secretos (Docker Secrets/Vault), guía de despliegue para sistemas UNQ | Configuración production-ready + guía |
-| 31-32 | 9a | Redacción informe final SCPI | Borrador informe final |
-| 33-34 | 9b | Revisión, preparación repositorio y defensa | Informe final + presentación |
+| 18-20 | 6a | Reimplementación unq-cert-tools: API REST FastAPI, gestión de plantillas, encolado RabbitMQ | Servicio unq-cert-tools sin dependencias upstream |
+| 21-25 | 6b | Reimplementación unq-cert-issuer: pipeline async, árbol Merkle, anclaje Sepolia, MySQL, PDF/QR | Pipeline completo con certs Blockcerts-compatibles |
+| 26-27 | 6c | Reimplementación unq-cert-verifier y unq-did-resolver como microservicios Python propios | Verificador y resolver independientes del ecosistema Node.js |
+| 28-29 | 7a | Desarrollo unq-cert-microsite: nginx reverse proxy + React SPA, extracción UI de backends | Microsite operativo como punto de entrada unificado |
+| 30-32 | 7b | Mejoras al listado de certificados: filtros, descarga JSON/PDF, acción de verificación directa | Listado filtrable con acciones por certificado |
+| 33-35 | 8 | Capa de seguridad OAuth2/OIDC: autenticación en microsite, protección de endpoints de emisión | Microsite con autenticación + modelo de acceso documentado |
+| 36-39 | 9 | Propuesta QR mejorado (id corto + consulta) + integración SIU Guaraní (esquema JSON + prototipo batch) | Documento diseño QR + especificación SIU Guaraní + prototipos |
+| 40-42 | 10a | Investigación BFA, implementación soporte BFA en unq-cert-issuer (chain, provider, EIP-155) | Soporte BFA en unq-cert-issuer |
+| 43-44 | 10b | Configuración verificador para BFA (explorerAPIs rpc), pruebas emisión/verificación en BFA | Sistema funcional en BFA |
+| 45-46 | 11a | Certificados TLS reales (Let's Encrypt), dominios institucionales UNQ | Servicios con TLS válido |
+| 47-48 | 11b | Gestión de secretos (Docker Secrets/Vault), guía de despliegue para sistemas UNQ | Configuración production-ready + guía |
+| 49-50 | 12a | Redacción informe final SCPI | Borrador informe final |
+| 51-52 | 12b | Revisión, preparación repositorio y defensa | Informe final + presentación |
 
-**Duración total estimada**: 34 semanas (~306 horas a razón de ~9 horas semanales).
+**Duración total estimada**: 52 semanas (~468 horas a razón de ~9 horas semanales).
