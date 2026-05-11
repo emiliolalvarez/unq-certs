@@ -6,8 +6,8 @@ services:
       - "5672:5672"
       - "15672:15672"
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_USER}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD}"
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "ping"]
       interval: 10s
@@ -57,7 +57,7 @@ services:
       - "8004:8004"
     environment:
       UNQ_ISSUER_ID: "${ISSUER_ID}"
-      UNQ_RABBITMQ_URL: "amqp://guest:guest@${UNQ_RABBITMQ_CONTAINER_NAME}:5672/"
+      UNQ_RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@${UNQ_RABBITMQ_CONTAINER_NAME}:5672/"
       UNQ_RABBITMQ_QUEUE: "unsigned_certificates"
     volumes:
       - ./unq-cert-tools/templates:/app/templates
@@ -87,7 +87,7 @@ services:
       UNQ_ISSUER_CHAIN_ID: "${CHAIN_ID}"
       UNQ_ISSUER_VERIFIER_BASE_URL: "${VERIFIER_BASE_URL}"
       UNQ_ISSUER_EXPLORER_TX_URL_TEMPLATE: "${BLOCKCHAIN_EXPLORER_TX_URL_TEMPLATE:-https://sepolia.etherscan.io/tx/{tx_hash}}"
-      UNQ_ISSUER_RABBITMQ_URL: "amqp://guest:guest@${UNQ_RABBITMQ_CONTAINER_NAME}:5672/"
+      UNQ_ISSUER_RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@${UNQ_RABBITMQ_CONTAINER_NAME}:5672/"
       UNQ_ISSUER_RABBITMQ_QUEUE: "unsigned_certificates"
       UNQ_ISSUER_BATCH_SIZE: "10"
       UNQ_ISSUER_BATCH_TIMEOUT: "30"
