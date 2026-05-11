@@ -46,7 +46,7 @@ services:
       - CERT_PATH=/certs/cert.pem
       - KEY_PATH=/certs/key.pem
     volumes:
-      - ./unq-did-resolver/certs:/certs:ro
+      - ./shared/certs:/certs:ro
 
   unq-cert-tools:
     build:
