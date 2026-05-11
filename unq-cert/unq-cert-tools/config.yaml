@@ -1,4 +1,3 @@
-issuer_id: "did:web:emiliolalvarez.github.io"
 templates_dir: "templates"
 output_dir: "/workspace/unsigned_certificates"
 schema_path: "schemas/blockcerts-v3.json"
