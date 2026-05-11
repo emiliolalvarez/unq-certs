@@ -48,7 +48,7 @@ Este trabajo es relevante porque aborda un problema real de la propia Universida
 
 ### 1.3. Antecedentes
 
-La UNQ ha manifestado interés en la emisión de certificados digitales verificables mediante blockchain. Los módulos upstream de Blockcerts proveen la funcionalidad base, pero requieren un trabajo significativo de integración, containerización, resolución de incompatibilidades y adaptación al contexto institucional de la universidad. El presente trabajo se propone desarrollar esa implementación completa, incluyendo una reimplementación propia de los servicios como microservicios modernos que eliminan la dependencia de parches sobre código fuente ajeno, y la incorporación de una capa de seguridad y mejoras de usabilidad orientadas a la adopción institucional.
+La UNQ ha manifestado interés en la emisión de certificados digitales verificables mediante blockchain. Los módulos del proyecto original Blockcerts proveen la funcionalidad base, pero requieren un trabajo significativo de integración, containerización, resolución de incompatibilidades y adaptación al contexto institucional de la universidad. El presente trabajo se propone desarrollar esa implementación completa, incluyendo una reimplementación propia de los servicios como microservicios modernos que eliminan la dependencia de parches sobre código fuente ajeno, y la incorporación de una capa de seguridad y mejoras de usabilidad orientadas a la adopción institucional.
 
 ---
 
@@ -56,21 +56,21 @@ La UNQ ha manifestado interés en la emisión de certificados digitales verifica
 
 ### 2.1. Objetivo general
 
-Diseñar e implementar un sistema integrado de emisión y verificación de certificados académicos digitales basado en el estándar Blockcerts para la Universidad Nacional de Quilmes, resolviendo las incompatibilidades de los módulos upstream, containerizando el entorno completo mediante Docker, reimplementando los servicios como microservicios propios mantenibles, e incorporando mejoras de seguridad y usabilidad que habiliten su adopción institucional y su futura integración con la Blockchain Federal Argentina.
+Diseñar e implementar un sistema integrado de emisión y verificación de certificados académicos digitales basado en el estándar Blockcerts para la Universidad Nacional de Quilmes, resolviendo las incompatibilidades de los módulos del proyecto original Blockcerts, containerizando el entorno completo mediante Docker, reimplementando los servicios como microservicios propios mantenibles, e incorporando mejoras de seguridad y usabilidad que habiliten su adopción institucional y su futura integración con la Blockchain Federal Argentina.
 
 ### 2.2. Objetivos específicos
 
-1. **Diseñar e implementar la arquitectura Docker del sistema**: Orquestar los cuatro servicios del ecosistema Blockcerts (`cert-tools`, `cert-issuer`, `blockcerts-verifier`, `did-resolver`) mediante Docker Compose, con configuración centralizada y builds reproducibles pineados a versiones específicas de los repositorios upstream de [blockchain-certificates](https://github.com/blockchain-certificates).
+1. **Diseñar e implementar la arquitectura Docker del sistema**: Orquestar los cuatro servicios del ecosistema Blockcerts (`cert-tools`, `cert-issuer`, `blockcerts-verifier`, `did-resolver`) mediante Docker Compose, con configuración centralizada y builds reproducibles pineados a versiones específicas de los repositorios del proyecto original Blockcerts ([blockchain-certificates](https://github.com/blockchain-certificates)).
 
 2. **Implementar el servicio de generación de certificados (cert-tools)**: Configurar la generación por lotes de certificados JSON-LD sin firmar, con plantillas personalizadas para la UNQ que incluyan campos académicos específicos y contenido de visualización HTML.
 
-3. **Implementar el servicio de emisión y anclaje blockchain (cert-issuer)**: Configurar la firma y el anclaje de certificados en Ethereum Sepolia, resolviendo las incompatibilidades conocidas con versiones actuales de Python y web3.py, contribuyendo los parches al proyecto upstream, e implementando la generación automática de PDFs con código QR verificador.
+3. **Implementar el servicio de emisión y anclaje blockchain (cert-issuer)**: Configurar la firma y el anclaje de certificados en Ethereum Sepolia, resolviendo las incompatibilidades conocidas con versiones actuales de Python y web3.py, contribuyendo los parches al proyecto original Blockcerts, e implementando la generación automática de PDFs con código QR verificador.
 
 4. **Implementar el servicio de verificación web (blockcerts-verifier)**: Desplegar el verificador web con un widget personalizado que permita configurar la red blockchain y el servicio DID-resolver, resolviendo las incompatibilidades de bundling y timing detectadas en la versión actual del componente.
 
 5. **Implementar el servicio de resolución de identidades descentralizadas (did-resolver)**: Desarrollar un resolvedor `did:web` compatible con la especificación Universal Resolver, integrarlo con el verificador web, y analizar el flujo completo de resolución DID para documentar sus alcances y limitaciones.
 
-6. **Reimplementar los servicios del ecosistema Blockcerts como microservicios propios (unq-cert-\*)**: Desarrollar implementaciones limpias de los cuatro servicios usando FastAPI y arquitectura moderna, eliminando la dependencia de parches sobre código fuente ajeno. El pipeline asíncrono de emisión se implementa sobre RabbitMQ como cola de mensajes y MySQL como almacenamiento de certificados. Los certificados de salida son compatibles con el formato Blockcerts/W3C VC y verificables con el ecosistema upstream.
+6. **Reimplementar los servicios del ecosistema Blockcerts como microservicios propios (unq-cert-\*)**: Desarrollar implementaciones limpias de los cuatro servicios usando FastAPI y arquitectura moderna, eliminando la dependencia de parches sobre código fuente ajeno. El pipeline asíncrono de emisión se implementa sobre RabbitMQ como cola de mensajes y MySQL como almacenamiento de certificados. Los certificados de salida son compatibles con el formato Blockcerts/W3C VC y verificables con el proyecto original Blockcerts.
 
 7. **Implementar un microsite unificado y mejoras iterativas al sistema**: Desarrollar `unq-cert-microsite`, un reverse proxy nginx con React SPA como único punto de entrada para los usuarios. Incorporar mejoras iterativas al listado de certificados: paginación cursor-based, filtros de búsqueda por beneficiario, fecha y Merkle root, y acciones por fila (descarga del JSON del certificado, descarga del PDF, apertura del verificador con el certificado pre-cargado).
 
@@ -97,10 +97,10 @@ El desarrollo se llevará a cabo de forma remota utilizando infraestructura Dock
 ## 4. Plan de trabajo
 
 ### Etapa 1: Diseño de arquitectura y containerización (Semanas 1-4)
-- Análisis de los módulos upstream de Blockcerts (`cert-tools`, `cert-issuer`, `blockcerts-verifier`, `cert-verifier-js`) y sus dependencias.
+- Análisis de los módulos del proyecto original Blockcerts (`cert-tools`, `cert-issuer`, `blockcerts-verifier`, `cert-verifier-js`) y sus dependencias.
 - Diseño de la arquitectura Docker Compose con cuatro servicios, volúmenes compartidos y configuración centralizada por `.env`.
-- Creación de los Dockerfiles para `cert-tools` y `cert-issuer`: clonado de repos upstream, instalación de dependencias Python, generación de `conf.ini` parametrizado.
-- Creación del Dockerfile para `blockcerts-verifier`: clonado de repo upstream, build con Rollup, inyección de configuración (API key, DID resolver URL) mediante reemplazo de placeholders.
+- Creación de los Dockerfiles para `cert-tools` y `cert-issuer`: clonado de los repositorios del proyecto original Blockcerts, instalación de dependencias Python, generación de `conf.ini` parametrizado.
+- Creación del Dockerfile para `blockcerts-verifier`: clonado del repositorio del proyecto original Blockcerts, build con Rollup, inyección de configuración (API key, DID resolver URL) mediante reemplazo de placeholders.
 - Pinning de los Dockerfiles a commits específicos verificados para garantizar reproducibilidad.
 - **Entregable**: Proyecto `cert-tools-unq-docker` con `docker-compose.yml` y Dockerfiles funcionales.
 
@@ -116,9 +116,9 @@ El desarrollo se llevará a cabo de forma remota utilizando infraestructura Dock
   - Parche en `connectors.py`: migración camelCase → snake_case + import `HexBytes` + wrapping de transacción.
   - Parche en `signer.py`: `rawTransaction` → `raw_transaction` (atributo en vez de acceso por dict).
 - Pruebas de emisión: generación de árbol de Merkle, anclaje on-chain, inserción de `proof` en certificados.
-- Envío de Pull Request upstream con los parches de compatibilidad.
+- Envío de Pull Request al proyecto original Blockcerts con los parches de compatibilidad.
 - Desarrollo de `certs_to_pdf.py`: generación de PDFs con QR verificador (JSON → zlib → Base64 URL-safe → QR → HTML → PDF vía wkhtmltopdf).
-- **Entregable**: Pipeline completo CSV → certificados firmados JSON + PDF con QR. PR upstream aceptado o en revisión.
+- **Entregable**: Pipeline completo CSV → certificados firmados JSON + PDF con QR. PR al proyecto original aceptado o en revisión.
 
 ### Etapa 4: Servicio de verificación web — blockcerts-verifier (Semanas 11-14)
 - Despliegue del verificador web en contenedor Node.js 20.
@@ -139,28 +139,28 @@ El desarrollo se llevará a cabo de forma remota utilizando infraestructura Dock
 
 ### Etapa 6: Reimplementación de servicios propios — unq-cert-* (Semanas 18-27)
 
-Una vez completada la integración con el ecosistema upstream (Etapas 1-5), se identificó que mantener parches sobre repositorios ajenos introduce deuda técnica: cada actualización upstream puede romper los parches, y la lógica de negocio queda acoplada a código legacy difícil de extender. Se decide reimplementar los cuatro servicios como microservicios propios usando FastAPI y arquitectura moderna, conservando estrictamente la compatibilidad con el formato de certificados Blockcerts/W3C VC, de modo que los certificados emitidos por el nuevo pipeline sean verificables tanto por el verificador propio como por el `blockcerts-verifier` original.
+Una vez completada la integración con el proyecto original Blockcerts (Etapas 1-5), se identificó que mantener parches sobre repositorios ajenos introduce deuda técnica: cada actualización del proyecto original puede romper los parches, y la lógica de negocio queda acoplada a código legacy difícil de extender. Se decide reimplementar los cuatro servicios como microservicios propios usando FastAPI y arquitectura moderna, conservando estrictamente la compatibilidad con el formato de certificados Blockcerts/W3C VC, de modo que los certificados emitidos por el nuevo pipeline sean verificables tanto por el verificador propio como por el `blockcerts-verifier` original.
 
 #### Etapa 6a: unq-cert-tools (Semanas 18-20)
 - Reimplementación del servicio de generación de certificados como API REST (FastAPI + Python 3.11).
 - Gestión de plantillas JSON-LD: `GET /v1/templates`, `GET /v1/templates/{name}`.
 - Endpoint de emisión por lotes: recibe CSV roster, genera certificados unsigned, los encola en RabbitMQ.
 - Interfaz web de carga de CSV servida como SPA React (migrada en Etapa 7 al microsite).
-- **Entregable**: Servicio `unq-cert-tools` con API funcional y pipeline de generación sin dependencias upstream.
+- **Entregable**: Servicio `unq-cert-tools` con API funcional y pipeline de generación sin dependencias del proyecto original Blockcerts.
 
 #### Etapa 6b: unq-cert-issuer (Semanas 21-25)
 - Reimplementación del pipeline de emisión como servicio asíncrono basado en cola RabbitMQ.
-- Implementación del algoritmo de árbol de Merkle y anclaje on-chain en Ethereum Sepolia, sin dependencia del codebase upstream de `cert-issuer`.
+- Implementación del algoritmo de árbol de Merkle y anclaje on-chain en Ethereum Sepolia, sin dependencia del código fuente original de `cert-issuer`.
 - Almacenamiento de certificados emitidos en MySQL: `id`, `created_at`, `merkle_root`, `tx_hash`, `body` (JSON), `chain_type`.
 - Generación de PDFs con código QR verificador mediante el mismo esquema de codificación (zlib + Base64 URL-safe).
 - API de consulta: `GET /v1/microsite/certificates` con paginación cursor-based y `GET /v1/microsite/certificates/{id}`.
-- Los certificados firmados son compatibles con el formato `MerkleProof2019 / DataIntegrityProof` y verificables por `blockcerts-verifier` upstream.
+- Los certificados firmados son compatibles con el formato `MerkleProof2019 / DataIntegrityProof` y verificables por el `blockcerts-verifier` del proyecto original Blockcerts.
 - **Entregable**: Servicio `unq-cert-issuer` con pipeline completo y API REST de consulta.
 
 #### Etapa 6c: unq-cert-verifier y unq-did-resolver (Semanas 26-27)
 - Reimplementación del verificador web como servicio propio (FastAPI + Jinja2) con pipeline de verificación modular: estructura JSON-LD, prueba Merkle, transacción on-chain, resolución DID.
 - Reimplementación del resolver DID como microservicio Python, manteniendo compatibilidad con la especificación Universal Resolver.
-- **Entregable**: Servicios `unq-cert-verifier` y `unq-did-resolver` propios, independientes del ecosistema Node.js upstream.
+- **Entregable**: Servicios `unq-cert-verifier` y `unq-did-resolver` propios, independientes del ecosistema Node.js del proyecto original Blockcerts.
 
 ### Etapa 7: Microsite unificado y mejoras iterativas (Semanas 28-32)
 
@@ -222,11 +222,11 @@ El trabajo seguirá una **metodología iterativa incremental** con las siguiente
 
 - **Desarrollo containerizado**: Todo el entorno se gestiona con Docker y docker-compose, garantizando reproducibilidad y aislamiento de dependencias. Cada servicio se implementa en su propio contenedor con un Dockerfile dedicado.
 - **Control de versiones**: Uso de Git con branches por funcionalidad y commits descriptivos siguiendo convenciones de Conventional Commits.
-- **Contribución upstream**: Los parches que resuelven bugs generales en los módulos de Blockcerts se proponen como Pull Requests a los repositorios de la organización `blockchain-certificates`, reduciendo la carga de mantenimiento local y contribuyendo a la comunidad.
+- **Contribución al proyecto original Blockcerts**: Los parches que resuelven bugs generales en los módulos de Blockcerts se proponen como Pull Requests a los repositorios de la organización `blockchain-certificates`, reduciendo la carga de mantenimiento local y contribuyendo a la comunidad.
 - **Documentación continua**: Cada etapa produce documentación técnica (informes de análisis, especificaciones de diseño, documentación de parches) que alimenta el informe final.
 - **Pruebas en testnet**: Todas las pruebas de anclaje blockchain se realizan contra Ethereum Sepolia (testnet pública, sin costo real).
 - **Análisis de viabilidad**: La evaluación de BFA se basa en documentación pública, código fuente del núcleo BFA (GitLab público), análisis de compatibilidad EVM y pruebas de concepto cuando el acceso a nodo RPC esté disponible.
-- **Pinning de dependencias**: Los Dockerfiles se pinean a commits específicos de los repositorios upstream para evitar rupturas por cambios no controlados.
+- **Pinning de dependencias**: Los Dockerfiles se pinean a commits específicos de los repositorios del proyecto original Blockcerts para evitar rupturas por cambios no controlados.
 
 ---
 
@@ -236,12 +236,12 @@ El trabajo seguirá una **metodología iterativa incremental** con las siguiente
 |--------|-------|-----------|------------|
 | 1-4 | 1 | Diseño de arquitectura Docker Compose, creación de Dockerfiles, configuración .env, pinning de commits | Proyecto Docker con 4 servicios orquestados |
 | 5-6 | 2 | Configuración cert-tools: plantilla UNQ, campos custom, @context, generación por lotes CSV | Servicio cert-tools funcional |
-| 7-8 | 3a | Configuración cert-issuer para Sepolia, diagnóstico y parches web3.py (snake_case, HexBytes, rawTransaction) | cert-issuer funcional + PR upstream |
+| 7-8 | 3a | Configuración cert-issuer para Sepolia, diagnóstico y parches web3.py (snake_case, HexBytes, rawTransaction) | cert-issuer funcional + PR al proyecto original |
 | 9-10 | 3b | Desarrollo certs_to_pdf.py: pipeline JSON → zlib → QR → HTML → PDF | PDFs con QR verificador |
 | 11-12 | 4a | Despliegue verificador web, fix bundling (buffer polyfill), decodificación QR, configuración explorerAPIs | Verificador web operativo |
 | 13-14 | 4b | Fix timing LitElement, pruebas end-to-end completas (emisión → QR → verificación on-chain) | Sistema end-to-end verificado en Sepolia |
 | 15-17 | 5 | Desarrollo did-resolver, integración con verificador, análisis flujo DID en cert-verifier-js | Servicio did-resolver + informe técnico DID |
-| 18-20 | 6a | Reimplementación unq-cert-tools: API REST FastAPI, gestión de plantillas, encolado RabbitMQ | Servicio unq-cert-tools sin dependencias upstream |
+| 18-20 | 6a | Reimplementación unq-cert-tools: API REST FastAPI, gestión de plantillas, encolado RabbitMQ | Servicio unq-cert-tools sin dependencias del proyecto original |
 | 21-25 | 6b | Reimplementación unq-cert-issuer: pipeline async, árbol Merkle, anclaje Sepolia, MySQL, PDF/QR | Pipeline completo con certs Blockcerts-compatibles |
 | 26-27 | 6c | Reimplementación unq-cert-verifier y unq-did-resolver como microservicios Python propios | Verificador y resolver independientes del ecosistema Node.js |
 | 28-29 | 7a | Desarrollo unq-cert-microsite: nginx reverse proxy + React SPA, extracción UI de backends | Microsite operativo como punto de entrada unificado |
