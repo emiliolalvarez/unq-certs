@@ -2,12 +2,18 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import zlib
 from typing import Any
 
-from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+import httpx
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel
+
+_UID_RE = re.compile(
+    r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+)
 
 from .context import VerificationContext
 from .models import CertificateInfo, VerifyRequest, VerifyResponse
@@ -92,6 +98,24 @@ async def verify_encoded(body: VerifyEncodedRequest, request: Request) -> Verify
     """Verify a certificate from base64 URL-safe + zlib encoded string."""
     certificate = _decode_cert_param(body.cert)
     return await _run_verification(certificate, request)
+
+
+@router.get("/v1/cert/{uid}")
+async def fetch_cert_by_uid(uid: str, request: Request) -> Response:
+    if not _UID_RE.match(uid):
+        raise HTTPException(status_code=400, detail="Invalid certificate identifier")
+    settings = request.app.state.settings
+    url = f"{settings.microsite_base_url}/v1/microsite/certs/{uid}"
+    async with httpx.AsyncClient(verify=False) as client:
+        try:
+            resp = await client.get(url, timeout=10.0)
+        except httpx.RequestError:
+            raise HTTPException(status_code=502, detail="Could not reach microsite")
+    if resp.status_code == 404:
+        raise HTTPException(status_code=404, detail="Certificate not found")
+    if resp.status_code != 200:
+        raise HTTPException(status_code=502, detail="Unexpected response from microsite")
+    return Response(content=resp.content, media_type="application/json")
 
 
 @router.get("/", response_class=HTMLResponse)

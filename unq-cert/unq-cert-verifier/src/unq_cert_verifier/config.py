@@ -23,6 +23,9 @@ class VerifierSettings(BaseSettings):
     # DID resolver
     did_resolver_url: str = "https://did-resolver:8080/1.0/identifiers"
 
+    # Microsite (to fetch cert JSON by UID)
+    microsite_base_url: str = "https://localhost:8007"
+
     # Paths
     context_cache_dir: Path = Path("contexts")
     templates_dir: Path = Path("templates")

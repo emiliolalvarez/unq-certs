@@ -116,6 +116,21 @@ class CertificateRepository:
             return None
         return self._row_to_summary(row)
 
+    def get_body_by_uid(self, uid: str) -> dict | None:
+        with self._conn_factory() as conn:
+            with conn.cursor(pymysql.cursors.DictCursor) as cur:
+                cur.execute(
+                    "SELECT body FROM issued_certificates WHERE filename = %s",
+                    (f"{uid}.json",),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    return None
+                body = row["body"]
+                if isinstance(body, str):
+                    return json.loads(body)
+                return body
+
     def get_body_by_id(self, cert_id: int) -> dict | None:
         with self._conn_factory() as conn:
             with conn.cursor(pymysql.cursors.DictCursor) as cur:

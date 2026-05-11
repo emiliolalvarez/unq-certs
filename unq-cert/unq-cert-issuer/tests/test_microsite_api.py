@@ -338,18 +338,21 @@ def test_download_pdf_404_when_pdf_file_missing():
 
 
 # ---------------------------------------------------------------------------
-# get_verify_url tests (T-10)
+# get_verify_url tests
 # ---------------------------------------------------------------------------
+
+SAMPLE_UID = "3bc1a96a-3501-46ed-8f75-49612bbac257"
 
 
 def test_get_verify_url_200():
-    """GET /{id}/verify-url → 200, returns url containing verifier_base_url and ?cert=."""
-    body = {"credentialSubject": {"name": "Alice"}}
+    """GET /{id}/verify-url → 200, returns url with verifier_base_url and ?uid=<uuid>."""
+    summary = _make_summary(id=1)
+    summary.filename = f"{SAMPLE_UID}.json"
 
     mock_repo = MagicMock()
-    mock_repo.get_body_by_id.return_value = body
+    mock_repo.get_by_id.return_value = summary
 
-    settings = _make_settings(verifier_base_url="https://verifier.example.com/index.html")
+    settings = _make_settings(verifier_base_url="https://verifier.example.com/")
     app = _make_app(mock_repo, settings=settings)
 
     resp = _get(app, "/v1/microsite/certificates/1/verify-url", mock_repo)
@@ -357,16 +360,71 @@ def test_get_verify_url_200():
     assert resp.status_code == 200
     data = resp.json()
     assert "url" in data
-    assert "https://verifier.example.com/index.html" in data["url"]
-    assert "?cert=" in data["url"]
+    assert "https://verifier.example.com/" in data["url"]
+    assert f"?uid={SAMPLE_UID}" in data["url"]
+    assert "cert=" not in data["url"]
 
 
 def test_get_verify_url_404_when_cert_not_found():
-    """GET /{id}/verify-url → 404 when cert body does not exist."""
+    """GET /{id}/verify-url → 404 when cert does not exist."""
     mock_repo = MagicMock()
-    mock_repo.get_body_by_id.return_value = None
+    mock_repo.get_by_id.return_value = None
 
     app = _make_app(mock_repo)
     resp = _get(app, "/v1/microsite/certificates/999/verify-url", mock_repo)
 
+    assert resp.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# get_certificate_by_uid tests
+# ---------------------------------------------------------------------------
+
+
+def test_get_cert_by_uid_200():
+    """GET /v1/microsite/certs/{uid} → 200 with certificate JSON."""
+    body = {"credentialSubject": {"name": "Alice"}, "id": f"urn:uuid:{SAMPLE_UID}"}
+
+    mock_repo = MagicMock()
+    mock_repo.get_body_by_uid.return_value = body
+
+    app = _make_app(mock_repo)
+    resp = _get(app, f"/v1/microsite/certs/{SAMPLE_UID}", mock_repo)
+
+    assert resp.status_code == 200
+    assert resp.json() == body
+
+
+def test_get_cert_by_uid_404():
+    """GET /v1/microsite/certs/{uid} → 404 when uid not in DB."""
+    mock_repo = MagicMock()
+    mock_repo.get_body_by_uid.return_value = None
+
+    app = _make_app(mock_repo)
+    resp = _get(app, f"/v1/microsite/certs/{SAMPLE_UID}", mock_repo)
+
+    assert resp.status_code == 404
+
+
+def test_get_cert_by_uid_invalid_format_returns_400():
+    """GET /v1/microsite/certs/{uid} → 400 for invalid UUID v4 strings.
+
+    Note: path-traversal inputs (e.g. ../../etc/passwd) are normalised by
+    Starlette before reaching the handler and return 404 — that is correct
+    and secure behaviour tested separately below.
+    """
+    mock_repo = MagicMock()
+
+    app = _make_app(mock_repo)
+    for bad in ["not-a-uuid", "1234", "00000000-0000-0000-0000-000000000000"]:
+        resp = _get(app, f"/v1/microsite/certs/{bad}", mock_repo)
+        assert resp.status_code == 400, f"Expected 400 for input: {bad!r}"
+
+
+def test_get_cert_by_uid_path_traversal_blocked():
+    """Path-traversal attempts are blocked at the router level with 404."""
+    mock_repo = MagicMock()
+
+    app = _make_app(mock_repo)
+    resp = _get(app, "/v1/microsite/certs/../../etc/passwd", mock_repo)
     assert resp.status_code == 404

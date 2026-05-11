@@ -1,14 +1,22 @@
 from __future__ import annotations
 
 import json as _json
-import zlib
-import base64
+import re
 from datetime import date as date_type
 from pathlib import Path
-from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response
+
+_UID_RE = re.compile(
+    r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+)
+
+
+def _validate_uid(uid: str) -> str:
+    if not _UID_RE.match(uid):
+        raise HTTPException(status_code=400, detail="Invalid certificate identifier")
+    return uid
 
 from .db.repositories.certificate_repository import CertificateFilters, CertificateRepository
 from .microsite_models import CertificateListResponse, CertificateSummaryDTO, VerifyUrlResponse, short_hash
@@ -61,6 +69,19 @@ async def list_certificates(
     )
 
 
+@router.get("/v1/microsite/certs/{uid}")
+async def get_certificate_by_uid(uid: str, request: Request):
+    _validate_uid(uid)
+    repo = CertificateRepository(request.app.state.conn_factory)
+    body = repo.get_body_by_uid(uid)
+    if body is None:
+        raise HTTPException(status_code=404, detail="Certificate not found")
+    return Response(
+        content=_json.dumps(body, separators=(",", ":"), ensure_ascii=False),
+        media_type="application/json",
+    )
+
+
 @router.get("/v1/microsite/certificates/{cert_id}/json")
 async def download_certificate_json(cert_id: int, request: Request):
     repo = CertificateRepository(request.app.state.conn_factory)
@@ -96,11 +117,9 @@ async def download_certificate_pdf(cert_id: int, request: Request):
 async def get_verify_url(cert_id: int, request: Request):
     settings = request.app.state.settings
     repo = CertificateRepository(request.app.state.conn_factory)
-    body = repo.get_body_by_id(cert_id)
-    if body is None:
+    cert = repo.get_by_id(cert_id)
+    if cert is None:
         raise HTTPException(status_code=404, detail="Certificate not found")
-    cert_json = _json.dumps(body, separators=(",", ":"))
-    compressed = zlib.compress(cert_json.encode())
-    encoded = base64.urlsafe_b64encode(compressed).decode().rstrip("=")
-    url = f"{settings.verifier_base_url}?cert={quote(encoded)}"
+    uid = cert.filename.replace(".json", "")
+    url = f"{settings.verifier_base_url}?uid={uid}"
     return VerifyUrlResponse(url=url)

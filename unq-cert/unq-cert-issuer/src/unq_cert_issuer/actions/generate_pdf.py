@@ -2,10 +2,7 @@ from __future__ import annotations
 
 import base64
 import io
-import json
 import subprocess
-import urllib.parse
-import zlib
 
 from ..pipeline.context import PipelineContext, PipelineError
 
@@ -48,11 +45,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 """
 
 
-def _build_verifier_url(cert_json: dict, base_url: str) -> str:
-    compact = json.dumps(cert_json, ensure_ascii=True, separators=(",", ":"))
-    compressed = zlib.compress(compact.encode("utf-8"), level=9)
-    b64 = base64.urlsafe_b64encode(compressed).decode("ascii")
-    return f"{base_url}?cert={urllib.parse.quote_plus(b64)}"
+def _build_verifier_url(uid: str, base_url: str) -> str:
+    return f"{base_url}?uid={uid}"
 
 
 def _build_qr_img_tag(url: str) -> str:
@@ -92,7 +86,7 @@ class GeneratePdfAction:
                 continue
 
             subj = cert.get("credentialSubject", {})
-            verifier_url = _build_verifier_url(cert, base_url)
+            verifier_url = _build_verifier_url(cert_data.uid, base_url)
             qr_tag = _build_qr_img_tag(verifier_url)
 
             html = HTML_TEMPLATE.format(
