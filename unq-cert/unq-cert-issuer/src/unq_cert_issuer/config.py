@@ -39,7 +39,7 @@ class IssuerSettings(BaseSettings):
 
     # PDF
     generate_pdf: bool = True
-    verifier_base_url: str = "https://localhost:8002/index.html"
+    verifier_base_url: str = "https://localhost:8006/"
 
     # RabbitMQ consumer
     rabbitmq_url: str = ""
