@@ -8,42 +8,50 @@ Implementación limpia del ecosistema [Blockcerts](https://www.blockcerts.org/) 
 
 | Servicio | Puerto | Descripción |
 |----------|--------|-------------|
+| **unq-cert-microsite** | 8007 (HTTPS) | SPA React: carga de CSV y listado de certificados emitidos |
 | **unq-cert-tools** | 8004 (HTTPS) | Genera certificados unsigned a partir de templates con placeholders |
-| **unq-cert-issuer** | 8005 (HTTPS) | Firma certificados y los ancla en Ethereum (Sepolia) |
+| **unq-cert-issuer** | 8005 (HTTPS) | Firma certificados y los ancla en Ethereum |
 | **unq-cert-verifier** | 8006 (HTTPS) | Verifica certificados con 15 pasos + UI con diploma |
 | **unq-did-resolver** | 8003 (HTTPS) | Resuelve identidades DID:web |
+| **unq-cert-rabbitmq** | 5672 / 15672 | Cola de mensajes (cert-tools → cert-issuer) |
+| **unq-cert-mysql** | 3306 | Persistencia de certificados emitidos |
 
 ## Arquitectura
 
 ```
-                    ┌─────────────────┐
-                    │  unq-cert-tools │ :8004
-                    │  (templates +   │
-                    │   placeholders) │
-                    └────────┬────────┘
-                             │ unsigned certs (JSON)
-                             ▼
-                    ┌─────────────────┐
-                    │ unq-cert-issuer │ :8005
-                    │  (pipeline de   │
-                    │   12 acciones)  │
-                    └────────┬────────┘
-                             │ signed certs + tx en Ethereum
-                             ▼
-┌─────────────────┐ ┌─────────────────┐
-│ unq-did-resolver│ │unq-cert-verifier│ :8006
-│     :8003       │◄│  (pipeline de   │
-│                 │ │   15 pasos)     │
-└─────────────────┘ └─────────────────┘
+Browser
+  │
+  ▼
+┌──────────────────────┐
+│  unq-cert-microsite  │ :8007  (nginx + React SPA)
+│  /upload  /certs     │
+└──────┬───────────────┘
+       │  proxy /v1/templates, /v1/certificates/batch
+       │  proxy /v1/microsite/*
+       │
+       ├──────────────────────────────────────────┐
+       ▼                                          ▼
+┌─────────────────┐  unsigned certs  ┌─────────────────┐
+│ unq-cert-tools  │ ───(RabbitMQ)──► │ unq-cert-issuer │
+│    :8004        │                  │     :8005        │
+└─────────────────┘                  └────────┬────────┘
+                                              │ signed certs + tx hash
+                                              │
+                                    ┌─────────▼────────┐   ┌─────────────────┐
+                                    │unq-cert-verifier │   │ unq-did-resolver│
+                                    │     :8006        │──►│     :8003        │
+                                    └──────────────────┘   └─────────────────┘
 ```
+
+El microsite actúa como proxy inverso: el browser habla con un solo origen (8007) y nunca necesita CORS.
 
 ## Requisitos
 
 - Docker y Docker Compose
-- Cuenta Ethereum con fondos en Sepolia (para firmar)
+- Cuenta Ethereum con fondos en la red objetivo (para firmar transacciones)
 - Clave privada del emisor (archivo hex, sin `0x`)
-- API key de Infura (Sepolia RPC)
-- API key de Etherscan (para verificación)
+- API key del nodo RPC (p. ej. Infura)
+- API key del explorador de blockchain (p. ej. Etherscan)
 
 ## Configuración
 
@@ -52,18 +60,28 @@ cp .env.sample .env
 # Editar .env con tus claves
 ```
 
-Variables principales:
+Variables requeridas:
 
 | Variable | Descripción |
 |----------|-------------|
-| `SEPOLIA_RPC_URL` | URL del nodo Ethereum (Infura) |
+| `SEPOLIA_RPC_URL` | URL del nodo Ethereum |
+| `CHAIN_ID` | ID numérico de la red (p. ej. `11155111` para Sepolia) |
+| `ISSUER_ID` | DID del emisor (p. ej. `did:web:example.com`) |
 | `ISSUING_ADDRESS` | Dirección pública del emisor |
 | `VERIFICATION_METHOD` | DID del emisor + key fragment |
 | `PRIVATE_KEY_PATH` | Path al archivo con la clave privada hex |
-| `BLOCKCHAIN_EXPLORER_API_KEY` | API key de Etherscan |
-| `VERIFIER_BASE_URL` | URL del verificador (para QR en PDFs) |
+| `CHAIN` | Identificador de red (p. ej. `ethereum_sepolia`) |
+| `BLOCKCHAIN_EXPLORER_API_KEY` | API key del explorador |
+| `BLOCKCHAIN_EXPLORER_BASE_URL` | URL base del explorador API |
+| `BLOCKCHAIN_EXPLORER_TX_URL_TEMPLATE` | Template de URL de transacción (placeholder: `{tx_hash}`) |
+| `VERIFIER_BASE_URL` | URL pública del verificador (para QR en PDFs) |
+| `RABBITMQ_USER` / `RABBITMQ_PASSWORD` | Credenciales de RabbitMQ |
+| `MYSQL_ROOT_PASSWORD` / `MYSQL_USER` / `MYSQL_PASSWORD` / `MYSQL_DATABASE` | Credenciales de MySQL |
+| `PRIVATE_KEY_PATH` | Path absoluto al archivo con la clave privada hex |
 
 ## Generar certificado TLS (self-signed)
+
+Todos los servicios usan HTTPS con un certificado compartido. Generarlo una sola vez:
 
 ```bash
 mkdir -p shared/certs
@@ -81,18 +99,22 @@ docker compose up -d
 
 Verificar que estén corriendo:
 ```bash
-curl -sk https://localhost:8004/health   # cert-tools
-curl -sk https://localhost:8005/health   # cert-issuer
-curl -sk https://localhost:8006/health   # cert-verifier
-curl -sk https://localhost:8003/1.0/identifiers/did:web:emiliolalvarez.github.io  # did-resolver
+curl -sk https://localhost:8007/          # microsite
+curl -sk https://localhost:8004/health    # cert-tools
+curl -sk https://localhost:8005/health    # cert-issuer
+curl -sk https://localhost:8006/health    # cert-verifier
 ```
 
 ## Ejemplo: flujo completo
 
-### 1. Generar un certificado unsigned
+### 1. Cargar destinatarios (UI)
+
+Abrir `https://localhost:8007/upload`, seleccionar un template y cargar un CSV con los destinatarios.
+
+### 2. Generar un certificado unsigned (API)
 
 ```bash
-curl -sk -X POST https://localhost:8004/v1/certificates/unsigned \
+curl -sk -X POST https://localhost:8004/v1/certificates/batch \
   -H "Content-Type: application/json" \
   -d '{
     "template": "academic-degree",
@@ -108,58 +130,51 @@ curl -sk -X POST https://localhost:8004/v1/certificates/unsigned \
   }' | python3 -m json.tool
 ```
 
-Esto devuelve el certificado unsigned. Guardar el JSON del campo `certificate` en un archivo:
+### 3. Firmar y anclar en blockchain
+
+El issuer consume automáticamente los certificados de la cola RabbitMQ y los procesa en lotes. También se puede firmar directamente vía API:
 
 ```bash
-curl -sk -X POST https://localhost:8004/v1/certificates/unsigned?save=true \
-  -H "Content-Type: application/json" \
-  -d '{ ... }' > /dev/null
-
-# El cert se guarda en shared/unsigned_certificates/<uuid>.json
-```
-
-### 2. Firmar y anclar en blockchain
-
-```bash
-# Tomar el JSON del unsigned cert y enviarlo al issuer
 curl -sk -X POST https://localhost:8005/v1/certificates/sign \
   -H "Content-Type: application/json" \
   -d '{
-    "certificates": [
-      <pegar aquí el JSON del unsigned cert>
-    ]
+    "certificates": [ <JSON del unsigned cert> ]
   }' | python3 -m json.tool
 ```
 
 La respuesta incluye:
-- `tx_hash`: hash de la transacción en Sepolia
+- `tx_hash`: hash de la transacción en blockchain
 - `merkle_root`: raíz del Merkle tree
 - `certificates[].certificate`: el certificado firmado con proof
 
 El cert firmado se guarda en `shared/blockchain_certificates/<uuid>.json`.
 
-### 3. Verificar el certificado
+### 4. Verificar el certificado
 
 **Opción A: Via UI web**
 
 Abrir `https://localhost:8006` y arrastrar el archivo JSON del cert firmado.
 
-**Opción B: Via API**
+**Opción B: Via QR (generado en el PDF)**
+
+Los PDFs contienen un QR que apunta a:
+```
+https://<verifier>/?uid=<uuid-del-certificado>
+```
+
+El verificador resuelve el UUID a través del microsite y lanza la verificación automáticamente.
+
+**Opción C: Via API**
 
 ```bash
 curl -sk -X POST https://localhost:8006/v1/verify \
   -H "Content-Type: application/json" \
-  -d '{
-    "certificate": <pegar aquí el JSON del signed cert>
-  }' | python3 -m json.tool
+  -d '{ "certificate": <JSON del signed cert> }' | python3 -m json.tool
 ```
 
-**Opción C: Via QR (URL encoded)**
+### 5. Ver certificados emitidos
 
-Los PDFs generados por el issuer contienen un QR que apunta a:
-```
-https://localhost:8006?cert=<base64_urlsafe_zlib_json>
-```
+Abrir `https://localhost:8007/certificates`. Permite paginar, filtrar por nombre/fecha/merkle root, descargar JSON o PDF, y copiar el link de verificación.
 
 ## Templates
 
@@ -167,20 +182,19 @@ Los templates definen la estructura del certificado usando placeholders `*|CAMPO
 
 ```json
 {
-  "@context": ["https://www.w3.org/2018/credentials/v1", ...],
+  "@context": ["https://www.w3.org/2018/credentials/v1", "..."],
   "type": ["VerifiableCredential", "BlockcertsCredential"],
-  "issuer": "did:web:emiliolalvarez.github.io",
+  "issuer": "did:web:example.com",
   "issuanceDate": "*|DATE|*",
   "id": "urn:uuid:*|CERTUID|*",
   "credentialSubject": {
     "id": "ecdsa-koblitz-pubkey:*|PUBKEY|*",
-    "name": "*|RECIPIENT_NAME|*",
-    ...
+    "name": "*|RECIPIENT_NAME|*"
   }
 }
 ```
 
-Los placeholders se reemplazan con los datos del recipient. `*|DATE|*` y `*|CERTUID|*` se generan automáticamente.
+`*|DATE|*` y `*|CERTUID|*` se generan automáticamente. Los demás se toman del CSV o del payload JSON.
 
 Ver `unq-cert-tools/templates/academic-degree.json` como ejemplo.
 
@@ -210,7 +224,7 @@ Ver `unq-cert-tools/templates/academic-degree.json` como ejemplo.
 # unq-cert-tools (36 tests)
 cd unq-cert-tools && pip install -e ".[dev]" && pytest tests/ -v
 
-# unq-cert-issuer (22 tests)
+# unq-cert-issuer (56 tests)
 cd unq-cert-issuer && pip install -e ".[dev]" && pytest tests/ -v
 
 # unq-cert-verifier (42 tests)
@@ -237,4 +251,8 @@ pip freeze > requirements.lock
 - **httpx** para HTTP async (verifier)
 - **cbor2 + base58** para encoding/decoding de proofs
 - **eth-keys** para derivación de direcciones Ethereum
+- **React + TypeScript + Vite** para el frontend del microsite
+- **nginx** como reverse proxy en el microsite
+- **RabbitMQ** para la cola cert-tools → cert-issuer
+- **MySQL 8** para persistencia de certificados emitidos
 - **Docker** multi-stage builds con python:3.11-slim-bookworm
