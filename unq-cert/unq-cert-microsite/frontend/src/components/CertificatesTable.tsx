@@ -2,6 +2,7 @@ import { CSSProperties } from 'react'
 import type { CertificateSummary } from '../types'
 import HashCell from './HashCell'
 import TxLink from './TxLink'
+import ActionIcons from './ActionIcons'
 
 interface CertificatesTableProps {
   items: CertificateSummary[]
@@ -40,12 +41,13 @@ export default function CertificatesTable({ items, loading }: CertificatesTableP
             <th style={thStyle}>Merkle Root</th>
             <th style={thStyle}>TX Hash</th>
             <th style={thStyle}>Cadena</th>
+            <th style={thStyle}>Acciones</th>
           </tr>
         </thead>
         <tbody>
           {items.length === 0 && !loading ? (
             <tr>
-              <td colSpan={6} style={{ ...tdStyle, textAlign: 'center', color: '#666', padding: '24px 12px' }}>
+              <td colSpan={7} style={{ ...tdStyle, textAlign: 'center', color: '#666', padding: '24px 12px' }}>
                 No hay certificados emitidos aún.
               </td>
             </tr>
@@ -62,6 +64,7 @@ export default function CertificatesTable({ items, loading }: CertificatesTableP
                   <TxLink txHash={cert.tx_hash} url={cert.tx_explorer_url} short={cert.tx_hash_short} />
                 </td>
                 <td style={tdStyle}>{cert.chain_type}</td>
+                <td style={tdStyle}><ActionIcons certId={cert.id} /></td>
               </tr>
             ))
           )}

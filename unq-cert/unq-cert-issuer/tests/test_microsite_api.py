@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import json
+import tempfile
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -9,6 +12,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from unq_cert_issuer.db.repositories.certificate_repository import (
+    CertificateFilters,
     CertificatePage,
     CertificateSummary,
 )
@@ -43,9 +47,15 @@ def _make_summary(
     )
 
 
-def _make_settings(template: str = DEFAULT_TEMPLATE) -> MagicMock:
+def _make_settings(
+    template: str = DEFAULT_TEMPLATE,
+    signed_certs_dir: str = "/tmp/test_certs",
+    verifier_base_url: str = "https://localhost:8002/index.html",
+) -> MagicMock:
     settings = MagicMock()
     settings.explorer_tx_url_template = template
+    settings.signed_certs_dir = signed_certs_dir
+    settings.verifier_base_url = verifier_base_url
     return settings
 
 
@@ -185,3 +195,178 @@ def test_cursor_zero_returns_422():
         resp = client.get("/v1/microsite/certificates?cursor=0")
 
     assert resp.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# Filter forwarding tests (T-10)
+# ---------------------------------------------------------------------------
+
+
+def test_list_filter_name_forwarded_to_repo():
+    """GET /certificates?name=foo → list_page called with filters.name='foo'."""
+    mock_repo = MagicMock()
+    mock_repo.list_page.return_value = CertificatePage(items=[], next_cursor=None)
+
+    app = _make_app(mock_repo)
+    resp = _get(app, "/v1/microsite/certificates", mock_repo, name="foo")
+
+    assert resp.status_code == 200
+    call_kwargs = mock_repo.list_page.call_args
+    filters: CertificateFilters = call_kwargs.kwargs.get("filters") or call_kwargs[1].get("filters")
+    assert filters is not None
+    assert filters.name == "foo"
+
+
+def test_list_filter_date_from_forwarded_to_repo():
+    """GET /certificates?date_from=2026-01-01 → list_page called with filters.date_from set."""
+    from datetime import date
+
+    mock_repo = MagicMock()
+    mock_repo.list_page.return_value = CertificatePage(items=[], next_cursor=None)
+
+    app = _make_app(mock_repo)
+    resp = _get(app, "/v1/microsite/certificates", mock_repo, date_from="2026-01-01")
+
+    assert resp.status_code == 200
+    call_kwargs = mock_repo.list_page.call_args
+    filters: CertificateFilters = call_kwargs.kwargs.get("filters") or call_kwargs[1].get("filters")
+    assert filters is not None
+    assert filters.date_from == date(2026, 1, 1)
+
+
+def test_list_filter_merkle_root_forwarded_to_repo():
+    """GET /certificates?merkle_root=abc → list_page called with filters.merkle_root='abc'."""
+    mock_repo = MagicMock()
+    mock_repo.list_page.return_value = CertificatePage(items=[], next_cursor=None)
+
+    app = _make_app(mock_repo)
+    resp = _get(app, "/v1/microsite/certificates", mock_repo, merkle_root="abc")
+
+    assert resp.status_code == 200
+    call_kwargs = mock_repo.list_page.call_args
+    filters: CertificateFilters = call_kwargs.kwargs.get("filters") or call_kwargs[1].get("filters")
+    assert filters is not None
+    assert filters.merkle_root == "abc"
+
+
+# ---------------------------------------------------------------------------
+# download_certificate_json tests (T-10)
+# ---------------------------------------------------------------------------
+
+
+def test_download_json_200():
+    """GET /{id}/json → 200, application/json, Content-Disposition attachment."""
+    body = {"credentialSubject": {"name": "Alice"}}
+    summary = _make_summary(id=1)
+
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = summary
+    mock_repo.get_body_by_id.return_value = body
+
+    app = _make_app(mock_repo)
+    resp = _get(app, "/v1/microsite/certificates/1/json", mock_repo)
+
+    assert resp.status_code == 200
+    assert "application/json" in resp.headers["content-type"]
+    assert "attachment" in resp.headers["content-disposition"]
+    assert resp.json() == body
+
+
+def test_download_json_404_when_cert_not_found():
+    """GET /{id}/json → 404 when cert does not exist."""
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = None
+
+    app = _make_app(mock_repo)
+    resp = _get(app, "/v1/microsite/certificates/999/json", mock_repo)
+
+    assert resp.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# download_certificate_pdf tests (T-10)
+# ---------------------------------------------------------------------------
+
+
+def test_download_pdf_200():
+    """GET /{id}/pdf → 200, application/pdf when PDF file exists."""
+    summary = _make_summary(id=1)  # default filename is "cert_001.json"
+
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = summary
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        # Create a real (empty) PDF file so FileResponse works
+        pdf_path = Path(tmpdir) / "cert_001.pdf"
+        pdf_path.write_bytes(b"%PDF-1.4 dummy")
+
+        settings = _make_settings(signed_certs_dir=tmpdir)
+        app = _make_app(mock_repo, settings=settings)
+
+        resp = _get(app, "/v1/microsite/certificates/1/pdf", mock_repo)
+
+    assert resp.status_code == 200
+    assert resp.headers["content-type"] == "application/pdf"
+
+
+def test_download_pdf_404_when_cert_not_found():
+    """GET /{id}/pdf → 404 when cert does not exist in DB."""
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = None
+
+    app = _make_app(mock_repo)
+    resp = _get(app, "/v1/microsite/certificates/999/pdf", mock_repo)
+
+    assert resp.status_code == 404
+
+
+def test_download_pdf_404_when_pdf_file_missing():
+    """GET /{id}/pdf → 404 when PDF file does not exist on disk."""
+    summary = _make_summary(id=1)  # default filename is "cert_001.json"
+
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = summary
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        # No PDF file created → should 404
+        settings = _make_settings(signed_certs_dir=tmpdir)
+        app = _make_app(mock_repo, settings=settings)
+
+        resp = _get(app, "/v1/microsite/certificates/1/pdf", mock_repo)
+
+    assert resp.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# get_verify_url tests (T-10)
+# ---------------------------------------------------------------------------
+
+
+def test_get_verify_url_200():
+    """GET /{id}/verify-url → 200, returns url containing verifier_base_url and ?cert=."""
+    body = {"credentialSubject": {"name": "Alice"}}
+
+    mock_repo = MagicMock()
+    mock_repo.get_body_by_id.return_value = body
+
+    settings = _make_settings(verifier_base_url="https://verifier.example.com/index.html")
+    app = _make_app(mock_repo, settings=settings)
+
+    resp = _get(app, "/v1/microsite/certificates/1/verify-url", mock_repo)
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "url" in data
+    assert "https://verifier.example.com/index.html" in data["url"]
+    assert "?cert=" in data["url"]
+
+
+def test_get_verify_url_404_when_cert_not_found():
+    """GET /{id}/verify-url → 404 when cert body does not exist."""
+    mock_repo = MagicMock()
+    mock_repo.get_body_by_id.return_value = None
+
+    app = _make_app(mock_repo)
+    resp = _get(app, "/v1/microsite/certificates/999/verify-url", mock_repo)
+
+    assert resp.status_code == 404

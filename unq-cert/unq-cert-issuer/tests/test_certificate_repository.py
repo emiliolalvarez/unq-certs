@@ -6,7 +6,10 @@ from unittest.mock import MagicMock, call
 
 import pytest
 
+from datetime import date
+
 from unq_cert_issuer.db.repositories.certificate_repository import (
+    CertificateFilters,
     CertificatePage,
     CertificateRepository,
     CertificateSummary,
@@ -179,3 +182,161 @@ def test_insert_executes_correct_sql():
     assert params[3] == chain_type
     assert params[4] == filename
     conn.commit.assert_called_once()
+
+
+# ---------------------------------------------------------------------------
+# list_page filter tests (T-04)
+# ---------------------------------------------------------------------------
+
+
+def test_list_page_filter_name():
+    """name filter → SQL contains JSON_EXTRACT and LIKE with %name%."""
+    conn_factory, cur = _make_conn_factory([])
+    repo = CertificateRepository(conn_factory=conn_factory)
+
+    repo.list_page(limit=10, filters=CertificateFilters(name="Alice"))
+
+    execute_args = cur.execute.call_args
+    sql_str: str = execute_args[0][0]
+    params: list = execute_args[0][1]
+
+    assert "JSON_UNQUOTE(JSON_EXTRACT(body, '$.credentialSubject.name')) LIKE %s" in sql_str
+    assert "%Alice%" in params
+
+
+def test_list_page_filter_date_from():
+    """date_from filter → SQL contains created_at >= %s."""
+    conn_factory, cur = _make_conn_factory([])
+    repo = CertificateRepository(conn_factory=conn_factory)
+
+    from_date = date(2026, 1, 1)
+    repo.list_page(limit=10, filters=CertificateFilters(date_from=from_date))
+
+    execute_args = cur.execute.call_args
+    sql_str: str = execute_args[0][0]
+    params: list = execute_args[0][1]
+
+    assert "created_at >= %s" in sql_str
+    assert from_date in params
+
+
+def test_list_page_filter_date_to():
+    """date_to filter → SQL contains created_at <= %s."""
+    conn_factory, cur = _make_conn_factory([])
+    repo = CertificateRepository(conn_factory=conn_factory)
+
+    to_date = date(2026, 12, 31)
+    repo.list_page(limit=10, filters=CertificateFilters(date_to=to_date))
+
+    execute_args = cur.execute.call_args
+    sql_str: str = execute_args[0][0]
+    params: list = execute_args[0][1]
+
+    assert "created_at <= %s" in sql_str
+    assert to_date in params
+
+
+def test_list_page_filter_merkle_root():
+    """merkle_root filter → SQL contains merkle_root LIKE %s with prefix% value."""
+    conn_factory, cur = _make_conn_factory([])
+    repo = CertificateRepository(conn_factory=conn_factory)
+
+    repo.list_page(limit=10, filters=CertificateFilters(merkle_root="0xabc"))
+
+    execute_args = cur.execute.call_args
+    sql_str: str = execute_args[0][0]
+    params: list = execute_args[0][1]
+
+    assert "merkle_root LIKE %s" in sql_str
+    assert "0xabc%" in params
+
+
+def test_list_page_filter_all_combined():
+    """All filters combined → SQL contains all four conditions."""
+    conn_factory, cur = _make_conn_factory([])
+    repo = CertificateRepository(conn_factory=conn_factory)
+
+    from_date = date(2026, 1, 1)
+    to_date = date(2026, 12, 31)
+    repo.list_page(
+        limit=10,
+        cursor=50,
+        filters=CertificateFilters(
+            name="Bob",
+            date_from=from_date,
+            date_to=to_date,
+            merkle_root="0xdeadbeef",
+        ),
+    )
+
+    execute_args = cur.execute.call_args
+    sql_str: str = execute_args[0][0]
+    params: list = execute_args[0][1]
+
+    assert "id < %s" in sql_str
+    assert "JSON_UNQUOTE(JSON_EXTRACT(body, '$.credentialSubject.name')) LIKE %s" in sql_str
+    assert "created_at >= %s" in sql_str
+    assert "created_at <= %s" in sql_str
+    assert "merkle_root LIKE %s" in sql_str
+    assert 50 in params
+    assert "%Bob%" in params
+    assert from_date in params
+    assert to_date in params
+    assert "0xdeadbeef%" in params
+
+
+# ---------------------------------------------------------------------------
+# get_body_by_id tests (T-04)
+# ---------------------------------------------------------------------------
+
+
+def _make_conn_factory_dict_cursor(row: dict | None) -> tuple[MagicMock, MagicMock]:
+    """Return (conn_factory, cursor_mock) for DictCursor-style usage."""
+    cur = MagicMock()
+    cur.fetchone.return_value = row
+
+    conn = MagicMock()
+    conn.__enter__ = MagicMock(return_value=conn)
+    conn.__exit__ = MagicMock(return_value=False)
+    # cursor() is called with a positional arg (DictCursor), return same mock
+    conn.cursor.return_value.__enter__ = MagicMock(return_value=cur)
+    conn.cursor.return_value.__exit__ = MagicMock(return_value=False)
+
+    conn_factory = MagicMock(return_value=conn)
+    return conn_factory, cur
+
+
+def test_get_body_by_id_returns_dict_when_row_exists():
+    """get_body_by_id() returns parsed dict when row exists with string body."""
+    body_dict = {"credentialSubject": {"name": "Alice"}}
+    row = {"body": json.dumps(body_dict)}
+
+    conn_factory, _ = _make_conn_factory_dict_cursor(row)
+    repo = CertificateRepository(conn_factory=conn_factory)
+
+    result = repo.get_body_by_id(cert_id=42)
+
+    assert result == body_dict
+
+
+def test_get_body_by_id_returns_dict_when_body_already_dict():
+    """get_body_by_id() returns body as-is when it's already a dict (e.g. MySQL JSON type)."""
+    body_dict = {"credentialSubject": {"name": "Bob"}}
+    row = {"body": body_dict}
+
+    conn_factory, _ = _make_conn_factory_dict_cursor(row)
+    repo = CertificateRepository(conn_factory=conn_factory)
+
+    result = repo.get_body_by_id(cert_id=7)
+
+    assert result == body_dict
+
+
+def test_get_body_by_id_returns_none_when_not_found():
+    """get_body_by_id() returns None when no row is found."""
+    conn_factory, _ = _make_conn_factory_dict_cursor(None)
+    repo = CertificateRepository(conn_factory=conn_factory)
+
+    result = repo.get_body_by_id(cert_id=999)
+
+    assert result is None

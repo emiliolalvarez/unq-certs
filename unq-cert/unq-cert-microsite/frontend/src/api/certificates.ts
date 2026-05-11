@@ -1,14 +1,26 @@
-import type { CertificateListResponse } from '../types'
+import type { CertificateListResponse, CertificateFilters } from '../types'
 
 const BASE = '/v1/microsite'
 
 export async function fetchCertificates(
   limit: number,
   cursor: number | null,
+  filters?: CertificateFilters,
 ): Promise<CertificateListResponse> {
   const params = new URLSearchParams({ limit: String(limit) })
   if (cursor !== null) params.set('cursor', String(cursor))
+  if (filters?.name) params.set('name', filters.name)
+  if (filters?.dateFrom) params.set('date_from', filters.dateFrom)
+  if (filters?.dateTo) params.set('date_to', filters.dateTo)
+  if (filters?.merkleRoot) params.set('merkle_root', filters.merkleRoot)
   const res = await fetch(`${BASE}/certificates?${params}`)
   if (!res.ok) throw new Error(`Error ${res.status}: ${res.statusText}`)
   return res.json() as Promise<CertificateListResponse>
+}
+
+export async function fetchVerifyUrl(id: number): Promise<string> {
+  const res = await fetch(`${BASE}/certificates/${id}/verify-url`)
+  if (!res.ok) throw new Error(`Error ${res.status}`)
+  const data = await res.json() as { url: string }
+  return data.url
 }

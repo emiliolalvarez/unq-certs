@@ -18,6 +18,15 @@ export interface CertificateListResponse {
   limit: number
 }
 
+export interface CertificateFilters {
+  name?: string
+  dateFrom?: string   // YYYY-MM-DD
+  dateTo?: string     // YYYY-MM-DD
+  merkleRoot?: string
+}
+
+export const EMPTY_FILTERS: CertificateFilters = {}
+
 // Upload / batch
 export type TemplateJson = Record<string, unknown>
 

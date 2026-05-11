@@ -2,13 +2,22 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from datetime import date as date_type
 from datetime import datetime
-from typing import Callable
+from typing import Any, Callable
 
 import pymysql
 import pymysql.cursors
 
 ConnFactory = Callable[[], pymysql.Connection]
+
+
+@dataclass
+class CertificateFilters:
+    name: str | None = None
+    date_from: date_type | None = None
+    date_to: date_type | None = None
+    merkle_root: str | None = None
 
 
 @dataclass
@@ -32,12 +41,29 @@ class CertificateRepository:
     def __init__(self, conn_factory: ConnFactory) -> None:
         self._conn_factory = conn_factory
 
-    def list_page(self, limit: int, cursor: int | None = None) -> CertificatePage:
-        params: list = []
-        where = ""
+    def list_page(self, limit: int, cursor: int | None = None, filters: CertificateFilters | None = None) -> CertificatePage:
+        conditions: list[str] = []
+        params: list[Any] = []
+
         if cursor is not None:
-            where = "WHERE id < %s"
+            conditions.append("id < %s")
             params.append(cursor)
+
+        if filters:
+            if filters.name:
+                conditions.append("JSON_UNQUOTE(JSON_EXTRACT(body, '$.credentialSubject.name')) LIKE %s")
+                params.append(f"%{filters.name}%")
+            if filters.date_from:
+                conditions.append("created_at >= %s")
+                params.append(filters.date_from)
+            if filters.date_to:
+                conditions.append("created_at <= %s")
+                params.append(filters.date_to)
+            if filters.merkle_root:
+                conditions.append("merkle_root LIKE %s")
+                params.append(f"{filters.merkle_root}%")
+
+        where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
 
         sql = f"""
         SELECT
@@ -89,6 +115,18 @@ class CertificateRepository:
         if row is None:
             return None
         return self._row_to_summary(row)
+
+    def get_body_by_id(self, cert_id: int) -> dict | None:
+        with self._conn_factory() as conn:
+            with conn.cursor(pymysql.cursors.DictCursor) as cur:
+                cur.execute("SELECT body FROM issued_certificates WHERE id = %s", (cert_id,))
+                row = cur.fetchone()
+                if row is None:
+                    return None
+                body = row["body"]
+                if isinstance(body, str):
+                    return json.loads(body)
+                return body
 
     def insert(
         self,

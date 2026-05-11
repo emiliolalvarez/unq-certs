@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import type { CertificateSummary } from '../types'
+import type { CertificateSummary, CertificateFilters } from '../types'
 import { fetchCertificates } from '../api/certificates'
 
 interface UseCertificatesPaginationReturn {
@@ -13,7 +13,10 @@ interface UseCertificatesPaginationReturn {
   reload: () => void
 }
 
-export function useCertificatesPagination(pageSize: number = 20): UseCertificatesPaginationReturn {
+export function useCertificatesPagination(
+  pageSize: number = 20,
+  filters: CertificateFilters = {},
+): UseCertificatesPaginationReturn {
   const [cursorStack, setCursorStack] = useState<Array<number | null>>([null])
   const [pageIndex, setPageIndex] = useState(0)
   const [nextCursor, setNextCursor] = useState<number | null>(null)
@@ -21,11 +24,18 @@ export function useCertificatesPagination(pageSize: number = 20): UseCertificate
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // Reset cursor stack when filters change
+  useEffect(() => {
+    setCursorStack([null])
+    setPageIndex(0)
+    setNextCursor(null)
+  }, [filters])  // Note: filters object must be stable (use useMemo in parent)
+
   const loadPage = useCallback(async () => {
     const cursor = cursorStack[pageIndex]
     setLoading(true)
     try {
-      const data = await fetchCertificates(pageSize, cursor)
+      const data = await fetchCertificates(pageSize, cursor, filters)
       setItems(data.items)
       setNextCursor(data.next_cursor)
       setError(null)
@@ -34,7 +44,7 @@ export function useCertificatesPagination(pageSize: number = 20): UseCertificate
     } finally {
       setLoading(false)
     }
-  }, [pageIndex, cursorStack, pageSize])
+  }, [pageIndex, cursorStack, pageSize, filters])
 
   useEffect(() => {
     loadPage()

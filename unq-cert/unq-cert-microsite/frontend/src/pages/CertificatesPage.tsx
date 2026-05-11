@@ -1,18 +1,34 @@
+import { useState, useMemo } from 'react'
+import type { CertificateFilters } from '../types'
+import { EMPTY_FILTERS } from '../types'
+import FilterBar from '../components/FilterBar'
 import { useCertificatesPagination } from '../hooks/useCertificatesPagination'
 import CertificatesTable from '../components/CertificatesTable'
 import PaginationControls from '../components/PaginationControls'
 
 export default function CertificatesPage() {
+  const [activeFilters, setActiveFilters] = useState<CertificateFilters>(EMPTY_FILTERS)
+
+  // Memoize filters so the hook's useEffect doesn't re-trigger on every render
+  const stableFilters = useMemo(() => activeFilters, [
+    activeFilters.name,
+    activeFilters.dateFrom,
+    activeFilters.dateTo,
+    activeFilters.merkleRoot,
+  ])
+
   const { items, loading, error, hasNext, hasPrev, goNext, goPrev } =
-    useCertificatesPagination(20)
+    useCertificatesPagination(20, stableFilters)
+
+  const handleSearch = (filters: CertificateFilters) => setActiveFilters(filters)
+  const handleClear = () => setActiveFilters(EMPTY_FILTERS)
 
   return (
     <main style={{ maxWidth: 1100, margin: '32px auto', padding: '0 16px' }}>
+      <FilterBar onSearch={handleSearch} onClear={handleClear} />
       {error && (
-        <div style={{
-          color: '#c0392b', background: '#fdf0ee', border: '1px solid #e8b4b8',
-          borderRadius: 4, padding: '12px 16px', marginBottom: 16,
-        }}>
+        <div style={{ color: '#c0392b', background: '#fdf0ee', border: '1px solid #e8b4b8',
+                      borderRadius: 4, padding: '12px 16px', marginBottom: 16 }}>
           {error}
         </div>
       )}

@@ -22,6 +22,10 @@ class CertificateListResponse(BaseModel):
     limit: int
 
 
+class VerifyUrlResponse(BaseModel):
+    url: str
+
+
 def short_hash(value: str | None) -> str | None:
     """Trunca un hash largo: primeros 6 chars + '...' + últimos 4."""
     if not value or len(value) <= 12:
