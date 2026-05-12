@@ -76,9 +76,99 @@ Variables requeridas:
 | `BLOCKCHAIN_EXPLORER_TX_URL_TEMPLATE` | Template de URL de transacción (placeholder: `{tx_hash}`) |
 | `VERIFIER_BASE_URL` | URL pública del verificador (para QR en PDFs) |
 | `DID_WEB_ALLOWED_DOMAINS` | Dominios `did:web` permitidos, separados por coma. Si se omite, acepta cualquier dominio. |
+| `DID_WEB_HOST_REMAP` | Reescritura de host para fetch interno del resolver (formato: `host:puerto=contenedor:puerto`). Necesario cuando el DID apunta a `localhost` y el resolver corre dentro de Docker. |
 | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` | Credenciales de RabbitMQ |
 | `MYSQL_ROOT_PASSWORD` / `MYSQL_USER` / `MYSQL_PASSWORD` / `MYSQL_DATABASE` | Credenciales de MySQL |
 | `PRIVATE_KEY_PATH` | Path absoluto al archivo con la clave privada hex |
+
+## Identidad del emisor (DID:web)
+
+El sistema usa `did:web` como mecanismo de identidad del emisor. Los archivos que materializan esa identidad se sirven directamente desde el microsite (nginx), sin depender de servicios externos.
+
+### Archivos
+
+| Archivo | Ruta en nginx | Descripción |
+|---------|---------------|-------------|
+| `shared/did/did.json` | `/.well-known/did.json` | Documento DID con clave pública (JWK) |
+| `shared/did/issuer-profile.json` | `/issuer-profile.json` | Perfil del emisor (nombre, logo, etc.) |
+
+Estos archivos se montan como volumen en el microsite (`shared/did:/did-files:ro`), por lo que se pueden actualizar sin rebuild.
+
+### Configuración para desarrollo local
+
+Con `did:web:localhost:8007` el resolver busca `https://localhost:8007/.well-known/did.json`. Dentro de Docker, el resolver no puede alcanzar `localhost:8007` (que es el microsite) porque `localhost` dentro de un contenedor es el contenedor mismo. Por eso se usa `DID_WEB_HOST_REMAP`:
+
+```
+DID_WEB_ALLOWED_DOMAINS="localhost:8007"
+DID_WEB_HOST_REMAP="localhost:8007=unq-cert-microsite:8007"
+ISSUER_ID="did:web:localhost:8007"
+VERIFICATION_METHOD="did:web:localhost:8007#key-1"
+```
+
+### Configuración para producción
+
+Cuando el microsite esté expuesto en un dominio real (p. ej. `certs.unq.edu.ar`):
+
+1. Actualizar `shared/did/did.json` e `issuer-profile.json` con el dominio real.
+2. Actualizar `.env`:
+   ```
+   DID_WEB_ALLOWED_DOMAINS="certs.unq.edu.ar"
+   ISSUER_ID="did:web:certs.unq.edu.ar"
+   VERIFICATION_METHOD="did:web:certs.unq.edu.ar#key-1"
+   ```
+3. Eliminar o dejar vacía la variable `DID_WEB_HOST_REMAP` (no es necesaria con un dominio real).
+
+### Generar la clave publicKeyJwk
+
+El `did.json` requiere la clave pública del emisor en formato JWK (EC K-256 / secp256k1). Se deriva directamente de la clave privada que ya se usa para firmar transacciones (`pk_issuer.txt`).
+
+**Con Python** (usando `eth-keys`, ya incluida en el issuer):
+
+```python
+import base64, sys
+from eth_keys import keys
+
+# Leer clave privada (hex sin 0x)
+hex_key = open("pk_issuer.txt").read().strip()
+private_key = keys.PrivateKey(bytes.fromhex(hex_key))
+pub = private_key.public_key._raw_key  # 64 bytes: x || y
+
+def b64url(b):
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+print(f'  "kty": "EC"')
+print(f'  "crv": "K-256"')
+print(f'  "x": "{b64url(pub[:32])}"')
+print(f'  "y": "{b64url(pub[32:])}"')
+```
+
+Ejecutar desde el contenedor del issuer:
+
+```bash
+docker exec -it unq-cert-issuer python3 - < genkey.py
+```
+
+O bien generar una clave nueva desde cero (sin clave previa):
+
+```bash
+docker run --rm python:3.11-slim bash -c "
+pip install eth-keys -q
+python3 -c \"
+import base64, os
+from eth_keys import keys
+
+pk = keys.PrivateKey(os.urandom(32))
+pub = pk.public_key._raw_key
+b64 = lambda b: __import__('base64').urlsafe_b64encode(b).rstrip(b'=').decode()
+print('Private key (hex):', pk.to_hex())
+print('Ethereum address: ', pk.public_key.to_checksum_address())
+print('publicKeyJwk:')
+print(' x:', b64(pub[:32]))
+print(' y:', b64(pub[32:]))
+\""
+```
+
+Copiar los valores `x` e `y` en `shared/did/did.json`, y la dirección Ethereum en `ISSUING_ADDRESS`.
 
 ## Generar certificado TLS (self-signed)
 
@@ -195,7 +285,7 @@ Los templates definen la estructura del certificado usando placeholders `*|CAMPO
 }
 ```
 
-`*|DATE|*` y `*|CERTUID|*` se generan automáticamente. Los demás se toman del CSV o del payload JSON.
+`*|DATE|*`, `*|CERTUID|*` e `*|ISSUER_ID|*` se generan automáticamente (el último desde la variable de entorno `ISSUER_ID`). Los demás se toman del CSV o del payload JSON.
 
 Ver `unq-cert-tools/templates/academic-degree.json` como ejemplo.
 
@@ -221,16 +311,23 @@ Ver `unq-cert-tools/templates/academic-degree.json` como ejemplo.
 
 ## Tests
 
+Los servicios requieren Python 3.11. Si el entorno local tiene una versión anterior, correr los tests con un contenedor temporal:
+
 ```bash
 # unq-cert-tools (36 tests)
-cd unq-cert-tools && pip install -e ".[dev]" && pytest tests/ -v
+docker run --rm -v "$PWD/unq-cert-tools:/app" -w /app python:3.11-slim \
+  bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"
 
 # unq-cert-issuer (56 tests)
-cd unq-cert-issuer && pip install -e ".[dev]" && pytest tests/ -v
+docker run --rm -v "$PWD/unq-cert-issuer:/app" -w /app python:3.11-slim \
+  bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"
 
 # unq-cert-verifier (42 tests)
-cd unq-cert-verifier && pip install -e ".[dev]" && pytest tests/ -v
+docker run --rm -v "$PWD/unq-cert-verifier:/app" -w /app python:3.11-slim \
+  bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"
 ```
+
+> El test `test_health_connected` del issuer requiere MySQL corriendo y falla en entornos aislados — es esperado.
 
 ## Dependencias congeladas
 
