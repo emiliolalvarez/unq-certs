@@ -13,6 +13,18 @@ const cert = fs.readFileSync(CERT_PATH);
 
 const PORT = process.env.PORT || 8080;
 
+// Optional domain allowlist: comma-separated list of permitted did:web domains.
+// If unset or empty, all did:web DIDs are accepted (open resolver).
+const ALLOWED_DOMAINS = process.env.DID_WEB_ALLOWED_DOMAINS
+  ? new Set(process.env.DID_WEB_ALLOWED_DOMAINS.split(',').map(d => d.trim()).filter(Boolean))
+  : null;
+
+if (ALLOWED_DOMAINS && ALLOWED_DOMAINS.size > 0) {
+  console.log(`[resolver] Domain allowlist active: ${[...ALLOWED_DOMAINS].join(', ')}`);
+} else {
+  console.log('[resolver] No domain allowlist configured — all did:web DIDs accepted');
+}
+
 // CORS helper
 app.use((req, res, next) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -46,6 +58,19 @@ app.get('/1.0/identifiers/:did', async (req, res) => {
   const did = req.params.did;
 
   try {
+    const domain = did.substring('did:web:'.length).split(':')[0];
+    if (ALLOWED_DOMAINS && !ALLOWED_DOMAINS.has(domain)) {
+      console.warn(`[resolver] Rejected DID ${did} — domain '${domain}' not in allowlist`);
+      return res.status(403).json({
+        didResolutionMetadata: {
+          error: 'forbidden',
+          message: `Domain '${domain}' is not in the list of allowed DID:web domains`
+        },
+        didDocument: null,
+        didDocumentMetadata: {}
+      });
+    }
+
     const url = didWebToUrl(did);
     console.log(`[resolver] DID ${did} → ${url}`);
 
