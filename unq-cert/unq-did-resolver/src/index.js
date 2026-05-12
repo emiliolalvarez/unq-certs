@@ -33,6 +33,9 @@ app.use((req, res, next) => {
 });
 
 // helper did:web → URL
+// Express decodes %3A → ':' before the handler runs, so a DID like
+// did:web:localhost%3A8007 arrives as did:web:localhost:8007.
+// We detect a port by checking if the first segment after the host is all digits.
 function didWebToUrl (did) {
   if (!did.startsWith('did:web:')) {
     throw new Error('Sólo se soportan DIDs did:web en este resolver');
@@ -41,11 +44,15 @@ function didWebToUrl (did) {
   const withoutPrefix = did.substring('did:web:'.length);
   const parts = withoutPrefix.split(':');
 
-  const host = parts[0];
-  const pathSegments = parts.slice(1);
+  let host = parts[0];
+  let pathSegments = parts.slice(1);
+
+  if (pathSegments.length > 0 && /^\d+$/.test(pathSegments[0])) {
+    host = `${host}:${pathSegments[0]}`;
+    pathSegments = pathSegments.slice(1);
+  }
 
   if (pathSegments.length === 0) {
-    // did:web:example.com → https://example.com/.well-known/did.json
     return `https://${host}/.well-known/did.json`;
   }
 
@@ -53,12 +60,18 @@ function didWebToUrl (did) {
   return `https://${host}/${path}/did.json`;
 }
 
+// Extract host (including port if present) from a did:web DID.
+function didWebHost (did) {
+  const url = didWebToUrl(did);
+  return new URL(url).host;
+}
+
 // Endpoint tipo Universal Resolver
 app.get('/1.0/identifiers/:did', async (req, res) => {
   const did = req.params.did;
 
   try {
-    const domain = did.substring('did:web:'.length).split(':')[0];
+    const domain = didWebHost(did);
     if (ALLOWED_DOMAINS && !ALLOWED_DOMAINS.has(domain)) {
       console.warn(`[resolver] Rejected DID ${did} — domain '${domain}' not in allowlist`);
       return res.status(403).json({
