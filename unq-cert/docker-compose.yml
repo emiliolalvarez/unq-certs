@@ -122,6 +122,7 @@ services:
       - "8007:8007"
     volumes:
       - ./shared/certs:/certs:ro
+      - ./shared/did:/did-files:ro
     depends_on:
       unq-cert-tools:
         condition: service_healthy
