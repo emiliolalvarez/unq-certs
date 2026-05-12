@@ -33,14 +33,14 @@ Browser
        ▼                                          ▼
 ┌─────────────────┐  unsigned certs  ┌─────────────────┐
 │ unq-cert-tools  │ ───(RabbitMQ)──► │ unq-cert-issuer │
-│    :8004        │                  │     :8005        │
+│    :8004        │                  │     :8005       │
 └─────────────────┘                  └────────┬────────┘
                                               │ signed certs + tx hash
                                               │
-                                    ┌─────────▼────────┐   ┌─────────────────┐
-                                    │unq-cert-verifier │   │ unq-did-resolver│
-                                    │     :8006        │──►│     :8003        │
-                                    └──────────────────┘   └─────────────────┘
+                                    ┌─────────▼─────────┐   ┌──────────────────┐
+                                    │ unq-cert-verifier │   │ unq-did-resolver │
+                                    │     :8006         │──►│     :8003        │
+                                    └───────────────────┘   └──────────────────┘
 ```
 
 El microsite actúa como proxy inverso: el browser habla con un solo origen (8007) y nunca necesita CORS.
@@ -75,6 +75,7 @@ Variables requeridas:
 | `BLOCKCHAIN_EXPLORER_BASE_URL` | URL base del explorador API |
 | `BLOCKCHAIN_EXPLORER_TX_URL_TEMPLATE` | Template de URL de transacción (placeholder: `{tx_hash}`) |
 | `VERIFIER_BASE_URL` | URL pública del verificador (para QR en PDFs) |
+| `DID_WEB_ALLOWED_DOMAINS` | Dominios `did:web` permitidos, separados por coma. Si se omite, acepta cualquier dominio. |
 | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` | Credenciales de RabbitMQ |
 | `MYSQL_ROOT_PASSWORD` / `MYSQL_USER` / `MYSQL_PASSWORD` / `MYSQL_DATABASE` | Credenciales de MySQL |
 | `PRIVATE_KEY_PATH` | Path absoluto al archivo con la clave privada hex |
