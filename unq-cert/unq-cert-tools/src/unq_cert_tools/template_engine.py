@@ -8,7 +8,7 @@ from typing import Any
 PLACEHOLDER_RE = re.compile(r"\*\|([A-Z_]+)\|\*")
 
 # Placeholders handled automatically by the builder (not recipient data)
-SYSTEM_PLACEHOLDERS = {"DATE", "CERTUID"}
+SYSTEM_PLACEHOLDERS = {"DATE", "CERTUID", "ISSUER_ID"}
 
 
 class TemplateNotFoundError(Exception):
