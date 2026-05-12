@@ -1,0 +1,29 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/did/v1",
+    "https://w3id.org/security/suites/jws-2020/v1"
+  ],
+  "id": "did:web:emiliolalvarez.github.io",
+  "verificationMethod": [
+    {
+      "id": "did:web:emiliolalvarez.github.io#key-1",
+      "type": "JsonWebKey2020",
+      "controller": "did:web:emiliolalvarez.github.io",
+      "publicKeyJwk": {
+        "kty": "EC",
+        "crv": "K-256",
+        "x": "Aw9s7HjIUOALhDDwf26ySCeZoJFFu2K3ZDnzqAHvt9k",
+        "y": "f5w8pYvE5hC0kZRDMoeKEvTQFXRn-18cQjCO2NARB2g"
+      }
+    }
+  ],
+  "authentication": ["did:web:emiliolalvarez.github.io#key-1"],
+  "assertionMethod": ["did:web:emiliolalvarez.github.io#key-1"],
+  "service": [
+    {
+      "id": "#issuer-profile",
+      "type": "IssuerProfile",
+      "serviceEndpoint": "https://emiliolalvarez.github.io/issuer-profile.json"
+    }
+  ]
+}
