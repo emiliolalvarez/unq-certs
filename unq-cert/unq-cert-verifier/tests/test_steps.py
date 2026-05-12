@@ -231,7 +231,7 @@ async def test_s06_no_rpc_no_explorer(base_ctx):
 
 async def test_s10_derive_from_jwk(base_ctx):
     from unq_cert_verifier.steps.s10_derive_ethereum_address import derive_ethereum_address
-    # Real JWK from did.json of emiliolalvarez.github.io
+    # Real JWK used for test fixtures (EC K-256)
     base_ctx.public_key_jwk = {
         "kty": "EC",
         "crv": "K-256",

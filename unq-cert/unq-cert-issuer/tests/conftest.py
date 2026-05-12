@@ -28,7 +28,7 @@ def mock_settings():
     settings.chain_id = 11155111
     settings.rpc_url = "http://localhost:8545"
     settings.issuing_address = "0x8f64f436d9c0806a7662df1541a47e5ff3e36923"
-    settings.verification_method = "did:web:emiliolalvarez.github.io#key-1"
+    settings.verification_method = "did:web:example.com#key-1"
     settings.private_key_path = "/tmp/pk_test.txt"
     settings.gas_limit = 25000
     settings.gas_price_gwei = 20

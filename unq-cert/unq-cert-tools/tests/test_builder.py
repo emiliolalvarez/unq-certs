@@ -78,4 +78,4 @@ def test_build_context_matches_signed_cert(sample_recipient: dict):
 
 def test_build_issuer_from_template(sample_recipient: dict):
     cert = build_unsigned_certificate(_load_template(), sample_recipient)
-    assert cert["issuer"] == "did:web:emiliolalvarez.github.io"
+    assert cert["issuer"] == "did:web:example.com"
