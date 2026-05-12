@@ -26,6 +26,7 @@ def _replace_placeholders(obj: Any, values: dict[str, str]) -> Any:
 def build_unsigned_certificate(
     template: dict[str, Any],
     recipient: dict[str, Any],
+    issuer_id: str = "",
 ) -> dict[str, Any]:
     # Build replacement values: recipient keys (uppercased) + system fields
     values: dict[str, str] = {}
@@ -35,6 +36,8 @@ def build_unsigned_certificate(
     # System-generated values
     values["CERTUID"] = str(uuid.uuid4())
     values["DATE"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if issuer_id:
+        values["ISSUER_ID"] = issuer_id
 
     # Deep copy template and replace all placeholders
     cert = _replace_placeholders(copy.deepcopy(template), values)

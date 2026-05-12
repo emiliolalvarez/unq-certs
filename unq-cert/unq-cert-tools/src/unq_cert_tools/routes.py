@@ -59,7 +59,7 @@ async def create_unsigned_certificates(
             )
 
         # Build unsigned certificate
-        cert = build_unsigned_certificate(template=template, recipient=recipient)
+        cert = build_unsigned_certificate(template=template, recipient=recipient, issuer_id=settings.issuer_id)
 
         # Validate against schema
         validation: ValidationResult | None = None
@@ -140,7 +140,7 @@ async def create_certificates_batch(
                 },
             )
 
-        cert = build_unsigned_certificate(template=body.template, recipient=recipient)
+        cert = build_unsigned_certificate(template=body.template, recipient=recipient, issuer_id=settings.issuer_id)
 
         if settings.validate_certificates and validator is not None:
             schema_errors = validator.validate(cert, ignore_proof=True)
