@@ -46,6 +46,8 @@ services:
       - CERT_PATH=/certs/cert.pem
       - KEY_PATH=/certs/key.pem
       - DID_WEB_ALLOWED_DOMAINS=${DID_WEB_ALLOWED_DOMAINS:-}
+      - DID_WEB_HOST_REMAP=${DID_WEB_HOST_REMAP:-}
+      - NODE_TLS_REJECT_UNAUTHORIZED=0
     volumes:
       - ./shared/certs:/certs:ro
 

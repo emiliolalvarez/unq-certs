@@ -13,6 +13,18 @@ const cert = fs.readFileSync(CERT_PATH);
 
 const PORT = process.env.PORT || 8080;
 
+// Optional host remap: "external:port=internal:port,..." (comma-separated).
+// Needed in Docker where localhost:8007 inside the container is the container
+// itself, not the microsite. Example: "localhost:8007=unq-cert-microsite:8007"
+const HOST_REMAP = {};
+if (process.env.DID_WEB_HOST_REMAP) {
+  for (const entry of process.env.DID_WEB_HOST_REMAP.split(',')) {
+    const [from, to] = entry.split('=');
+    if (from && to) HOST_REMAP[from.trim()] = to.trim();
+  }
+  console.log(`[resolver] Host remap: ${JSON.stringify(HOST_REMAP)}`);
+}
+
 // Optional domain allowlist: comma-separated list of permitted did:web domains.
 // If unset or empty, all did:web DIDs are accepted (open resolver).
 const ALLOWED_DOMAINS = process.env.DID_WEB_ALLOWED_DOMAINS
@@ -84,7 +96,10 @@ app.get('/1.0/identifiers/:did', async (req, res) => {
       });
     }
 
-    const url = didWebToUrl(did);
+    const resolvedUrl = didWebToUrl(did);
+    const parsed = new URL(resolvedUrl);
+    if (HOST_REMAP[parsed.host]) parsed.host = HOST_REMAP[parsed.host];
+    const url = parsed.toString();
     console.log(`[resolver] DID ${did} → ${url}`);
 
     const response = await fetch(url);
