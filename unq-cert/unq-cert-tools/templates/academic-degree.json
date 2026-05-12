@@ -11,7 +11,7 @@
     "https://w3id.org/blockcerts/v3.1"
   ],
   "type": ["VerifiableCredential", "BlockcertsCredential"],
-  "issuer": "did:web:emiliolalvarez.github.io",
+  "issuer": "did:web:localhost:8007",
   "issuanceDate": "*|DATE|*",
   "id": "urn:uuid:*|CERTUID|*",
   "credentialSubject": {
