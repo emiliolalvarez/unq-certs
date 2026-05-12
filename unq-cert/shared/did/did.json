@@ -23,7 +23,7 @@
     {
       "id": "#issuer-profile",
       "type": "IssuerProfile",
-      "serviceEndpoint": "https://emiliolalvarez.github.io/issuer-blockcerts.json"
+      "serviceEndpoint": "https://emiliolalvarez.github.io/issuer-profile.json"
     }
   ]
 }

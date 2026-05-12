@@ -4,7 +4,7 @@
     "https://w3id.org/blockcerts/v3"
   ],
   "type": "Profile",
-  "id": "https://emiliolalvarez.github.io/issuer-blockcerts.json",
+  "id": "https://emiliolalvarez.github.io/issuer-profile.json",
   "name": "Universidad Nacional de Quilmes (pruebas)",
   "url": "https://emiliolalvarez.github.io",
   "email": "emiliolalvarez@gmail.com",
