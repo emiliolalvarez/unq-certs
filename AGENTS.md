@@ -9,13 +9,14 @@ uvicorn, running on HTTPS with self-signed certs.
 ## Project Structure
 
 ```
-unq-cert/
-├── docker-compose.yml         # All 4 services
+cert-tools-unq-docker/
+├── docker-compose.yml         # All services
 ├── .env.sample                # Configuration template
-├── shared/                    # Shared volumes (certs, certificates)
+├── shared/                    # Shared volumes (certs, blockchain_certificates, did)
 ├── unq-cert-tools/            # Port 8004 — unsigned cert generation
 ├── unq-cert-issuer/           # Port 8005 — signing + blockchain anchoring
 ├── unq-cert-verifier/         # Port 8006 — verification (15 steps)
+├── unq-cert-microsite/        # Port 8007 — nginx + React SPA
 └── unq-did-resolver/          # Port 8003 — DID:web resolution
 ```
 
@@ -34,7 +35,7 @@ unq-cert/
 - Async tests via `pytest-asyncio` (mode=auto)
 - Fixtures in `tests/conftest.py`
 - Golden reference certs in `tests/fixtures/`
-- Run: `cd <service> && pip install -e ".[dev]" && pytest tests/ -v`
+- Run: `docker run --rm -v "$PWD/<service>:/app" -w /app python:3.11-slim bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"`
 
 ### Docker
 - Multi-stage Dockerfile: builder (pip install) + runtime (slim)

@@ -37,7 +37,7 @@ services:
   unq-did-resolver:
     build:
       context: unq-did-resolver
-      dockerfile: unq-did-resolver/Dockerfile.did-resolver
+      dockerfile: Dockerfile.did-resolver
     container_name: "${UNQ_DID_RESOLVER_CONTAINER_NAME}"
     ports:
       - "8003:8080"
@@ -54,7 +54,7 @@ services:
   unq-cert-tools:
     build:
       context: unq-cert-tools
-      dockerfile: unq-cert-tools/Dockerfile
+      dockerfile: Dockerfile
     container_name: "${UNQ_CERT_TOOLS_CONTAINER_NAME}"
     ports:
       - "8004:8004"
@@ -78,7 +78,7 @@ services:
   unq-cert-issuer:
     build:
       context: unq-cert-issuer
-      dockerfile: unq-cert-issuer/Dockerfile
+      dockerfile: Dockerfile
     container_name: "${UNQ_CERT_ISSUER_CONTAINER_NAME}"
     ports:
       - "8005:8005"
@@ -118,7 +118,7 @@ services:
   unq-cert-microsite:
     build:
       context: unq-cert-microsite
-      dockerfile: unq-cert-microsite/Dockerfile
+      dockerfile: Dockerfile
     container_name: "${UNQ_CERT_MICROSITE_CONTAINER_NAME}"
     ports:
       - "8007:8007"
@@ -140,7 +140,7 @@ services:
   unq-cert-verifier:
     build:
       context: unq-cert-verifier
-      dockerfile: unq-cert-verifier/Dockerfile
+      dockerfile: Dockerfile
     container_name: "${UNQ_CERT_VERIFIER_CONTAINER_NAME}"
     ports:
       - "8006:8006"
