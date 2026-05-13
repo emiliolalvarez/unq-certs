@@ -1,71 +1,169 @@
 services:
-  cert-tools:
-    build:
-      context: .
-      dockerfile: cert-tools/Dockerfile.cert-tools
-      args:
-        ISSUER_ID: "${ISSUER_ID}"
-        ADDITIONAL_GLOBAL_FIELDS: "${ADDITIONAL_GLOBAL_FIELDS}"
-        ADDITIONAL_PER_RECIPIENT_FIELDS: "${ADDITIONAL_PER_RECIPIENT_FIELDS}"
-        ADDITIONAL_FIELDS_SCHEMA: "${ADDITIONAL_FIELDS_SCHEMA}"
-    container_name: cert-tools
-    working_dir: /workspace/cert-tools
-    volumes:
-      - ./cert-tools/data/rosters/roster_testnet.csv:/workspace/cert-tools/sample_data/rosters/roster_testnet.csv
-      - ./shared/unsigned_certificates:/workspace/cert-tools/sample_data/unsigned_certificates
-    tty: true
-    stdin_open: true
-    command: ["bash", "-c", "tail -f /dev/null"]
-
-  cert-issuer:
-    build:
-      context: .
-      dockerfile: cert-issuer/Dockerfile.cert-issuer
-      args:
-        ISSUING_ADDRESS: "${ISSUING_ADDRESS}"
-        VERIFICATION_METHOD: "${VERIFICATION_METHOD}"
-        CHAIN: "${CHAIN}"
-        VERIFIER_BASE_URL: "${VERIFIER_BASE_URL}"
-    container_name: cert-issuer
-    working_dir: /workspace/cert-issuer
+  unq-cert-rabbitmq:
+    image: rabbitmq:3-management
+    container_name: "${UNQ_RABBITMQ_CONTAINER_NAME}"
+    ports:
+      - "5672:5672"
+      - "15672:15672"
     environment:
-      SEPOLIA_RPC_URL: "${SEPOLIA_RPC_URL}"
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_USER}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD}"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  unq-cert-mysql:
+    image: mysql:8
+    container_name: "${UNQ_MYSQL_CONTAINER_NAME}"
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD}"
+      MYSQL_DATABASE: "${MYSQL_DATABASE}"
+      MYSQL_USER: "${MYSQL_USER}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
     volumes:
-      - ./shared/unsigned_certificates:/workspace/cert-issuer/data/unsigned_certificates
-      - ./shared/blockchain_certificates:/workspace/cert-issuer/data/blockchain_certificates
-      - ${PRIVATE_KEY_PATH}:/workspace/cert-issuer/pk_issuer.txt
-      - ./cert-issuer/issue-certificates.sh:/workspace/cert-issuer/issue-certificates.sh
-      - ./cert-issuer/certs_to_pdf.py:/workspace/cert-issuer/certs_to_pdf.py
-    tty: true
-    stdin_open: true
-    command: ["bash", "-c", "tail -f /dev/null"]
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
 
-  blockcerts-verifier:
+  unq-did-resolver:
     build:
-      context: ./blockcerts-verifier
-      dockerfile: Dockerfile.blockcerts-verifier
-      args:
-        BLOCKCHAIN_EXPLORER_API_KEY: "${BLOCKCHAIN_EXPLORER_API_KEY}"
-        BLOCKCHAIN_EXPLORER_SERVICE_NAME: "${BLOCKCHAIN_EXPLORER_SERVICE_NAME}"
-        BLOCKCHAIN_EXPLORER_SERVICE_KEY_PROPERTY_NAME: "${BLOCKCHAIN_EXPLORER_SERVICE_KEY_PROPERTY_NAME}"
-        DID_RESOLVER_URL: "${DID_RESOLVER_URL}"
-    container_name: blockcerts-verifier
+      context: unq-did-resolver
+      dockerfile: unq-did-resolver/Dockerfile.did-resolver
+    container_name: "${UNQ_DID_RESOLVER_CONTAINER_NAME}"
     ports:
-    - "8002:8081"   # host:container
-    working_dir: /workspace/blockcerts-verifier
-    tty: true
-    stdin_open: true
-
-  did-resolver:
-    build:
-      context: ./did-resolver
-      dockerfile: Dockerfile.did-resolver
-    container_name: did-resolver
-    ports:
-      - "8003:8080"   # host:contenedor
+      - "8003:8080"
     environment:
       - NODE_ENV=production
       - CERT_PATH=/certs/cert.pem
       - KEY_PATH=/certs/key.pem
+      - DID_WEB_ALLOWED_DOMAINS=${DID_WEB_ALLOWED_DOMAINS:-}
+      - DID_WEB_HOST_REMAP=${DID_WEB_HOST_REMAP:-}
+      - NODE_TLS_REJECT_UNAUTHORIZED=0
     volumes:
-      - ./did-resolver/certs:/certs:ro
+      - ./shared/certs:/certs:ro
+
+  unq-cert-tools:
+    build:
+      context: unq-cert-tools
+      dockerfile: unq-cert-tools/Dockerfile
+    container_name: "${UNQ_CERT_TOOLS_CONTAINER_NAME}"
+    ports:
+      - "8004:8004"
+    environment:
+      UNQ_ISSUER_ID: "${ISSUER_ID}"
+      UNQ_RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@${UNQ_RABBITMQ_CONTAINER_NAME}:5672/"
+      UNQ_RABBITMQ_QUEUE: "unsigned_certificates"
+    volumes:
+      - ./unq-cert-tools/templates:/app/templates
+      - ./shared/certs:/certs:ro
+    depends_on:
+      unq-cert-rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,ssl; urllib.request.urlopen('https://localhost:8004/health', context=ssl._create_unverified_context())"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+  unq-cert-issuer:
+    build:
+      context: unq-cert-issuer
+      dockerfile: unq-cert-issuer/Dockerfile
+    container_name: "${UNQ_CERT_ISSUER_CONTAINER_NAME}"
+    ports:
+      - "8005:8005"
+    environment:
+      UNQ_ISSUER_RPC_URL: "${SEPOLIA_RPC_URL}"
+      UNQ_ISSUER_ISSUING_ADDRESS: "${ISSUING_ADDRESS}"
+      UNQ_ISSUER_VERIFICATION_METHOD: "${VERIFICATION_METHOD}"
+      UNQ_ISSUER_CHAIN: "${CHAIN}"
+      UNQ_ISSUER_CHAIN_ID: "${CHAIN_ID}"
+      UNQ_ISSUER_VERIFIER_BASE_URL: "${VERIFIER_BASE_URL}"
+      UNQ_ISSUER_EXPLORER_TX_URL_TEMPLATE: "${BLOCKCHAIN_EXPLORER_TX_URL_TEMPLATE:-https://sepolia.etherscan.io/tx/{tx_hash}}"
+      UNQ_ISSUER_RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@${UNQ_RABBITMQ_CONTAINER_NAME}:5672/"
+      UNQ_ISSUER_RABBITMQ_QUEUE: "unsigned_certificates"
+      UNQ_ISSUER_BATCH_SIZE: "10"
+      UNQ_ISSUER_BATCH_TIMEOUT: "30"
+      UNQ_ISSUER_MYSQL_HOST: "${UNQ_MYSQL_CONTAINER_NAME}"
+      UNQ_ISSUER_MYSQL_PORT: "3306"
+      UNQ_ISSUER_MYSQL_DB: "${MYSQL_DATABASE}"
+      UNQ_ISSUER_MYSQL_USER: "${MYSQL_USER}"
+      UNQ_ISSUER_MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
+    volumes:
+      - ./shared/blockchain_certificates:/workspace/blockchain_certificates
+      - ${PRIVATE_KEY_PATH}:/workspace/unq-cert-issuer/pk_issuer.txt:ro
+      - ./shared/certs:/certs:ro
+    depends_on:
+      unq-cert-rabbitmq:
+        condition: service_healthy
+      unq-cert-mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,ssl; urllib.request.urlopen('https://localhost:8005/health', context=ssl._create_unverified_context())"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+  unq-cert-microsite:
+    build:
+      context: unq-cert-microsite
+      dockerfile: unq-cert-microsite/Dockerfile
+    container_name: "${UNQ_CERT_MICROSITE_CONTAINER_NAME}"
+    ports:
+      - "8007:8007"
+    volumes:
+      - ./shared/certs:/certs:ro
+      - ./shared/did:/did-files:ro
+    depends_on:
+      unq-cert-tools:
+        condition: service_healthy
+      unq-cert-issuer:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--no-check-certificate", "--spider", "https://localhost:8007/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+  unq-cert-verifier:
+    build:
+      context: unq-cert-verifier
+      dockerfile: unq-cert-verifier/Dockerfile
+    container_name: "${UNQ_CERT_VERIFIER_CONTAINER_NAME}"
+    ports:
+      - "8006:8006"
+    environment:
+      UNQ_VERIFIER_RPC_URL: "${SEPOLIA_RPC_URL}"
+      UNQ_VERIFIER_CHAIN_ID: "${CHAIN_ID}"
+      UNQ_VERIFIER_EXPLORER_API_KEY: "${BLOCKCHAIN_EXPLORER_API_KEY}"
+      UNQ_VERIFIER_EXPLORER_SERVICE: "${BLOCKCHAIN_EXPLORER_SERVICE_NAME}"
+      UNQ_VERIFIER_EXPLORER_KEY_PARAM: "${BLOCKCHAIN_EXPLORER_SERVICE_KEY_PROPERTY_NAME}"
+      UNQ_VERIFIER_EXPLORER_BASE_URL: "${BLOCKCHAIN_EXPLORER_BASE_URL}"
+      UNQ_VERIFIER_DID_RESOLVER_URL: "https://${UNQ_DID_RESOLVER_CONTAINER_NAME}:8080/1.0/identifiers"
+      UNQ_VERIFIER_MICROSITE_BASE_URL: "https://${UNQ_CERT_MICROSITE_CONTAINER_NAME}:8007"
+    volumes:
+      - ./unq-cert-verifier/templates:/app/templates
+      - ./shared/certs:/certs:ro
+    depends_on:
+      - unq-did-resolver
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,ssl; urllib.request.urlopen('https://localhost:8006/health', context=ssl._create_unverified_context())"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+volumes:
+  mysql_data:

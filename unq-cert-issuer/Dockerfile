@@ -4,7 +4,7 @@ FROM python:3.11-slim-bookworm AS python-builder
 WORKDIR /app
 COPY requirements.lock .
 COPY pyproject.toml .
-COPY src/ src/
+COPY src src/
 
 RUN pip install --no-cache-dir -r requirements.lock && \
     pip install --no-cache-dir --no-deps .
@@ -25,9 +25,9 @@ COPY --from=python-builder /usr/local/lib/python3.11/site-packages \
                             /usr/local/lib/python3.11/site-packages
 COPY --from=python-builder /usr/local/bin/uvicorn /usr/local/bin/uvicorn
 
-COPY src/ src/
+COPY src src/
 COPY config.yaml .
-COPY contexts/ contexts/
+COPY contexts contexts/
 
 EXPOSE 8005
 

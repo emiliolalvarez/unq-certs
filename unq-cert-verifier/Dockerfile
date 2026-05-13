@@ -2,7 +2,7 @@ FROM python:3.11-slim-bookworm AS builder
 
 WORKDIR /app
 COPY pyproject.toml .
-COPY src/ src/
+COPY src src/
 
 RUN pip install --no-cache-dir .
 
@@ -12,9 +12,9 @@ WORKDIR /app
 
 COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
 COPY --from=builder /usr/local/bin/uvicorn /usr/local/bin/uvicorn
-COPY src/ src/
-COPY templates/ templates/
-COPY contexts/ contexts/
+COPY src src/
+COPY templates templates/
+COPY contexts contexts/
 
 EXPOSE 8006
 

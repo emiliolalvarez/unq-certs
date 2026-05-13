@@ -3,7 +3,7 @@ FROM python:3.11-slim-bookworm AS builder
 WORKDIR /app
 COPY requirements.lock .
 COPY pyproject.toml .
-COPY src/ src/
+COPY src src/
 
 # Install pinned versions from lock file, then the app itself
 RUN pip install --no-cache-dir -r requirements.lock && \
@@ -15,10 +15,10 @@ WORKDIR /app
 
 COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
 COPY --from=builder /usr/local/bin/uvicorn /usr/local/bin/uvicorn
-COPY src/ src/
+COPY src src/
 COPY config.yaml .
-COPY templates/ templates/
-COPY schemas/ schemas/
+COPY templates templates/
+COPY schemas schemas/
 
 EXPOSE 8004
 

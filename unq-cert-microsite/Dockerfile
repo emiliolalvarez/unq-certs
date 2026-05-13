@@ -5,7 +5,7 @@ WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --prefer-offline
 
-COPY frontend/ ./
+COPY frontend ./
 RUN npm run build
 # Output en /dist (outDir: '../dist' en vite.config.ts)
 
