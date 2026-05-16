@@ -107,14 +107,14 @@ VERIFICATION_METHOD="did:web:localhost:8007#key-1"
 
 ### Configuración para producción
 
-Cuando el microsite esté expuesto en un dominio real (p. ej. `certs.unq.edu.ar`):
+Cuando el microsite esté expuesto en un dominio real (p. ej. `microcredenciales.unq.edu.ar`):
 
 1. Actualizar `shared/did/did.json` e `issuer-profile.json` con el dominio real.
 2. Actualizar `.env`:
    ```
-   DID_WEB_ALLOWED_DOMAINS="certs.unq.edu.ar"
-   ISSUER_ID="did:web:certs.unq.edu.ar"
-   VERIFICATION_METHOD="did:web:certs.unq.edu.ar#key-1"
+   DID_WEB_ALLOWED_DOMAINS="microcredenciales.unq.edu.ar"
+   ISSUER_ID="did:web:microcredenciales.unq.edu.ar"
+   VERIFICATION_METHOD="did:web:microcredenciales.unq.edu.ar#key-1"
    ```
 3. Eliminar o dejar vacía la variable `DID_WEB_HOST_REMAP` (no es necesaria con un dominio real).
 
