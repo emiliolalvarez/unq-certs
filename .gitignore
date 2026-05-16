@@ -4,6 +4,8 @@ scripts/setup/go.sum
 shared/blockchain_certificates/*
 shared/unsigned_certificates/*
 shared/certs/*
+shared/did/did.json
+shared/did/issuer-profile.json
 **/node_modules/
 **/.atl
 **/__pycache__/
