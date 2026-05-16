@@ -230,9 +230,7 @@
             : '';
         const issuerName = info.issuer_name || 'Universidad Nacional de Quilmes';
 
-        const logoHtml = info.issuer_image
-            ? `<img src="${info.issuer_image}" alt="Logo emisor">`
-            : `<div style="font-size:2.5rem; opacity:0.3;">&#127891;</div>`;
+        const logoHtml = `<img src="/static/unq-logo.png" alt="Logo UNQ" style="height:60px;width:auto;display:block;">`;
 
         certCard.innerHTML = `
             <div class="diploma">

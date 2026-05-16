@@ -38,6 +38,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(router)
+app.mount("/static", StaticFiles(directory="templates/static"), name="static")
 
 
 if __name__ == "__main__":
