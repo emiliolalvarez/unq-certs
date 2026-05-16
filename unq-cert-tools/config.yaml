@@ -1,5 +1,0 @@
-templates_dir: "templates"
-output_dir: "/workspace/unsigned_certificates"
-schema_path: "schemas/blockcerts-v3.json"
-nonce: "sec:nonce"
-validate_certificates: true

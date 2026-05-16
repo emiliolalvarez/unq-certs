@@ -1,10 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
-import yaml
-from pydantic import model_validator
 from pydantic_settings import BaseSettings
 
 
@@ -58,15 +55,3 @@ class IssuerSettings(BaseSettings):
     explorer_tx_url_template: str = "https://sepolia.etherscan.io/tx/{tx_hash}"
 
     model_config = {"env_prefix": "UNQ_ISSUER_", "env_file": ".env", "env_file_encoding": "utf-8"}
-
-    @model_validator(mode="before")
-    @classmethod
-    def _load_yaml(cls, values: dict[str, Any]) -> dict[str, Any]:
-        yaml_path = Path("config.yaml")
-        if yaml_path.is_file():
-            with open(yaml_path) as f:
-                yaml_values = yaml.safe_load(f) or {}
-            for k, v in yaml_values.items():
-                if k not in values or values[k] is None:
-                    values[k] = v
-        return values

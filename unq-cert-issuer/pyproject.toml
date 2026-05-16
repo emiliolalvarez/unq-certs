@@ -12,7 +12,6 @@ dependencies = [
     "uvicorn[standard]>=0.27,<1.0",
     "pydantic>=2.6,<3.0",
     "pydantic-settings>=2.2,<3.0",
-    "pyyaml>=6.0,<7.0",
     "web3>=7.0,<8.0",
     "pyld>=2.0,<3.0",
     "cbor2>=5.0,<6.0",
