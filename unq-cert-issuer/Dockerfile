@@ -26,7 +26,6 @@ COPY --from=python-builder /usr/local/lib/python3.11/site-packages \
 COPY --from=python-builder /usr/local/bin/uvicorn /usr/local/bin/uvicorn
 
 COPY src src/
-COPY config.yaml .
 COPY contexts contexts/
 
 EXPOSE 8005

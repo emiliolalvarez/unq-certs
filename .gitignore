@@ -1,4 +1,6 @@
 .env
+/setup
+scripts/setup/go.sum
 shared/blockchain_certificates/*
 shared/unsigned_certificates/*
 shared/certs/*

@@ -40,7 +40,7 @@ services:
       dockerfile: Dockerfile.did-resolver
     container_name: "${UNQ_DID_RESOLVER_CONTAINER_NAME}"
     ports:
-      - "8003:8080"
+      - "8003:8080"  # solo desarrollo; no exponer en producción
     environment:
       - NODE_ENV=production
       - CERT_PATH=/certs/cert.pem
