@@ -115,6 +115,28 @@ services:
       start_period: 15s
       retries: 3
 
+  unq-cert-auth:
+    build:
+      context: unq-cert-auth
+      dockerfile: Dockerfile
+    container_name: "${UNQ_CERT_AUTH_CONTAINER_NAME}"
+    environment:
+      UNQ_MICROSITE_AUTH_MYSQL_HOST: "${UNQ_MYSQL_CONTAINER_NAME}"
+      UNQ_MICROSITE_AUTH_MYSQL_PORT: "3306"
+      UNQ_MICROSITE_AUTH_MYSQL_DB: "${MYSQL_DATABASE}"
+      UNQ_MICROSITE_AUTH_MYSQL_USER: "${MYSQL_USER}"
+      UNQ_MICROSITE_AUTH_MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
+      UNQ_MICROSITE_AUTH_AUTH_SECRET: "${UNQ_AUTH_SECRET}"
+    depends_on:
+      unq-cert-mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8010/health')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
   unq-cert-microsite:
     build:
       context: unq-cert-microsite
@@ -129,6 +151,8 @@ services:
       unq-cert-tools:
         condition: service_healthy
       unq-cert-issuer:
+        condition: service_healthy
+      unq-cert-auth:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--no-check-certificate", "--spider", "https://localhost:8007/"]

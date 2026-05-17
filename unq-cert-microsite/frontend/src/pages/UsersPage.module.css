@@ -1,0 +1,49 @@
+.container {
+  max-width: 900px;
+  margin: 24px auto;
+  padding: 0 16px;
+}
+
+.form {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.inputCompact {
+  width: 220px;
+  box-sizing: border-box;
+  margin-top: 0;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #c9d2dc;
+}
+
+.checkboxLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.error {
+  color: #b42318;
+}
+
+.table {
+  width: 100%;
+  background: #fff;
+  border-collapse: collapse;
+}
+
+.th {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid #ddd;
+}
+
+.td {
+  padding: 8px;
+  border-bottom: 1px solid #f0f0f0;
+}

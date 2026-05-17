@@ -1,5 +1,6 @@
 import { CSSProperties } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 
 const navStyle: CSSProperties = {
   background: '#003366',
@@ -42,6 +43,13 @@ const linkActiveStyle: CSSProperties = {
 }
 
 export default function NavBar() {
+  const { user, logout } = useAuth()
+  const { pathname } = useLocation()
+
+  if (pathname === '/login') {
+    return null
+  }
+
   return (
     <nav style={navStyle}>
       <span style={logoStyle}>UNQ</span>
@@ -58,6 +66,23 @@ export default function NavBar() {
       >
         Certificados Emitidos
       </NavLink>
+      {user?.is_admin ? (
+        <NavLink
+          to="/users"
+          style={({ isActive }) => (isActive ? linkActiveStyle : linkBase)}
+        >
+          Usuarios
+        </NavLink>
+      ) : null}
+      {user ? <span style={{ ...linkBase, cursor: 'default' }}>{user.username}</span> : null}
+      {user ? (
+        <button
+          style={{ marginLeft: 4, padding: '6px 10px', borderRadius: 4, border: '1px solid rgba(255,255,255,0.35)', background: 'transparent', color: '#fff', cursor: 'pointer' }}
+          onClick={() => void logout()}
+        >
+          Salir
+        </button>
+      ) : null}
     </nav>
   )
 }
