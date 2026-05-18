@@ -58,3 +58,20 @@ export async function deleteUser(id: number): Promise<void> {
     throw new Error(`Error ${res.status}`)
   }
 }
+
+export async function updateUserPassword(id: number, password: string): Promise<void> {
+  const res = await fetch(`/v1/auth/users/${id}/password`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }),
+  })
+  if (!res.ok) {
+    if (res.status === 400) {
+      throw new Error('New password must be different')
+    }
+    if (res.status === 404) {
+      throw new Error('User not found')
+    }
+    throw new Error(`Error ${res.status}`)
+  }
+}

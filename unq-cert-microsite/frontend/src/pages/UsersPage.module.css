@@ -47,3 +47,9 @@
   padding: 8px;
   border-bottom: 1px solid #f0f0f0;
 }
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

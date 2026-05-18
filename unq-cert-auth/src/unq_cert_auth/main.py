@@ -29,6 +29,10 @@ class CreateUserRequest(BaseModel):
     is_admin: bool = False
 
 
+class UpdatePasswordRequest(BaseModel):
+    password: str = Field(min_length=8, max_length=256)
+
+
 class UserView(BaseModel):
     id: int
     username: str
@@ -193,5 +197,32 @@ async def delete_user(
     repo = build_repo(request)
     deleted = repo.delete(user_id)
     if not deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.patch("/v1/auth/users/{user_id}/password", status_code=status.HTTP_204_NO_CONTENT)
+async def update_user_password(
+    user_id: int,
+    body: UpdatePasswordRequest,
+    request: Request,
+    unq_session: str | None = Cookie(default=None),
+) -> Response:
+    current = require_auth(request, unq_session)
+    if not current.is_admin and current.id != user_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot change another user's password")
+
+    repo = build_repo(request)
+
+    target = repo.find_by_id(user_id)
+    if target is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    # Avoid accidental no-op reset to same value for current user.
+    if current.id == user_id and pwd_context.verify(body.password, target.password_hash):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="New password must be different")
+
+    updated = repo.update_password(user_id=user_id, password_hash=pwd_context.hash(body.password))
+    if not updated:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)

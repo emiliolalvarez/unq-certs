@@ -70,6 +70,16 @@ class UserRepository:
             conn.commit()
         return affected > 0
 
+    def update_password(self, user_id: int, password_hash: str) -> bool:
+        with self._conn_factory() as conn:
+            with conn.cursor() as cur:
+                affected = cur.execute(
+                    "UPDATE users SET password_hash = %s WHERE id = %s",
+                    (password_hash, user_id),
+                )
+            conn.commit()
+        return affected > 0
+
     @staticmethod
     def _from_row(row: dict | None) -> User | None:
         if row is None:

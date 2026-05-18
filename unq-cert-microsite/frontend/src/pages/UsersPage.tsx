@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { createUser, deleteUser, listUsers } from '../api/auth'
+import { createUser, deleteUser, listUsers, updateUserPassword } from '../api/auth'
 import { useAuth } from '../context/AuthContext'
 import type { AuthUser } from '../api/auth'
 import styles from './UsersPage.module.css'
@@ -59,6 +59,24 @@ export default function UsersPage() {
     }
   }
 
+  async function onChangePassword(target: AuthUser) {
+    const nextPassword = window.prompt(`Nueva contraseña para ${target.username} (min 8 caracteres):`)
+    if (!nextPassword) {
+      return
+    }
+    if (nextPassword.length < 8) {
+      setError('La contraseña debe tener al menos 8 caracteres')
+      return
+    }
+    try {
+      setError(null)
+      await updateUserPassword(target.id, nextPassword)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Error'
+      setError(message)
+    }
+  }
+
   return (
     <div className={styles.container}>
       <h2>Usuarios</h2>
@@ -88,7 +106,10 @@ export default function UsersPage() {
               <td className={styles.td}>{item.username}</td>
               <td className={styles.td}>{item.is_admin ? 'admin' : 'user'}</td>
               <td className={styles.td}>
-                {item.id !== user.id ? <button onClick={() => void onDelete(item.id)}>Eliminar</button> : 'Actual'}
+                <div className={styles.actions}>
+                  <button onClick={() => void onChangePassword(item)}>Cambiar clave</button>
+                  {item.id !== user.id ? <button onClick={() => void onDelete(item.id)}>Eliminar</button> : <span>Actual</span>}
+                </div>
               </td>
             </tr>
           ))}

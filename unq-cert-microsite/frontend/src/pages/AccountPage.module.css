@@ -1,0 +1,63 @@
+.container {
+  max-width: 560px;
+  margin: 24px auto;
+  padding: 0 16px;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #dbe3ec;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.title {
+  margin: 0 0 8px;
+  color: #003366;
+}
+
+.subtitle {
+  margin: 0 0 16px;
+  color: #4b5563;
+  font-size: 14px;
+}
+
+.label {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #c9d2dc;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.button {
+  background: #003366;
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.error {
+  color: #b42318;
+  margin: 8px 0 0;
+}
+
+.success {
+  color: #1f7a1f;
+  margin: 8px 0 0;
+}

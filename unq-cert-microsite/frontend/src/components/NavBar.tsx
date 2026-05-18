@@ -66,6 +66,12 @@ export default function NavBar() {
       >
         Certificados Emitidos
       </NavLink>
+      <NavLink
+        to="/account"
+        style={({ isActive }) => (isActive ? linkActiveStyle : linkBase)}
+      >
+        Mi Cuenta
+      </NavLink>
       {user?.is_admin ? (
         <NavLink
           to="/users"

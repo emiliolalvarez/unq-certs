@@ -5,6 +5,7 @@ import UploadPage from './pages/UploadPage'
 import CertificatesPage from './pages/CertificatesPage'
 import LoginPage from './pages/LoginPage'
 import UsersPage from './pages/UsersPage'
+import AccountPage from './pages/AccountPage'
 import { AuthProvider, useAuth } from './context/AuthContext'
 
 function ProtectedRoute({ children }: { children: ReactElement }) {
@@ -29,6 +30,7 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/upload" element={<ProtectedRoute><UploadPage /></ProtectedRoute>} />
             <Route path="/certificates" element={<ProtectedRoute><CertificatesPage /></ProtectedRoute>} />
+            <Route path="/account" element={<ProtectedRoute><AccountPage /></ProtectedRoute>} />
             <Route path="/users" element={<ProtectedRoute><UsersPage /></ProtectedRoute>} />
           </Routes>
         </div>
