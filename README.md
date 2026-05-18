@@ -74,7 +74,7 @@ Variables requeridas:
 | `BLOCKCHAIN_EXPLORER_API_KEY` | API key del explorador |
 | `BLOCKCHAIN_EXPLORER_BASE_URL` | URL base del explorador API |
 | `BLOCKCHAIN_EXPLORER_TX_URL_TEMPLATE` | Template de URL de transacción (placeholder: `{tx_hash}`) |
-| `VERIFIER_BASE_URL` | URL pública del verificador (para QR en PDFs) |
+| `VERIFIER_BASE_URL` | URL pública del verificador detrás del microsite (p. ej. `https://microcredenciales.unq.edu.ar/verify`) |
 | `DID_WEB_ALLOWED_DOMAINS` | Dominios `did:web` permitidos, separados por coma. Si se omite, acepta cualquier dominio. |
 | `DID_WEB_HOST_REMAP` | Reescritura de host para fetch interno del resolver (formato: `host:puerto=contenedor:puerto`). Necesario cuando el DID apunta a `localhost` y el resolver corre dentro de Docker. |
 | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` | Credenciales de RabbitMQ |
@@ -196,6 +196,24 @@ curl -sk https://localhost:8005/health    # cert-issuer
 curl -sk https://localhost:8006/health    # cert-verifier
 ```
 
+## Crear usuario inicial (admin) del microsite
+
+Crear el primer usuario administrador del panel:
+
+```bash
+docker compose run --rm --build unq-cert-auth python -m unq_cert_auth.bootstrap_admin --username admin
+```
+
+Opcionalmente, se puede pasar password por argumento:
+
+```bash
+docker compose run --rm --build unq-cert-auth python -m unq_cert_auth.bootstrap_admin --username admin --password "tu-password-segura"
+```
+
+Notas:
+- Si no se pasa `--password`, el script solicita password y confirmación por prompt seguro.
+- Si el usuario ya existe, el script no lo sobreescribe y termina sin cambios.
+
 ## Ejemplo: flujo completo
 
 ### 1. Cargar destinatarios (UI)
@@ -250,7 +268,7 @@ Abrir `https://localhost:8006` y arrastrar el archivo JSON del cert firmado.
 
 Los PDFs contienen un QR que apunta a:
 ```
-https://<verifier>/?uid=<uuid-del-certificado>
+https://<dominio-microsite>/verify?uid=<uuid-del-certificado>
 ```
 
 El verificador resuelve el UUID a través del microsite y lanza la verificación automáticamente.
