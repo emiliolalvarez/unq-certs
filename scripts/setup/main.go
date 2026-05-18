@@ -273,8 +273,7 @@ func main() {
 				Title("Puerto público del microsite (host[:port])").
 				Placeholder("8007").
 				Description("Especificar puerto solo si no es estándar (80 para HTTP o 443 para HTTPS).").
-				Value(&cfg.MicrositePort).
-				Validate(notEmpty("puerto microsite")),
+				Value(&cfg.MicrositePort),
 			huh.NewInput().
 				Title("Nombre del emisor").
 				Placeholder("Universidad Nacional de Quilmes").
