@@ -1,6 +1,7 @@
 // Certificates list
 export interface CertificateSummary {
   id: number
+  uid: string | null
   created_at: string
   merkle_root: string | null
   merkle_root_short: string | null

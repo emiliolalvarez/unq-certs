@@ -3,6 +3,7 @@ import { fetchVerifyUrl } from '../api/certificates'
 
 interface ActionIconsProps {
   certId: number
+  uid: string | null
 }
 
 const iconLinkStyle: CSSProperties = {
@@ -41,13 +42,13 @@ const disabledBtnStyle: CSSProperties = {
   cursor: 'not-allowed',
 }
 
-export default function ActionIcons({ certId }: ActionIconsProps) {
+export default function ActionIcons({ certId, uid }: ActionIconsProps) {
   const [verifying, setVerifying] = useState(false)
 
   const handleVerify = async () => {
     setVerifying(true)
     try {
-      const url = await fetchVerifyUrl(certId)
+      const url = uid ? `/verify?uid=${encodeURIComponent(uid)}` : await fetchVerifyUrl(certId)
       window.open(url, '_blank', 'noopener,noreferrer')
     } catch {
       // silent fail — icon returns to normal state

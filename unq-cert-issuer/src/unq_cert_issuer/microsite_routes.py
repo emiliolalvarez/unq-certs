@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json as _json
 import re
+import uuid
 from datetime import date as date_type
 from pathlib import Path
 
@@ -13,10 +14,33 @@ _UID_RE = re.compile(
 )
 
 
+def _normalize_uuid_v4(value: str) -> str | None:
+    raw = value.strip()
+    if raw.startswith("urn:uuid:"):
+        raw = raw[len("urn:uuid:") :]
+    try:
+        parsed = uuid.UUID(raw)
+    except ValueError:
+        return None
+    if parsed.version != 4:
+        return None
+    return str(parsed)
+
+
 def _validate_uid(uid: str) -> str:
-    if not _UID_RE.match(uid):
+    normalized = _normalize_uuid_v4(uid)
+    if normalized is None:
         raise HTTPException(status_code=400, detail="Invalid certificate identifier")
-    return uid
+    return normalized
+
+
+def _extract_uid_from_cert_body(body: dict) -> str | None:
+    if not isinstance(body, dict):
+        return None
+    raw_id = body.get("id")
+    if not isinstance(raw_id, str):
+        return None
+    return _normalize_uuid_v4(raw_id)
 
 from .db.repositories.certificate_repository import CertificateFilters, CertificateRepository
 from .microsite_models import CertificateListResponse, CertificateSummaryDTO, VerifyUrlResponse, short_hash
@@ -47,6 +71,7 @@ async def list_certificates(
     dtos = [
         CertificateSummaryDTO(
             id=item.id,
+            uid=_normalize_uuid_v4(item.filename.replace(".json", "")),
             created_at=item.created_at,
             merkle_root=item.merkle_root,
             merkle_root_short=short_hash(item.merkle_root),
@@ -121,5 +146,16 @@ async def get_verify_url(cert_id: int, request: Request):
     if cert is None:
         raise HTTPException(status_code=404, detail="Certificate not found")
     uid = cert.filename.replace(".json", "")
+    if _normalize_uuid_v4(uid) is None:
+        body = repo.get_body_by_id(cert_id)
+        if body is None:
+            raise HTTPException(status_code=404, detail="Certificate body not found")
+        uid_from_body = _extract_uid_from_cert_body(body)
+        if uid_from_body is None:
+            raise HTTPException(
+                status_code=422,
+                detail="Certificate does not contain a valid UUID for verifier link",
+            )
+        uid = uid_from_body
     url = f"{settings.verifier_base_url}?uid={uid}"
     return VerifyUrlResponse(url=url)

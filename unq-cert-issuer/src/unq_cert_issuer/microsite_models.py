@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 class CertificateSummaryDTO(BaseModel):
     id: int
+    uid: str | None
     created_at: datetime
     merkle_root: str | None
     merkle_root_short: str | None   # "0xabc1...ef34" o None

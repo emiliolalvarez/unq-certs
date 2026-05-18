@@ -64,7 +64,7 @@ export default function CertificatesTable({ items, loading }: CertificatesTableP
                   <TxLink txHash={cert.tx_hash} url={cert.tx_explorer_url} short={cert.tx_hash_short} />
                 </td>
                 <td style={tdStyle}>{cert.chain_type}</td>
-                <td style={tdStyle}><ActionIcons certId={cert.id} /></td>
+                <td style={tdStyle}><ActionIcons certId={cert.id} uid={cert.uid} /></td>
               </tr>
             ))
           )}
