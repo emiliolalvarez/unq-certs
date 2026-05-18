@@ -5,7 +5,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -20,7 +19,6 @@ import (
 type Config struct {
 	BaseDomain    string
 	MicrositePort string
-	VerifierPort  string
 	IssuerName    string
 	IssuerEmail   string
 	PublicKeyX    string
@@ -52,12 +50,9 @@ func (c Config) didDomain() string {
 	return c.BaseDomain + ":" + c.MicrositePort
 }
 
-// verifierBaseURL returns the full public URL of the verifier.
+// verifierBaseURL returns the public verifier URL exposed via microsite reverse proxy.
 func (c Config) verifierBaseURL() string {
-	if c.VerifierPort == "443" || c.VerifierPort == "" {
-		return "https://" + c.BaseDomain
-	}
-	return "https://" + c.BaseDomain + ":" + c.VerifierPort
+	return "https://" + c.didDomain() + "/verify"
 }
 
 // ── Docker Compose port inference ─────────────────────────────────────────────
@@ -138,14 +133,6 @@ func parseDIDIssuerID(issuerID string) (domain, port string) {
 	return without, ""
 }
 
-func parseURLPort(rawURL string) string {
-	u, err := url.Parse(rawURL)
-	if err != nil {
-		return ""
-	}
-	return u.Port()
-}
-
 func readIssuerProfile() (name, email string) {
 	data, err := os.ReadFile("shared/did/issuer-profile.json")
 	if err != nil {
@@ -177,6 +164,23 @@ func readDIDJson() (x, y string) {
 		return doc.VerificationMethod[0].PublicKeyJwk.X, doc.VerificationMethod[0].PublicKeyJwk.Y
 	}
 	return "", ""
+}
+
+func readDIDDomain() (domain, port string) {
+	data, err := os.ReadFile("shared/did/did.json")
+	if err != nil {
+		return "", ""
+	}
+	var doc struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(data, &doc); err != nil {
+		return "", ""
+	}
+	if doc.ID == "" {
+		return "", ""
+	}
+	return parseDIDIssuerID(doc.ID)
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -223,20 +227,18 @@ func main() {
 	env := readEnvFile()
 
 	micrositeSvc := orDefault(env["UNQ_CERT_MICROSITE_CONTAINER_NAME"], "unq-cert-microsite")
-	verifierSvc := orDefault(env["UNQ_CERT_VERIFIER_CONTAINER_NAME"], "unq-cert-verifier")
-
-	defaultMicrositePort := orDefault(hostPortForService(micrositeSvc), "8007")
-	defaultVerifierPort := orDefault(hostPortForService(verifierSvc), "8006")
+	inferredMicrositePort := hostPortForService(micrositeSvc)
 
 	existingDomain, existingMicrositePort := parseDIDIssuerID(env["ISSUER_ID"])
-	existingVerifierPort := parseURLPort(env["VERIFIER_BASE_URL"])
+	if existingDomain == "" {
+		existingDomain, existingMicrositePort = readDIDDomain()
+	}
 	existingName, existingEmail := readIssuerProfile()
 	existingKeyX, existingKeyY := readDIDJson()
 
 	cfg := Config{
 		BaseDomain:     existingDomain,
-		MicrositePort:  orDefault(existingMicrositePort, defaultMicrositePort),
-		VerifierPort:   orDefault(existingVerifierPort, defaultVerifierPort),
+		MicrositePort:  orDefault(existingMicrositePort, inferredMicrositePort),
 		IssuerName:     existingName,
 		IssuerEmail:    existingEmail,
 		PublicKeyX:     existingKeyX,
@@ -261,22 +263,18 @@ func main() {
 		huh.NewGroup(
 			huh.NewNote().
 				Title("1 / 5  ·  Identidad DID").
-				Description("El DID del emisor se construye como did:web:{dominio}:{puerto-microsite}.\nAmbos servicios deben ser accesibles públicamente."),
+				Description("El DID del emisor se construye como did:web:{dominio}:{puerto-microsite}.\nEl verifier se publica detrás del microsite en /verify."),
 			huh.NewInput().
-				Title("Dominio público").
+				Title("Dominio público (sin puerto)").
 				Placeholder("microcredenciales.unq.edu.ar").
 				Value(&cfg.BaseDomain).
 				Validate(notEmpty("dominio")),
 			huh.NewInput().
-				Title("Puerto público del microsite").
-				Description(fmt.Sprintf("Inferido de docker-compose.yml: %s", defaultMicrositePort)).
+				Title("Puerto público del microsite (host[:port])").
+				Placeholder("8007").
+				Description("Especificar puerto solo si no es estándar (80 para HTTP o 443 para HTTPS).").
 				Value(&cfg.MicrositePort).
 				Validate(notEmpty("puerto microsite")),
-			huh.NewInput().
-				Title("Puerto público del verifier").
-				Description(fmt.Sprintf("Inferido de docker-compose.yml: %s", defaultVerifierPort)).
-				Value(&cfg.VerifierPort).
-				Validate(notEmpty("puerto verifier")),
 			huh.NewInput().
 				Title("Nombre del emisor").
 				Placeholder("Universidad Nacional de Quilmes").
