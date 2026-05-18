@@ -16,7 +16,7 @@ services:
       retries: 5
 
   unq-cert-mysql:
-    image: mysql:8
+    image: mysql:8.0.36
     container_name: "${UNQ_MYSQL_CONTAINER_NAME}"
     ports:
       - "3306:3306"
