@@ -1,22 +1,22 @@
 services:
   # Expose only microsite publicly in production.
   unq-cert-rabbitmq:
-    ports: []
+    ports: !override []
 
   unq-cert-mysql:
-    ports: []
+    ports: !override []
 
   unq-did-resolver:
-    ports: []
+    ports: !override []
 
   unq-cert-tools:
-    ports: []
+    ports: !override []
 
   unq-cert-issuer:
-    ports: []
+    ports: !override []
 
   unq-cert-verifier:
-    ports: []
+    ports: !override []
 
   unq-cert-microsite:
     ports:
