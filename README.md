@@ -14,7 +14,7 @@ Implementación limpia del ecosistema [Blockcerts](https://www.blockcerts.org/) 
 | **unq-cert-verifier** | 8006 (HTTPS) | Verifica certificados con 15 pasos + UI con diploma |
 | **unq-did-resolver** | 8003 (HTTPS) | Resuelve identidades DID:web |
 | **unq-cert-rabbitmq** | 5672 / 15672 | Cola de mensajes (cert-tools → cert-issuer) |
-| **unq-cert-mysql** | 3306 | Persistencia de certificados emitidos |
+| **unq-cert-mysql** | 3306 | Persistencia de certificados emitidos y usuarios del microsite/auth |
 
 ## Arquitectura
 
@@ -26,8 +26,11 @@ Browser
 │  unq-cert-microsite  │ :8007  (nginx + React SPA)
 │  /upload  /certs     │
 └──────┬───────────────┘
+       │  proxy /v1/auth/*
        │  proxy /v1/templates, /v1/certificates/batch
        │  proxy /v1/microsite/*
+       │  proxy /verify/*, /v1/cert/*, /v1/verify*
+       │  proxy /static/* (assets del verifier)
        │
        ├──────────────────────────────────────────┐
        ▼                                          ▼
@@ -48,10 +51,13 @@ El microsite actúa como proxy inverso: el browser habla con un solo origen (800
 ## Requisitos
 
 - Docker y Docker Compose
+- Go 1.23+ (para compilar y correr el setup wizard localmente)
 - Cuenta Ethereum con fondos en la red objetivo (para firmar transacciones)
 - Clave privada del emisor (archivo hex, sin `0x`)
 - API key del nodo RPC (p. ej. Infura)
 - API key del explorador de blockchain (p. ej. Etherscan)
+
+> Si no se tiene Go instalado, se puede compilar el setup wizard con Docker usando `./build-setup.sh --docker`.
 
 ## Configuración
 
@@ -75,7 +81,7 @@ Variables requeridas:
 | `BLOCKCHAIN_EXPLORER_BASE_URL` | URL base del explorador API |
 | `BLOCKCHAIN_EXPLORER_TX_URL_TEMPLATE` | Template de URL de transacción (placeholder: `{tx_hash}`) |
 | `VERIFIER_BASE_URL` | URL pública del verificador detrás del microsite (p. ej. `https://microcredenciales.unq.edu.ar/verify`) |
-| `DID_WEB_ALLOWED_DOMAINS` | Dominios `did:web` permitidos, separados por coma. Si se omite, acepta cualquier dominio. |
+| `DID_WEB_ALLOWED_DOMAINS` | Dominios aceptados por el did-resolver para resolver `did:web`, separados por coma. Si se omite, acepta cualquier dominio. |
 | `DID_WEB_HOST_REMAP` | Reescritura de host para fetch interno del resolver (formato: `host:puerto=contenedor:puerto`). Necesario cuando el DID apunta a `localhost` y el resolver corre dentro de Docker. |
 | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` | Credenciales de RabbitMQ |
 | `MYSQL_ROOT_PASSWORD` / `MYSQL_USER` / `MYSQL_PASSWORD` / `MYSQL_DATABASE` | Credenciales de MySQL |
@@ -122,57 +128,19 @@ Cuando el microsite esté expuesto en un dominio real (p. ej. `microcredenciales
 
 El `did.json` requiere la clave pública del emisor en formato JWK (EC K-256 / secp256k1). Se deriva directamente de la clave privada que ya se usa para firmar transacciones (`pk_issuer.txt`).
 
-**Con Python** (usando `eth-keys`, ya incluida en el issuer):
-
-```python
-import base64, sys
-from eth_keys import keys
-
-# Leer clave privada (hex sin 0x)
-hex_key = open("pk_issuer.txt").read().strip()
-private_key = keys.PrivateKey(bytes.fromhex(hex_key))
-pub = private_key.public_key._raw_key  # 64 bytes: x || y
-
-def b64url(b):
-    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
-
-print(f'  "kty": "EC"')
-print(f'  "crv": "K-256"')
-print(f'  "x": "{b64url(pub[:32])}"')
-print(f'  "y": "{b64url(pub[32:])}"')
-```
-
-Ejecutar desde el contenedor del issuer:
+Usar el script ya incluido en `tools/`:
 
 ```bash
-docker exec -it unq-cert-issuer python3 - < genkey.py
+cd tools
+npm install
+node publicKeyJwk.js --pk "$(cat /ruta/a/pk_issuer.txt)"
 ```
 
-O bien generar una clave nueva desde cero (sin clave previa):
-
-```bash
-docker run --rm python:3.11-slim bash -c "
-pip install eth-keys -q
-python3 -c \"
-import base64, os
-from eth_keys import keys
-
-pk = keys.PrivateKey(os.urandom(32))
-pub = pk.public_key._raw_key
-b64 = lambda b: __import__('base64').urlsafe_b64encode(b).rstrip(b'=').decode()
-print('Private key (hex):', pk.to_hex())
-print('Ethereum address: ', pk.public_key.to_checksum_address())
-print('publicKeyJwk:')
-print(' x:', b64(pub[:32]))
-print(' y:', b64(pub[32:]))
-\""
-```
-
-Copiar los valores `x` e `y` en `shared/did/did.json`, y la dirección Ethereum en `ISSUING_ADDRESS`.
+La salida es el objeto JWK público (`kty`, `crv`, `x`, `y`) para copiar en `shared/did/did.json`.
 
 ## Generar certificado TLS (self-signed)
 
-Todos los servicios usan HTTPS con un certificado compartido. Generarlo una sola vez:
+Este certificado self-signed es solo para entorno de desarrollo/local. Generarlo una sola vez:
 
 ```bash
 mkdir -p shared/certs
@@ -181,6 +149,8 @@ openssl req -x509 -newkey rsa:2048 \
   -out shared/certs/cert.pem \
   -days 365 -nodes -subj "/CN=localhost"
 ```
+
+Para producción, usar certificados válidos del dominio público que vayas a exponer (por ejemplo, `microcredenciales.unq.edu.ar`) y montarlos en `shared/certs/`.
 
 ## Levantar servicios
 
@@ -215,6 +185,8 @@ Notas:
 - Si el usuario ya existe, el script no lo sobreescribe y termina sin cambios.
 
 ## Ejemplo: flujo completo
+
+> Los ejemplos por `curl` a puertos `8003/8004/8005/8006` se aplican al levantar el stack sin override de puertos de producción. Si se levanta con `-f docker-compose.prod.yml`, esos puertos quedan internos y el entrypoint público es el microsite (`8007` o dominio en `443` vía reverse proxy).
 
 ### 1. Cargar destinatarios (UI)
 
@@ -357,6 +329,8 @@ cd <servicio>
 pip install -e ".[dev]"
 pip freeze > requirements.lock
 ```
+
+Hacer esto solo cuando cambian dependencias del servicio (altas, bajas o upgrades en `pyproject.toml`) y se quiere dejar reproducible la versión exacta que se va a buildar en Docker/CI.
 
 ## Stack tecnológico
 
