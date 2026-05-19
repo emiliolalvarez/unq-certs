@@ -9,6 +9,7 @@ Implementación limpia del ecosistema [Blockcerts](https://www.blockcerts.org/) 
 | Servicio | Puerto | Descripción |
 |----------|--------|-------------|
 | **unq-cert-microsite** | 8007 (HTTPS) | SPA React: carga de CSV y listado de certificados emitidos |
+| **unq-cert-auth** | 8010 (HTTP interno) | Autenticación del microsite (login, sesión JWT en cookie, gestión de usuarios) |
 | **unq-cert-tools** | 8004 (HTTPS) | Genera certificados unsigned a partir de templates con placeholders |
 | **unq-cert-issuer** | 8005 (HTTPS) | Firma certificados y los ancla en Ethereum |
 | **unq-cert-verifier** | 8006 (HTTPS) | Verifica certificados con 15 pasos + UI con diploma |
@@ -26,27 +27,39 @@ Browser
 │  unq-cert-microsite  │ :8007  (nginx + React SPA)
 │  /upload  /certs     │
 └──────┬───────────────┘
+       │  auth_request /internal/auth/me
        │  proxy /v1/auth/*
        │  proxy /v1/templates, /v1/certificates/batch
        │  proxy /v1/microsite/*
        │  proxy /verify/*, /v1/cert/*, /v1/verify*
        │  proxy /static/* (assets del verifier)
        │
-       ├──────────────────────────────────────────┐
-       ▼                                          ▼
-┌─────────────────┐  unsigned certs  ┌─────────────────┐
-│ unq-cert-tools  │ ───(RabbitMQ)──► │ unq-cert-issuer │
-│    :8004        │                  │     :8005       │
-└─────────────────┘                  └────────┬────────┘
-                                              │ signed certs + tx hash
-                                              │
-                                    ┌─────────▼─────────┐   ┌──────────────────┐
-                                    │ unq-cert-verifier │   │ unq-did-resolver │
-                                    │     :8006         │──►│     :8003        │
-                                    └───────────────────┘   └──────────────────┘
+       ├───────────────┬──────────────────────────────────┐
+       ▼               ▼                                  ▼
+┌─────────────────┐  ┌─────────────────┐       ┌─────────────────┐
+│  unq-cert-auth  │  │ unq-cert-tools  │       │ unq-cert-issuer │
+│     :8010       │  │     :8004       │       │     :8005       │
+└─────────────────┘  └────────┬────────┘       └────────┬────────┘
+                              │ unsigned certs          │ signed certs + tx hash
+                              │ (RabbitMQ)              │
+                              ▼                         ▼
+                         ┌───────────────────┐    ┌───────────────────┐   ┌──────────────────┐
+                         │ unq-cert-rabbitmq │    │ unq-cert-verifier │   │ unq-did-resolver │
+                         │       :5672       │    │      :8006        │──►│      :8003       │
+                         └───────────────────┘    └───────────────────┘   └──────────────────┘
 ```
 
-El microsite actúa como proxy inverso: el browser habla con un solo origen (8007) y nunca necesita CORS.
+El microsite actúa como proxy inverso: el browser habla con un solo origen (8007) y nunca necesita CORS (Cross-Origin Resource Sharing).
+
+## Autenticación del microsite (`unq-cert-auth`)
+
+`unq-cert-auth` es el servicio de autenticación/autorización del panel del microsite.
+
+- Expone endpoints de auth bajo `/v1/auth/*` (login, logout, usuario actual, listado/alta/baja de usuarios, cambio de contraseña).
+- Emite una cookie de sesión JWT (`unq_session`, `HttpOnly`, `Secure`) al hacer login.
+- El `nginx` del microsite protege rutas privadas con `auth_request /internal/auth/me` y redirige a `/login` cuando no hay sesión válida.
+- La primera cuenta creada se fuerza como admin para bootstrap; luego solo admin puede gestionar usuarios.
+- La persistencia de usuarios está en MySQL (tabla `users`), compartiendo la misma base del stack.
 
 ## Requisitos
 
