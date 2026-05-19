@@ -74,9 +74,40 @@ El microsite actúa como proxy inverso: el browser habla con un solo origen (800
 
 ## Configuración
 
+Para configurar la aplicación se deben definir:
+
+- Variables de entorno en `.env`.
+- Identidad DID en `shared/did/did.json`.
+- Perfil del emisor en `shared/did/issuer-profile.json`.
+
+Se puede hacer de forma manual copiando los archivos base, pero se recomienda usar el setup wizard.
+
+### Opción recomendada: setup wizard
+
+```bash
+# Opción A: compilar con Go local
+./build-setup.sh
+
+# Opción B: compilar con Docker (sin Go local)
+./build-setup.sh --docker
+
+# Ejecutar wizard desde la raíz del repo
+./setup
+```
+
+El wizard genera estos archivos:
+
+- `.env`
+- `shared/did/did.json`
+- `shared/did/issuer-profile.json`
+
+### Opción manual
+
 ```bash
 cp .env.sample .env
-# Editar .env con tus claves
+cp shared/did/did.json.sample shared/did/did.json
+cp shared/did/issuer-profile.json.sample shared/did/issuer-profile.json
+# Editar los archivos con los valores del entorno
 ```
 
 Variables requeridas:
