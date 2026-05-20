@@ -144,7 +144,12 @@ func (c Config) verifierBaseURL() string {
 }
 
 func main() {
-	m := model{screen: screenMenu, cfg: loadConfig()}
+	cfg := loadConfig()
+	m := model{screen: screenMenu, cfg: cfg}
+	if warn := identityLoadWarning(cfg); warn != "" {
+		m.message = warn
+		m.messageError = true
+	}
 	p := tea.NewProgram(m, tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
@@ -152,7 +157,28 @@ func main() {
 	}
 }
 
+func identityLoadWarning(cfg Config) string {
+	if strings.TrimSpace(cfg.IssuerName) != "" || strings.TrimSpace(cfg.IssuerEmail) != "" || strings.TrimSpace(cfg.IssuerImage) != "" {
+		return ""
+	}
+	profilePath := projectPath("shared/did/issuer-profile.json")
+	if _, err := os.Stat(profilePath); err != nil {
+		return "No se encontro issuer-profile.json en: " + profilePath
+	}
+	_, _, _, err := readIssuerProfile()
+	if err != nil {
+		return "No se pudo leer issuer-profile.json: " + err.Error()
+	}
+	return "issuer-profile.json se leyo pero name/email/image estan vacios en el archivo."
+}
+
 func detectProjectRoot() string {
+	if fromEnv := strings.TrimSpace(os.Getenv("UNQ_SETUP_ROOT")); fromEnv != "" {
+		if looksLikeProjectRoot(fromEnv) {
+			return fromEnv
+		}
+	}
+
 	wd, err := os.Getwd()
 	if err == nil {
 		if root, ok := findProjectRootUp(wd); ok {
@@ -161,8 +187,16 @@ func detectProjectRoot() string {
 	}
 	exe, err := os.Executable()
 	if err == nil {
-		if root, ok := findProjectRootUp(filepath.Dir(exe)); ok {
+		exeDir := filepath.Dir(exe)
+		if root, ok := findProjectRootUp(exeDir); ok {
 			return root
+		}
+		if looksLikeProjectRoot(exeDir) {
+			return exeDir
+		}
+		parent := filepath.Dir(exeDir)
+		if looksLikeProjectRoot(parent) {
+			return parent
 		}
 	}
 	if wd != "" {
@@ -171,10 +205,25 @@ func detectProjectRoot() string {
 	return "."
 }
 
+func looksLikeProjectRoot(dir string) bool {
+	if dir == "" {
+		return false
+	}
+	if _, err := os.Stat(filepath.Join(dir, "shared", "did", "issuer-profile.json")); err == nil {
+		if _, err := os.Stat(filepath.Join(dir, "shared", "did", "did.json")); err == nil {
+			return true
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "docker-compose.yml")); err == nil {
+		return true
+	}
+	return false
+}
+
 func findProjectRootUp(start string) (string, bool) {
 	dir := start
 	for {
-		if _, err := os.Stat(filepath.Join(dir, "docker-compose.yml")); err == nil {
+		if looksLikeProjectRoot(dir) {
 			return dir, true
 		}
 		parent := filepath.Dir(dir)
@@ -668,7 +717,7 @@ func loadConfig() Config {
 	if existingDomain == "" {
 		existingDomain, existingMicrositePort = readDIDDomain()
 	}
-	existingName, existingEmail, existingImage := readIssuerProfile()
+	existingName, existingEmail, existingImage, _ := readIssuerProfile()
 	existingKeyX, existingKeyY := readDIDJson()
 	return Config{
 		BaseDomain:     existingDomain,
@@ -775,18 +824,20 @@ func parseDIDIssuerID(issuerID string) (domain, port string) {
 	return without, ""
 }
 
-func readIssuerProfile() (name, email, image string) {
+func readIssuerProfile() (name, email, image string, err error) {
 	data, err := os.ReadFile(projectPath("shared/did/issuer-profile.json"))
 	if err != nil {
-		return "", "", ""
+		return "", "", "", err
 	}
 	var p struct {
 		Name  string `json:"name"`
 		Email string `json:"email"`
 		Image string `json:"image"`
 	}
-	_ = json.Unmarshal(data, &p)
-	return p.Name, p.Email, p.Image
+	if err := json.Unmarshal(data, &p); err != nil {
+		return "", "", "", err
+	}
+	return p.Name, p.Email, p.Image, nil
 }
 
 func readDIDJson() (x, y string) {
@@ -902,7 +953,7 @@ func allOutFiles(cfg Config) []outFile {
 }
 
 func hydrateIdentityDefaults(cfg Config) Config {
-	name, email, image := readIssuerProfile()
+	name, email, image, _ := readIssuerProfile()
 	if strings.TrimSpace(cfg.IssuerName) == "" {
 		cfg.IssuerName = name
 	}
