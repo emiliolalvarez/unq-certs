@@ -2,6 +2,8 @@
 
 Servicio API para generar certificados unsigned Blockcerts v3 (W3C Verifiable Credentials v1.1).
 
+En el flujo operativo del proyecto, los certificados unsigned se encolan en RabbitMQ para que `unq-cert-issuer` los procese; no se persisten como archivos físicos intermedios.
+
 ## Uso rápido
 
 ### Con Docker Compose (desde la raíz del proyecto)
@@ -48,7 +50,7 @@ curl -X POST http://localhost:8004/v1/certificates/unsigned \
 ```
 
 Parámetros query:
-- `?save=true` — escribe cada certificado como archivo JSON en el directorio de salida
+- `?save=true` — escribe cada certificado como archivo JSON en el directorio de salida (modo de soporte/debug; no es el flujo operativo por defecto)
 
 ### GET /v1/templates
 

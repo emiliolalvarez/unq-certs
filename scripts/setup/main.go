@@ -9,18 +9,18 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/charmbracelet/huh"
+	"github.com/charmbracelet/bubbles/textinput"
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"gopkg.in/yaml.v3"
 )
-
-// ── Config ────────────────────────────────────────────────────────────────────
 
 type Config struct {
 	BaseDomain    string
 	MicrositePort string
 	IssuerName    string
 	IssuerEmail   string
+	IssuerImage   string
 	PublicKeyX    string
 	PublicKeyY    string
 
@@ -42,21 +42,6 @@ type Config struct {
 	RabbitPassword string
 }
 
-// didDomain returns the full DID host component (domain:port, or just domain if port is 443).
-func (c Config) didDomain() string {
-	if c.MicrositePort == "443" || c.MicrositePort == "" {
-		return c.BaseDomain
-	}
-	return c.BaseDomain + ":" + c.MicrositePort
-}
-
-// verifierBaseURL returns the public verifier URL exposed via microsite reverse proxy.
-func (c Config) verifierBaseURL() string {
-	return "https://" + c.didDomain() + "/verify"
-}
-
-// ── Docker Compose port inference ─────────────────────────────────────────────
-
 type composeFile struct {
 	Services map[string]composeService `yaml:"services"`
 }
@@ -65,31 +50,650 @@ type composeService struct {
 	Ports []string `yaml:"ports"`
 }
 
-// hostPortForService reads docker-compose.yml and returns the host port for a service.
-func hostPortForService(service string) string {
-	data, err := os.ReadFile("docker-compose.yml")
-	if err != nil {
-		return ""
-	}
-	var cf composeFile
-	if err := yaml.Unmarshal(data, &cf); err != nil {
-		return ""
-	}
-	svc, ok := cf.Services[service]
-	if !ok {
-		return ""
-	}
-	for _, p := range svc.Ports {
-		p = strings.Trim(p, `"`)
-		if idx := strings.Index(p, ":"); idx > 0 {
-			return p[:idx]
-		}
-		return p
-	}
-	return ""
+type screen int
+
+const (
+	screenMenu screen = iota
+	screenForm
+	screenConfirmSave
+)
+
+type menuOption int
+
+const (
+	optFull menuOption = iota
+	optIdentity
+	optEthereum
+	optAuth
+	optMySQL
+	optRabbit
+	optExit
+)
+
+type formKind int
+
+const (
+	formFull formKind = iota
+	formIdentity
+	formEthereum
+	formAuth
+	formMySQL
+	formRabbit
+)
+
+type fieldDef struct {
+	label       string
+	placeholder string
+	value       *string
+	required    bool
+	secret      bool
+	validator   func(string) error
 }
 
-// ── Existing config pre-fill ──────────────────────────────────────────────────
+type model struct {
+	screen       screen
+	menuIndex    int
+	exitArmed    bool
+	cfg          Config
+	form         formKind
+	fields       []fieldDef
+	inputs       []textinput.Model
+	focusIndex   int
+	message      string
+	messageError bool
+	width        int
+	height       int
+	pendingFiles []outFile
+	confirmIndex int
+}
+
+type outFile struct {
+	dst  string
+	tmpl string
+	vars map[string]string
+	mode string
+}
+
+var menuItems = []string{
+	"Full setup (recomendado)",
+	"Configurar identidad DID",
+	"Configurar red Ethereum",
+	"Configurar explorer y auth",
+	"Configurar MySQL",
+	"Configurar RabbitMQ",
+	"Salir",
+}
+
+const unqLogoASCII = ` _   _ _   _  ____
+| | | | \ | |/ __ \
+| | | |  \| | |  | |
+| |_| | |\  | |__| |
+ \___/|_| \_|\___\_\`
+
+func (c Config) didDomain() string {
+	if c.MicrositePort == "443" || c.MicrositePort == "" {
+		return c.BaseDomain
+	}
+	return c.BaseDomain + ":" + c.MicrositePort
+}
+
+func (c Config) verifierBaseURL() string {
+	return "https://" + c.didDomain() + "/verify"
+}
+
+func main() {
+	m := model{screen: screenMenu, cfg: loadConfig()}
+	p := tea.NewProgram(m, tea.WithAltScreen())
+	if _, err := p.Run(); err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+func (m model) Init() tea.Cmd { return nil }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.width = msg.Width
+		m.height = msg.Height
+		return m, nil
+	case tea.KeyMsg:
+		if m.screen == screenMenu {
+			return m.updateMenu(msg)
+		}
+		if m.screen == screenConfirmSave {
+			return m.updateConfirmSave(msg)
+		}
+		return m.updateForm(msg)
+	}
+	if m.screen == screenForm && len(m.inputs) > 0 {
+		updated, cmd := m.inputs[m.focusIndex].Update(msg)
+		m.inputs[m.focusIndex] = updated
+		return m, cmd
+	}
+	return m, nil
+}
+
+func (m model) updateMenu(k tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch k.String() {
+	case "up":
+		if m.menuIndex > 0 {
+			m.menuIndex--
+		}
+		m.exitArmed = false
+	case "down":
+		if m.menuIndex < len(menuItems)-1 {
+			m.menuIndex++
+		}
+		m.exitArmed = false
+	case "esc":
+		if m.exitArmed {
+			return m, tea.Quit
+		}
+		m.exitArmed = true
+		m.message = "Presione ESC nuevamente para salir o elija una opcion."
+		m.messageError = false
+	case "enter":
+		m.exitArmed = false
+		return m.selectMenu()
+	}
+	return m, nil
+}
+
+func (m model) selectMenu() (tea.Model, tea.Cmd) {
+	opt := menuOption(m.menuIndex)
+	switch opt {
+	case optExit:
+		return m, tea.Quit
+	default:
+		m.openForm(mapMenuToForm(opt))
+		return m, tea.ClearScreen
+	}
+}
+
+func mapMenuToForm(opt menuOption) formKind {
+	switch opt {
+	case optIdentity:
+		return formIdentity
+	case optEthereum:
+		return formEthereum
+	case optAuth:
+		return formAuth
+	case optMySQL:
+		return formMySQL
+	case optRabbit:
+		return formRabbit
+	default:
+		return formFull
+	}
+}
+
+func (m *model) openForm(kind formKind) {
+	m.screen = screenForm
+	m.form = kind
+	m.focusIndex = 0
+	m.fields = buildFields(&m.cfg, kind)
+	m.inputs = make([]textinput.Model, len(m.fields))
+	for i, f := range m.fields {
+		ti := textinput.New()
+		ti.Placeholder = f.placeholder
+		ti.SetValue(*f.value)
+		ti.Width = 80
+		ti.Prompt = "> "
+		if f.secret {
+			ti.EchoMode = textinput.EchoPassword
+			ti.EchoCharacter = '*'
+		}
+		if i == 0 {
+			ti.Focus()
+			ti.PromptStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#0ea5e9"))
+			ti.TextStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#e5e7eb"))
+		} else {
+			ti.Blur()
+		}
+		m.inputs[i] = ti
+	}
+}
+
+func (m model) updateConfirmSave(k tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch k.String() {
+	case "left", "h", "up":
+		if m.confirmIndex > 0 {
+			m.confirmIndex--
+		}
+		return m, nil
+	case "right", "l", "down":
+		if m.confirmIndex < 1 {
+			m.confirmIndex++
+		}
+		return m, nil
+	case "esc":
+		m.screen = screenForm
+		m.message = "Guardado cancelado."
+		m.messageError = false
+		return m, tea.ClearScreen
+	case "enter":
+		if m.confirmIndex == 1 {
+			m.screen = screenForm
+			m.message = "Guardado cancelado."
+			m.messageError = false
+			return m, tea.ClearScreen
+		}
+		if err := generateSelectedFiles(m.pendingFiles); err != nil {
+			m.screen = screenForm
+			m.message = "Error al guardar archivos: " + err.Error()
+			m.messageError = true
+			return m, tea.ClearScreen
+		}
+		m.screen = screenForm
+		m.message = "Cambios guardados en memoria y archivos."
+		m.messageError = false
+		return m, tea.ClearScreen
+	}
+	return m, nil
+}
+
+func (m model) updateForm(k tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch k.String() {
+	case "esc":
+		m.screen = screenMenu
+		m.message = ""
+		m.messageError = false
+		return m, tea.ClearScreen
+	case "up":
+		if m.focusIndex > 0 {
+			m.inputs[m.focusIndex].Blur()
+			m.focusIndex--
+			m.inputs[m.focusIndex].Focus()
+		}
+		return m, nil
+	case "down", "enter":
+		if m.focusIndex < len(m.inputs)-1 {
+			m.inputs[m.focusIndex].Blur()
+			m.focusIndex++
+			m.inputs[m.focusIndex].Focus()
+		}
+		return m, nil
+	case "tab":
+		inp := &m.inputs[m.focusIndex]
+		if strings.TrimSpace(inp.Value()) == "" && strings.TrimSpace(inp.Placeholder) != "" {
+			inp.SetValue(inp.Placeholder)
+		}
+		return m, nil
+	case "ctrl+s":
+		m.commitInputs()
+		files, err := filesForForm(m.form, m.cfg)
+		if err != nil {
+			m.message = "No se puede guardar: " + err.Error()
+			m.messageError = true
+			return m, nil
+		}
+		if err := validateForFiles(files); err != nil {
+			m.message = "No se puede guardar: " + err.Error()
+			m.messageError = true
+			return m, nil
+		}
+		m.pendingFiles = files
+		m.confirmIndex = 0
+		m.screen = screenConfirmSave
+		return m, tea.ClearScreen
+	}
+
+	if len(m.inputs) == 0 {
+		return m, nil
+	}
+	updated, cmd := m.inputs[m.focusIndex].Update(k)
+	m.inputs[m.focusIndex] = updated
+	return m, cmd
+}
+
+func (m *model) commitInputs() {
+	for i := range m.fields {
+		val := strings.TrimSpace(m.inputs[i].Value())
+		switch m.fields[i].label {
+		case "Dominio publico (sin puerto)":
+			m.cfg.BaseDomain = val
+		case "Puerto publico del microsite (opcional)":
+			m.cfg.MicrositePort = val
+		case "Nombre del emisor":
+			m.cfg.IssuerName = val
+		case "Email del emisor":
+			m.cfg.IssuerEmail = val
+		case "Image URL o data URI":
+			m.cfg.IssuerImage = val
+		case "Public Key X":
+			m.cfg.PublicKeyX = val
+		case "Public Key Y":
+			m.cfg.PublicKeyY = val
+		case "RPC URL":
+			m.cfg.SepoliaRPCURL = val
+		case "Chain ID":
+			m.cfg.ChainID = val
+		case "Chain name":
+			m.cfg.Chain = val
+		case "Issuing address":
+			m.cfg.IssuingAddress = val
+		case "Path absoluto a private key":
+			m.cfg.PrivateKeyPath = val
+		case "Etherscan API Key":
+			m.cfg.ExplorerAPIKey = val
+		case "Auth secret (min. 32 chars)":
+			m.cfg.AuthSecret = val
+		case "MySQL root password":
+			m.cfg.MySQLRootPass = val
+		case "MySQL database":
+			m.cfg.MySQLDatabase = val
+		case "MySQL user":
+			m.cfg.MySQLUser = val
+		case "MySQL password":
+			m.cfg.MySQLPassword = val
+		case "RabbitMQ user":
+			m.cfg.RabbitUser = val
+		case "RabbitMQ password":
+			m.cfg.RabbitPassword = val
+		}
+	}
+}
+
+func (m model) View() string {
+	header := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#003366"))
+	muted := lipgloss.NewStyle().Foreground(lipgloss.Color("#6b7280"))
+	errStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#b91c1c"))
+	okStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#047857"))
+	menuSelected := lipgloss.NewStyle().Foreground(lipgloss.Color("#0ea5e9")).Bold(true)
+	menuNormal := lipgloss.NewStyle().Foreground(lipgloss.Color("#d1d5db"))
+	focusStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#0ea5e9")).Bold(true)
+	labelStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#d1d5db"))
+	placeholderStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#4b5563")).Italic(true)
+	sectionStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#22c55e")).Bold(true)
+
+	b := strings.Builder{}
+	b.WriteString(header.Render(unqLogoASCII))
+	b.WriteString("\n")
+	b.WriteString(header.Render("UNQ Certs - Setup Wizard"))
+	b.WriteString("\n")
+	b.WriteString(muted.Render("Flechas: navegar | TAB: aplicar placeholder | Ctrl+S: guardar | ESC: volver"))
+	b.WriteString("\n\n")
+
+	if m.message != "" {
+		if m.messageError {
+			b.WriteString(errStyle.Render(m.message))
+		} else {
+			b.WriteString(okStyle.Render(m.message))
+		}
+		b.WriteString("\n\n")
+	}
+
+	if m.screen == screenMenu {
+		for i, item := range menuItems {
+			prefix := "  "
+			styled := menuNormal.Render(item)
+			if i == m.menuIndex {
+				prefix = "> "
+				styled = menuSelected.Render(item)
+			}
+			b.WriteString(prefix + styled + "\n")
+		}
+		return finalizeView(b.String(), m.width, m.height)
+	}
+
+	if m.screen == screenConfirmSave {
+		title := lipgloss.NewStyle().Foreground(lipgloss.Color("#f59e0b")).Bold(true).Render("Confirmar guardado")
+		b.WriteString(title + "\n\n")
+		b.WriteString("Se van a escribir/sobrescribir estos archivos:\n")
+		for _, f := range m.pendingFiles {
+			status := "(nuevo)"
+			if _, err := os.Stat(f.dst); err == nil {
+				status = "(sobrescribe)"
+			}
+			b.WriteString(" - " + f.dst + " " + status + "\n")
+		}
+		b.WriteString("\n")
+		yesStyle := menuNormal
+		noStyle := menuNormal
+		if m.confirmIndex == 0 {
+			yesStyle = menuSelected
+		} else {
+			noStyle = menuSelected
+		}
+		b.WriteString("[" + yesStyle.Render("Confirmar") + "]   [" + noStyle.Render("Cancelar") + "]\n")
+		return finalizeView(b.String(), m.width, m.height)
+	}
+
+	b.WriteString(sectionStyle.Render(sectionTitle(m.form)))
+	b.WriteString("\n\n")
+	start, end := visibleRange(len(m.fields), m.focusIndex, 8)
+	if start > 0 {
+		b.WriteString(muted.Render("... campos anteriores ...") + "\n\n")
+	}
+	for i := start; i < end; i++ {
+		f := m.fields[i]
+		cursor := "  "
+		ls := labelStyle
+		if i == m.focusIndex {
+			cursor = "> "
+			ls = focusStyle
+		}
+		req := ""
+		if f.required {
+			req = " *"
+		}
+		b.WriteString(cursor + ls.Render(f.label+req) + "\n")
+		if i == m.focusIndex {
+			b.WriteString("    " + m.inputs[i].View() + "\n\n")
+			continue
+		}
+		val := strings.TrimSpace(m.inputs[i].Value())
+		if val == "" {
+			if f.placeholder != "" {
+				b.WriteString("    " + placeholderStyle.Render(f.placeholder) + "\n\n")
+			} else {
+				b.WriteString("\n")
+			}
+			continue
+		}
+		if f.secret {
+			val = strings.Repeat("*", len(val))
+		}
+		b.WriteString("    " + val + "\n\n")
+	}
+	if end < len(m.fields) {
+		b.WriteString(muted.Render("... campos siguientes ...") + "\n")
+	}
+
+	return finalizeView(b.String(), m.width, m.height)
+}
+
+func finalizeView(content string, width, height int) string {
+	return frameFill(content, width, height)
+}
+
+func frameFill(content string, width, height int) string {
+	lines := strings.Split(content, "\n")
+	if width > 0 {
+		for i, line := range lines {
+			pad := width - lipgloss.Width(line)
+			if pad > 0 {
+				lines[i] = line + strings.Repeat(" ", pad)
+			}
+		}
+	}
+	out := strings.Join(lines, "\n")
+	if height > 0 {
+		lineCount := len(lines)
+		if lineCount < height {
+			blank := ""
+			if width > 0 {
+				blank = strings.Repeat(" ", width)
+			}
+			out += strings.Repeat("\n"+blank, height-lineCount)
+		}
+	}
+	return out
+}
+
+func visibleRange(total, focus, maxVisible int) (int, int) {
+	if total <= maxVisible {
+		return 0, total
+	}
+	half := maxVisible / 2
+	start := focus - half
+	if start < 0 {
+		start = 0
+	}
+	end := start + maxVisible
+	if end > total {
+		end = total
+		start = end - maxVisible
+	}
+	if start < 0 {
+		start = 0
+	}
+	return start, end
+}
+
+func sectionTitle(k formKind) string {
+	switch k {
+	case formIdentity:
+		return "Seccion: Identidad DID"
+	case formEthereum:
+		return "Seccion: Red Ethereum"
+	case formAuth:
+		return "Seccion: Explorer y Auth"
+	case formMySQL:
+		return "Seccion: MySQL"
+	case formRabbit:
+		return "Seccion: RabbitMQ"
+	default:
+		return "Seccion: Full setup"
+	}
+}
+
+func buildFields(cfg *Config, k formKind) []fieldDef {
+	identity := []fieldDef{
+		{label: "Dominio publico (sin puerto)", placeholder: "microcredenciales.unq.edu.ar", value: &cfg.BaseDomain, required: true},
+		{label: "Puerto publico del microsite (opcional)", placeholder: "", value: &cfg.MicrositePort},
+		{label: "Nombre del emisor", placeholder: "Universidad Nacional de Quilmes", value: &cfg.IssuerName, required: true},
+		{label: "Email del emisor", placeholder: "certs@unq.edu.ar", value: &cfg.IssuerEmail, required: true},
+		{label: "Image URL o data URI", placeholder: "https://... o data:image/png;base64,...", value: &cfg.IssuerImage},
+		{label: "Public Key X", placeholder: "", value: &cfg.PublicKeyX, required: true},
+		{label: "Public Key Y", placeholder: "", value: &cfg.PublicKeyY, required: true},
+	}
+	ethereum := []fieldDef{
+		{label: "RPC URL", placeholder: "https://sepolia.infura.io/v3/<project-id>", value: &cfg.SepoliaRPCURL, required: true},
+		{label: "Chain ID", placeholder: "11155111", value: &cfg.ChainID},
+		{label: "Chain name", placeholder: "ethereum_sepolia", value: &cfg.Chain},
+		{label: "Issuing address", placeholder: "0x...", value: &cfg.IssuingAddress, required: true, validator: validateEthAddress},
+		{label: "Path absoluto a private key", placeholder: "/home/ubuntu/.certissuer/pk_issuer.txt", value: &cfg.PrivateKeyPath, required: true},
+	}
+	auth := []fieldDef{
+		{label: "Etherscan API Key", placeholder: "", value: &cfg.ExplorerAPIKey, required: true},
+		{label: "Auth secret (min. 32 chars)", placeholder: "", value: &cfg.AuthSecret, required: true},
+	}
+	mysql := []fieldDef{
+		{label: "MySQL root password", placeholder: "", value: &cfg.MySQLRootPass, required: true, secret: true},
+		{label: "MySQL database", placeholder: "certdb", value: &cfg.MySQLDatabase},
+		{label: "MySQL user", placeholder: "certuser", value: &cfg.MySQLUser},
+		{label: "MySQL password", placeholder: "", value: &cfg.MySQLPassword, required: true, secret: true},
+	}
+	rabbit := []fieldDef{{label: "RabbitMQ user", placeholder: "guest", value: &cfg.RabbitUser}, {label: "RabbitMQ password", placeholder: "guest", value: &cfg.RabbitPassword, secret: true}}
+
+	switch k {
+	case formIdentity:
+		return identity
+	case formEthereum:
+		return ethereum
+	case formAuth:
+		return auth
+	case formMySQL:
+		return mysql
+	case formRabbit:
+		return rabbit
+	default:
+		all := make([]fieldDef, 0, len(identity)+len(ethereum)+len(auth)+len(mysql)+len(rabbit))
+		all = append(all, identity...)
+		all = append(all, ethereum...)
+		all = append(all, auth...)
+		all = append(all, mysql...)
+		all = append(all, rabbit...)
+		return all
+	}
+}
+
+func loadConfig() Config {
+	env := readEnvFile()
+	micrositeSvc := orDefault(env["UNQ_CERT_MICROSITE_CONTAINER_NAME"], "unq-cert-microsite")
+	inferredMicrositePort := hostPortForService(micrositeSvc)
+	existingDomain, existingMicrositePort := parseDIDIssuerID(env["ISSUER_ID"])
+	if existingDomain == "" {
+		existingDomain, existingMicrositePort = readDIDDomain()
+	}
+	existingName, existingEmail, existingImage := readIssuerProfile()
+	existingKeyX, existingKeyY := readDIDJson()
+	return Config{
+		BaseDomain:     existingDomain,
+		MicrositePort:  orDefault(existingMicrositePort, inferredMicrositePort),
+		IssuerName:     existingName,
+		IssuerEmail:    existingEmail,
+		IssuerImage:    existingImage,
+		PublicKeyX:     existingKeyX,
+		PublicKeyY:     existingKeyY,
+		SepoliaRPCURL:  env["SEPOLIA_RPC_URL"],
+		ChainID:        orDefault(env["CHAIN_ID"], "11155111"),
+		Chain:          orDefault(env["CHAIN"], "ethereum_sepolia"),
+		IssuingAddress: env["ISSUING_ADDRESS"],
+		PrivateKeyPath: env["PRIVATE_KEY_PATH"],
+		ExplorerAPIKey: env["BLOCKCHAIN_EXPLORER_API_KEY"],
+		AuthSecret:     orDefault(env["UNQ_AUTH_SECRET"], randomSecret()),
+		MySQLRootPass:  env["MYSQL_ROOT_PASSWORD"],
+		MySQLDatabase:  orDefault(env["MYSQL_DATABASE"], "certdb"),
+		MySQLUser:      orDefault(env["MYSQL_USER"], "certuser"),
+		MySQLPassword:  env["MYSQL_PASSWORD"],
+		RabbitUser:     orDefault(env["RABBITMQ_USER"], "guest"),
+		RabbitPassword: orDefault(env["RABBITMQ_PASSWORD"], "guest"),
+	}
+}
+
+func validateConfigForSave(cfg Config) error {
+	if strings.TrimSpace(cfg.BaseDomain) == "" {
+		return fmt.Errorf("falta dominio publico")
+	}
+	if strings.TrimSpace(cfg.IssuerName) == "" {
+		return fmt.Errorf("falta nombre del emisor")
+	}
+	if strings.TrimSpace(cfg.IssuerEmail) == "" {
+		return fmt.Errorf("falta email del emisor")
+	}
+	if strings.TrimSpace(cfg.PublicKeyX) == "" || strings.TrimSpace(cfg.PublicKeyY) == "" {
+		return fmt.Errorf("faltan coordenadas de public key (X/Y)")
+	}
+	if strings.TrimSpace(cfg.SepoliaRPCURL) == "" {
+		return fmt.Errorf("falta RPC URL")
+	}
+	if err := validateEthAddress(cfg.IssuingAddress); err != nil {
+		return fmt.Errorf("issuing address invalida: %w", err)
+	}
+	if strings.TrimSpace(cfg.PrivateKeyPath) == "" {
+		return fmt.Errorf("falta path de private key")
+	}
+	if strings.TrimSpace(cfg.ExplorerAPIKey) == "" {
+		return fmt.Errorf("falta API key de explorer")
+	}
+	if len(strings.TrimSpace(cfg.AuthSecret)) < 32 {
+		return fmt.Errorf("auth secret debe tener al menos 32 caracteres")
+	}
+	if strings.TrimSpace(cfg.MySQLRootPass) == "" || strings.TrimSpace(cfg.MySQLPassword) == "" {
+		return fmt.Errorf("faltan credenciales obligatorias de MySQL")
+	}
+	return nil
+}
+
+func validateForFiles(files []outFile) error {
+	// Guardado parcial permitido: no bloquear por campos obligatorios
+	// que pertenecen a otras secciones del wizard.
+	return nil
+}
 
 func readEnvFile() map[string]string {
 	result := map[string]string{}
@@ -113,7 +717,6 @@ func readEnvFile() map[string]string {
 	return result
 }
 
-// parseDIDIssuerID splits "did:web:example.com:8007" into ("example.com", "8007").
 func parseDIDIssuerID(issuerID string) (domain, port string) {
 	without := strings.TrimPrefix(issuerID, "did:web:")
 	parts := strings.Split(without, ":")
@@ -133,17 +736,18 @@ func parseDIDIssuerID(issuerID string) (domain, port string) {
 	return without, ""
 }
 
-func readIssuerProfile() (name, email string) {
+func readIssuerProfile() (name, email, image string) {
 	data, err := os.ReadFile("shared/did/issuer-profile.json")
 	if err != nil {
-		return "", ""
+		return "", "", ""
 	}
 	var p struct {
 		Name  string `json:"name"`
 		Email string `json:"email"`
+		Image string `json:"image"`
 	}
 	_ = json.Unmarshal(data, &p)
-	return p.Name, p.Email
+	return p.Name, p.Email, p.Image
 }
 
 func readDIDJson() (x, y string) {
@@ -174,22 +778,33 @@ func readDIDDomain() (domain, port string) {
 	var doc struct {
 		ID string `json:"id"`
 	}
-	if err := json.Unmarshal(data, &doc); err != nil {
-		return "", ""
-	}
-	if doc.ID == "" {
+	if err := json.Unmarshal(data, &doc); err != nil || doc.ID == "" {
 		return "", ""
 	}
 	return parseDIDIssuerID(doc.ID)
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-func orDefault(val, def string) string {
-	if val != "" {
-		return val
+func hostPortForService(service string) string {
+	data, err := os.ReadFile("docker-compose.yml")
+	if err != nil {
+		return ""
 	}
-	return def
+	var cf composeFile
+	if err := yaml.Unmarshal(data, &cf); err != nil {
+		return ""
+	}
+	svc, ok := cf.Services[service]
+	if !ok {
+		return ""
+	}
+	for _, p := range svc.Ports {
+		p = strings.Trim(p, `"`)
+		if idx := strings.Index(p, ":"); idx > 0 {
+			return p[:idx]
+		}
+		return p
+	}
+	return ""
 }
 
 func randomSecret() string {
@@ -198,269 +813,127 @@ func randomSecret() string {
 	return base64.URLEncoding.EncodeToString(b)
 }
 
-func notEmpty(field string) func(string) error {
-	return func(s string) error {
-		if strings.TrimSpace(s) == "" {
-			return fmt.Errorf("%s no puede estar vacío", field)
-		}
-		return nil
+func orDefault(val, def string) string {
+	if val != "" {
+		return val
 	}
+	return def
 }
 
 func validateEthAddress(s string) error {
 	s = strings.TrimSpace(s)
 	if len(s) != 42 || !strings.HasPrefix(s, "0x") {
-		return fmt.Errorf("debe ser 0x seguido de 40 caracteres hex (42 en total)")
+		return fmt.Errorf("debe ser 0x seguido de 40 caracteres hex")
 	}
 	return nil
 }
 
-// ── Main ──────────────────────────────────────────────────────────────────────
-
-func main() {
-	header := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#003366"))
-	fmt.Println(header.Render("\n  UNQ Cert — Setup Wizard\n"))
-	fmt.Println("  Genera .env, shared/did/did.json e shared/did/issuer-profile.json")
-	fmt.Println("  a partir de los templates. Ejecutar desde la raíz del repo.\n")
-
-	// Pre-fill from existing files
-	env := readEnvFile()
-
-	micrositeSvc := orDefault(env["UNQ_CERT_MICROSITE_CONTAINER_NAME"], "unq-cert-microsite")
-	inferredMicrositePort := hostPortForService(micrositeSvc)
-
-	existingDomain, existingMicrositePort := parseDIDIssuerID(env["ISSUER_ID"])
-	if existingDomain == "" {
-		existingDomain, existingMicrositePort = readDIDDomain()
+func allOutFiles(cfg Config) []outFile {
+	cfg = hydrateIdentityDefaults(cfg)
+	return []outFile{
+		{dst: ".env", tmpl: ".env.template", mode: "full", vars: map[string]string{
+			"{{SEPOLIA_RPC_URL}}":             cfg.SepoliaRPCURL,
+			"{{CHAIN_ID}}":                    cfg.ChainID,
+			"{{BLOCKCHAIN_EXPLORER_API_KEY}}": cfg.ExplorerAPIKey,
+			"{{PRIVATE_KEY_PATH}}":            cfg.PrivateKeyPath,
+			"{{DID_DOMAIN}}":                  cfg.didDomain(),
+			"{{ISSUING_ADDRESS}}":             cfg.IssuingAddress,
+			"{{CHAIN}}":                       cfg.Chain,
+			"{{RABBITMQ_USER}}":               cfg.RabbitUser,
+			"{{RABBITMQ_PASSWORD}}":           cfg.RabbitPassword,
+			"{{MYSQL_ROOT_PASSWORD}}":         cfg.MySQLRootPass,
+			"{{MYSQL_DATABASE}}":              cfg.MySQLDatabase,
+			"{{MYSQL_USER}}":                  cfg.MySQLUser,
+			"{{MYSQL_PASSWORD}}":              cfg.MySQLPassword,
+			"{{UNQ_AUTH_SECRET}}":             cfg.AuthSecret,
+			"{{VERIFIER_BASE_URL}}":           cfg.verifierBaseURL(),
+		}},
+		{dst: "shared/did/did.json", tmpl: "shared/did/did.json.template", mode: "full", vars: map[string]string{
+			"{{DID_DOMAIN}}":   cfg.didDomain(),
+			"{{PUBLIC_KEY_X}}": cfg.PublicKeyX,
+			"{{PUBLIC_KEY_Y}}": cfg.PublicKeyY,
+		}},
+		{dst: "shared/did/issuer-profile.json", tmpl: "shared/did/issuer-profile.json.template", mode: "full", vars: map[string]string{
+			"{{DID_DOMAIN}}":   cfg.didDomain(),
+			"{{ISSUER_NAME}}":  cfg.IssuerName,
+			"{{ISSUER_EMAIL}}": cfg.IssuerEmail,
+			"{{ISSUER_IMAGE}}": cfg.IssuerImage,
+		}},
 	}
-	existingName, existingEmail := readIssuerProfile()
-	existingKeyX, existingKeyY := readDIDJson()
-
-	cfg := Config{
-		BaseDomain:     existingDomain,
-		MicrositePort:  orDefault(existingMicrositePort, inferredMicrositePort),
-		IssuerName:     existingName,
-		IssuerEmail:    existingEmail,
-		PublicKeyX:     existingKeyX,
-		PublicKeyY:     existingKeyY,
-		SepoliaRPCURL:  env["SEPOLIA_RPC_URL"],
-		ChainID:        orDefault(env["CHAIN_ID"], "11155111"),
-		Chain:          orDefault(env["CHAIN"], "ethereum_sepolia"),
-		IssuingAddress: env["ISSUING_ADDRESS"],
-		PrivateKeyPath: env["PRIVATE_KEY_PATH"],
-		ExplorerAPIKey: env["BLOCKCHAIN_EXPLORER_API_KEY"],
-		AuthSecret:     orDefault(env["UNQ_AUTH_SECRET"], randomSecret()),
-		MySQLRootPass:  env["MYSQL_ROOT_PASSWORD"],
-		MySQLDatabase:  orDefault(env["MYSQL_DATABASE"], "certdb"),
-		MySQLUser:      orDefault(env["MYSQL_USER"], "certuser"),
-		MySQLPassword:  env["MYSQL_PASSWORD"],
-		RabbitUser:     orDefault(env["RABBITMQ_USER"], "guest"),
-		RabbitPassword: orDefault(env["RABBITMQ_PASSWORD"], "guest"),
-	}
-
-	form := huh.NewForm(
-		// ── 1: Identidad DID ────────────────────────────────────────────────
-		huh.NewGroup(
-			huh.NewNote().
-				Title("1 / 5  ·  Identidad DID").
-				Description("El DID del emisor se construye como did:web:{dominio}:{puerto-microsite}.\nEl verifier se publica detrás del microsite en /verify."),
-			huh.NewInput().
-				Title("Dominio público (sin puerto)").
-				Placeholder("microcredenciales.unq.edu.ar").
-				Value(&cfg.BaseDomain).
-				Validate(notEmpty("dominio")),
-			huh.NewInput().
-				Title("Puerto público del microsite (host[:port])").
-				Placeholder("8007").
-				Description("Especificar puerto solo si no es estándar (80 para HTTP o 443 para HTTPS).").
-				Value(&cfg.MicrositePort),
-			huh.NewInput().
-				Title("Nombre del emisor").
-				Placeholder("Universidad Nacional de Quilmes").
-				Value(&cfg.IssuerName).
-				Validate(notEmpty("nombre")),
-			huh.NewInput().
-				Title("Email del emisor").
-				Placeholder("certs@unq.edu.ar").
-				Value(&cfg.IssuerEmail).
-				Validate(notEmpty("email")),
-		),
-
-		// ── 1b: Clave pública ────────────────────────────────────────────────
-		huh.NewGroup(
-			huh.NewNote().
-				Title("1 / 5  ·  Clave pública EC (secp256k1)").
-				Description("Coordenadas X e Y derivadas de la private key del emisor.\nFormato base64url sin padding. Ver shared/did/did.json.sample para referencia."),
-			huh.NewInput().
-				Title("Public Key X").
-				Value(&cfg.PublicKeyX).
-				Validate(notEmpty("public key X")),
-			huh.NewInput().
-				Title("Public Key Y").
-				Value(&cfg.PublicKeyY).
-				Validate(notEmpty("public key Y")),
-		),
-
-		// ── 2: Ethereum ──────────────────────────────────────────────────────
-		huh.NewGroup(
-			huh.NewNote().
-				Title("2 / 5  ·  Red Ethereum").
-				Description("Nodo RPC y cuenta emisora de certificados en blockchain."),
-			huh.NewInput().
-				Title("RPC URL").
-				Placeholder("https://sepolia.infura.io/v3/<project-id>").
-				Value(&cfg.SepoliaRPCURL).
-				Validate(notEmpty("RPC URL")),
-			huh.NewInput().
-				Title("Chain ID").
-				Value(&cfg.ChainID),
-			huh.NewInput().
-				Title("Chain name").
-				Value(&cfg.Chain),
-			huh.NewInput().
-				Title("Issuing address").
-				Placeholder("0x...").
-				Value(&cfg.IssuingAddress).
-				Validate(validateEthAddress),
-			huh.NewInput().
-				Title("Path absoluto a la private key").
-				Placeholder("/home/ubuntu/.certissuer/pk_issuer.txt").
-				Value(&cfg.PrivateKeyPath).
-				Validate(notEmpty("path")),
-		),
-
-		// ── 3: Explorer + Auth ───────────────────────────────────────────────
-		huh.NewGroup(
-			huh.NewNote().
-				Title("3 / 5  ·  Blockchain Explorer & Auth").
-				Description("API key de Etherscan y secret JWT para el panel de administración."),
-			huh.NewInput().
-				Title("Etherscan API Key").
-				Value(&cfg.ExplorerAPIKey).
-				Validate(notEmpty("API key")),
-			huh.NewInput().
-				Title("Auth secret  (mín. 32 chars)").
-				Value(&cfg.AuthSecret).
-				Validate(func(s string) error {
-					if len(strings.TrimSpace(s)) < 32 {
-						return fmt.Errorf("debe tener al menos 32 caracteres")
-					}
-					return nil
-				}),
-		),
-
-		// ── 4: MySQL ─────────────────────────────────────────────────────────
-		huh.NewGroup(
-			huh.NewNote().
-				Title("4 / 5  ·  Base de datos MySQL").
-				Description("Credenciales de la base de datos de certificados."),
-			huh.NewInput().
-				Title("Root password").
-				EchoMode(huh.EchoModePassword).
-				Value(&cfg.MySQLRootPass).
-				Validate(notEmpty("root password")),
-			huh.NewInput().
-				Title("Database name").
-				Value(&cfg.MySQLDatabase),
-			huh.NewInput().
-				Title("Usuario").
-				Value(&cfg.MySQLUser),
-			huh.NewInput().
-				Title("Password").
-				EchoMode(huh.EchoModePassword).
-				Value(&cfg.MySQLPassword).
-				Validate(notEmpty("password")),
-		),
-
-		// ── 5: RabbitMQ ──────────────────────────────────────────────────────
-		huh.NewGroup(
-			huh.NewNote().
-				Title("5 / 5  ·  RabbitMQ").
-				Description("Broker de mensajes entre cert-tools y cert-issuer."),
-			huh.NewInput().
-				Title("Usuario").
-				Value(&cfg.RabbitUser),
-			huh.NewInput().
-				Title("Password").
-				EchoMode(huh.EchoModePassword).
-				Value(&cfg.RabbitPassword),
-		),
-	).WithTheme(huh.ThemeCharm())
-
-	if err := form.Run(); err != nil {
-		fmt.Fprintf(os.Stderr, "\nCancelado.\n")
-		os.Exit(1)
-	}
-
-	info := lipgloss.NewStyle().Foreground(lipgloss.Color("#666666"))
-	fmt.Println(info.Render(fmt.Sprintf("\n  DID generado:      did:web:%s", cfg.didDomain())))
-	fmt.Println(info.Render(fmt.Sprintf("  Verifier base URL: %s\n", cfg.verifierBaseURL())))
-
-	if err := generateFiles(cfg); err != nil {
-		fmt.Fprintf(os.Stderr, "Error al generar archivos: %v\n", err)
-		os.Exit(1)
-	}
-
-	ok := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00AA00"))
-	fmt.Println(ok.Render("\n✓ Configuración generada:"))
-	fmt.Println("    .env")
-	fmt.Println("    shared/did/did.json")
-	fmt.Println("    shared/did/issuer-profile.json")
-	fmt.Println("\nPróximo paso:  docker compose up -d --build\n")
 }
 
-// ── File generation ───────────────────────────────────────────────────────────
-
-func generateFiles(cfg Config) error {
-	type outFile struct {
-		dst  string
-		tmpl string
-		vars map[string]string
+func hydrateIdentityDefaults(cfg Config) Config {
+	name, email, image := readIssuerProfile()
+	if strings.TrimSpace(cfg.IssuerName) == "" {
+		cfg.IssuerName = name
 	}
-
-	files := []outFile{
-		{
-			dst:  ".env",
-			tmpl: ".env.template",
-			vars: map[string]string{
-				"{{SEPOLIA_RPC_URL}}":             cfg.SepoliaRPCURL,
-				"{{CHAIN_ID}}":                    cfg.ChainID,
-				"{{BLOCKCHAIN_EXPLORER_API_KEY}}": cfg.ExplorerAPIKey,
-				"{{PRIVATE_KEY_PATH}}":            cfg.PrivateKeyPath,
-				"{{DID_DOMAIN}}":                  cfg.didDomain(),
-				"{{ISSUING_ADDRESS}}":             cfg.IssuingAddress,
-				"{{CHAIN}}":                       cfg.Chain,
-				"{{RABBITMQ_USER}}":               cfg.RabbitUser,
-				"{{RABBITMQ_PASSWORD}}":           cfg.RabbitPassword,
-				"{{MYSQL_ROOT_PASSWORD}}":         cfg.MySQLRootPass,
-				"{{MYSQL_DATABASE}}":              cfg.MySQLDatabase,
-				"{{MYSQL_USER}}":                  cfg.MySQLUser,
-				"{{MYSQL_PASSWORD}}":              cfg.MySQLPassword,
-				"{{UNQ_AUTH_SECRET}}":             cfg.AuthSecret,
-				"{{VERIFIER_BASE_URL}}":           cfg.verifierBaseURL(),
-			},
-		},
-		{
-			dst:  "shared/did/did.json",
-			tmpl: "shared/did/did.json.template",
-			vars: map[string]string{
-				"{{DID_DOMAIN}}":   cfg.didDomain(),
-				"{{PUBLIC_KEY_X}}": cfg.PublicKeyX,
-				"{{PUBLIC_KEY_Y}}": cfg.PublicKeyY,
-			},
-		},
-		{
-			dst:  "shared/did/issuer-profile.json",
-			tmpl: "shared/did/issuer-profile.json.template",
-			vars: map[string]string{
-				"{{DID_DOMAIN}}":   cfg.didDomain(),
-				"{{ISSUER_NAME}}":  cfg.IssuerName,
-				"{{ISSUER_EMAIL}}": cfg.IssuerEmail,
-			},
-		},
+	if strings.TrimSpace(cfg.IssuerEmail) == "" {
+		cfg.IssuerEmail = email
 	}
+	if strings.TrimSpace(cfg.IssuerImage) == "" {
+		cfg.IssuerImage = image
+	}
+	return cfg
+}
 
+func envVarsForForm(k formKind, cfg Config) map[string]string {
+	switch k {
+	case formIdentity:
+		return map[string]string{
+			"{{DID_DOMAIN}}":        cfg.didDomain(),
+			"{{VERIFIER_BASE_URL}}": cfg.verifierBaseURL(),
+		}
+	case formEthereum:
+		return map[string]string{
+			"{{SEPOLIA_RPC_URL}}":  cfg.SepoliaRPCURL,
+			"{{CHAIN_ID}}":         cfg.ChainID,
+			"{{CHAIN}}":            cfg.Chain,
+			"{{ISSUING_ADDRESS}}":  cfg.IssuingAddress,
+			"{{PRIVATE_KEY_PATH}}": cfg.PrivateKeyPath,
+		}
+	case formAuth:
+		return map[string]string{
+			"{{BLOCKCHAIN_EXPLORER_API_KEY}}": cfg.ExplorerAPIKey,
+			"{{UNQ_AUTH_SECRET}}":             cfg.AuthSecret,
+		}
+	case formMySQL:
+		return map[string]string{
+			"{{MYSQL_ROOT_PASSWORD}}": cfg.MySQLRootPass,
+			"{{MYSQL_DATABASE}}":      cfg.MySQLDatabase,
+			"{{MYSQL_USER}}":          cfg.MySQLUser,
+			"{{MYSQL_PASSWORD}}":      cfg.MySQLPassword,
+		}
+	case formRabbit:
+		return map[string]string{
+			"{{RABBITMQ_USER}}":     cfg.RabbitUser,
+			"{{RABBITMQ_PASSWORD}}": cfg.RabbitPassword,
+		}
+	default:
+		return map[string]string{}
+	}
+}
+
+func filesForForm(k formKind, cfg Config) ([]outFile, error) {
+	all := allOutFiles(cfg)
+	switch k {
+	case formIdentity:
+		// Guardado parcial de identidad: permite actualizar DID/perfil y .env derivado.
+		return []outFile{all[1], all[2], {dst: ".env", mode: "partial", vars: envVarsForForm(k, cfg)}}, nil
+	case formEthereum, formAuth, formMySQL, formRabbit:
+		return []outFile{{dst: ".env", mode: "partial", vars: envVarsForForm(k, cfg)}}, nil
+	default:
+		return all, nil
+	}
+}
+
+func generateSelectedFiles(files []outFile) error {
 	for _, f := range files {
+		if f.dst == ".env" && f.mode == "partial" {
+			if err := writeEnvPartial(f.vars); err != nil {
+				return err
+			}
+			continue
+		}
 		if err := writeFromTemplate(f.dst, f.tmpl, f.vars); err != nil {
 			return err
 		}
@@ -468,30 +941,83 @@ func generateFiles(cfg Config) error {
 	return nil
 }
 
+func writeEnvPartial(vars map[string]string) error {
+	keyByPlaceholder := map[string]string{
+		"{{SEPOLIA_RPC_URL}}":             "SEPOLIA_RPC_URL",
+		"{{CHAIN_ID}}":                    "CHAIN_ID",
+		"{{BLOCKCHAIN_EXPLORER_API_KEY}}": "BLOCKCHAIN_EXPLORER_API_KEY",
+		"{{PRIVATE_KEY_PATH}}":            "PRIVATE_KEY_PATH",
+		"{{DID_DOMAIN}}":                  "DID_DOMAIN",
+		"{{ISSUING_ADDRESS}}":             "ISSUING_ADDRESS",
+		"{{CHAIN}}":                       "CHAIN",
+		"{{RABBITMQ_USER}}":               "RABBITMQ_USER",
+		"{{RABBITMQ_PASSWORD}}":           "RABBITMQ_PASSWORD",
+		"{{MYSQL_ROOT_PASSWORD}}":         "MYSQL_ROOT_PASSWORD",
+		"{{MYSQL_DATABASE}}":              "MYSQL_DATABASE",
+		"{{MYSQL_USER}}":                  "MYSQL_USER",
+		"{{MYSQL_PASSWORD}}":              "MYSQL_PASSWORD",
+		"{{UNQ_AUTH_SECRET}}":             "UNQ_AUTH_SECRET",
+		"{{VERIFIER_BASE_URL}}":           "VERIFIER_BASE_URL",
+	}
+
+	updates := map[string]string{}
+	for ph, v := range vars {
+		if key, ok := keyByPlaceholder[ph]; ok {
+			updates[key] = v
+		}
+	}
+	if len(updates) == 0 {
+		return nil
+	}
+
+	data, err := os.ReadFile(".env")
+	if err != nil {
+		if os.IsNotExist(err) {
+			return writeFromTemplate(".env", ".env.template", vars)
+		}
+		return err
+	}
+
+	lines := strings.Split(string(data), "\n")
+	seen := map[string]bool{}
+	for i, line := range lines {
+		trim := strings.TrimSpace(line)
+		if trim == "" || strings.HasPrefix(trim, "#") || !strings.Contains(line, "=") {
+			continue
+		}
+		parts := strings.SplitN(line, "=", 2)
+		key := strings.TrimSpace(parts[0])
+		if val, ok := updates[key]; ok {
+			lines[i] = fmt.Sprintf("%s=\"%s\"", key, val)
+			seen[key] = true
+		}
+	}
+	for key, val := range updates {
+		if !seen[key] {
+			lines = append(lines, fmt.Sprintf("%s=\"%s\"", key, val))
+		}
+	}
+
+	content := strings.Join(lines, "\n")
+	return os.WriteFile(".env", []byte(content), 0600)
+}
+
+func generateFiles(cfg Config) error {
+	return generateSelectedFiles(allOutFiles(cfg))
+}
+
 func writeFromTemplate(dst, tmpl string, vars map[string]string) error {
 	raw, err := os.ReadFile(tmpl)
 	if err != nil {
 		return fmt.Errorf("leyendo template %s: %w", tmpl, err)
 	}
-
 	content := string(raw)
 	for k, v := range vars {
 		content = strings.ReplaceAll(content, k, v)
 	}
-
-	if _, err := os.Stat(dst); err == nil {
-		var overwrite bool
-		prompt := huh.NewConfirm().
-			Title(fmt.Sprintf("Ya existe %s — ¿sobreescribir?", dst)).
-			Affirmative("Sí").
-			Negative("No").
-			Value(&overwrite)
-		if err := prompt.Run(); err != nil || !overwrite {
-			fmt.Printf("  Saltando %s\n", dst)
-			return nil
-		}
+	if strings.HasSuffix(dst, ".json") && !json.Valid([]byte(content)) {
+		return fmt.Errorf("template produjo JSON invalido para %s", dst)
 	}
-
 	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
 		return fmt.Errorf("creando directorio para %s: %w", dst, err)
 	}
