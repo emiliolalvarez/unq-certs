@@ -114,6 +114,8 @@ type outFile struct {
 	mode string
 }
 
+var projectRoot = detectProjectRoot()
+
 var menuItems = []string{
 	"Full setup (recomendado)",
 	"Configurar identidad DID",
@@ -148,6 +150,43 @@ func main() {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
 	}
+}
+
+func detectProjectRoot() string {
+	wd, err := os.Getwd()
+	if err == nil {
+		if root, ok := findProjectRootUp(wd); ok {
+			return root
+		}
+	}
+	exe, err := os.Executable()
+	if err == nil {
+		if root, ok := findProjectRootUp(filepath.Dir(exe)); ok {
+			return root
+		}
+	}
+	if wd != "" {
+		return wd
+	}
+	return "."
+}
+
+func findProjectRootUp(start string) (string, bool) {
+	dir := start
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "docker-compose.yml")); err == nil {
+			return dir, true
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return "", false
+		}
+		dir = parent
+	}
+}
+
+func projectPath(rel string) string {
+	return filepath.Join(projectRoot, rel)
 }
 
 func (m model) Init() tea.Cmd { return nil }
@@ -444,7 +483,7 @@ func (m model) View() string {
 		b.WriteString("Se van a escribir/sobrescribir estos archivos:\n")
 		for _, f := range m.pendingFiles {
 			status := "(nuevo)"
-			if _, err := os.Stat(f.dst); err == nil {
+			if _, err := os.Stat(projectPath(f.dst)); err == nil {
 				status = "(sobrescribe)"
 			}
 			b.WriteString(" - " + f.dst + " " + status + "\n")
@@ -697,7 +736,7 @@ func validateForFiles(files []outFile) error {
 
 func readEnvFile() map[string]string {
 	result := map[string]string{}
-	data, err := os.ReadFile(".env")
+	data, err := os.ReadFile(projectPath(".env"))
 	if err != nil {
 		return result
 	}
@@ -737,7 +776,7 @@ func parseDIDIssuerID(issuerID string) (domain, port string) {
 }
 
 func readIssuerProfile() (name, email, image string) {
-	data, err := os.ReadFile("shared/did/issuer-profile.json")
+	data, err := os.ReadFile(projectPath("shared/did/issuer-profile.json"))
 	if err != nil {
 		return "", "", ""
 	}
@@ -751,7 +790,7 @@ func readIssuerProfile() (name, email, image string) {
 }
 
 func readDIDJson() (x, y string) {
-	data, err := os.ReadFile("shared/did/did.json")
+	data, err := os.ReadFile(projectPath("shared/did/did.json"))
 	if err != nil {
 		return "", ""
 	}
@@ -771,7 +810,7 @@ func readDIDJson() (x, y string) {
 }
 
 func readDIDDomain() (domain, port string) {
-	data, err := os.ReadFile("shared/did/did.json")
+	data, err := os.ReadFile(projectPath("shared/did/did.json"))
 	if err != nil {
 		return "", ""
 	}
@@ -785,7 +824,7 @@ func readDIDDomain() (domain, port string) {
 }
 
 func hostPortForService(service string) string {
-	data, err := os.ReadFile("docker-compose.yml")
+	data, err := os.ReadFile(projectPath("docker-compose.yml"))
 	if err != nil {
 		return ""
 	}
@@ -970,7 +1009,7 @@ func writeEnvPartial(vars map[string]string) error {
 		return nil
 	}
 
-	data, err := os.ReadFile(".env")
+	data, err := os.ReadFile(projectPath(".env"))
 	if err != nil {
 		if os.IsNotExist(err) {
 			return writeFromTemplate(".env", ".env.template", vars)
@@ -999,7 +1038,7 @@ func writeEnvPartial(vars map[string]string) error {
 	}
 
 	content := strings.Join(lines, "\n")
-	return os.WriteFile(".env", []byte(content), 0600)
+	return os.WriteFile(projectPath(".env"), []byte(content), 0600)
 }
 
 func generateFiles(cfg Config) error {
@@ -1007,7 +1046,7 @@ func generateFiles(cfg Config) error {
 }
 
 func writeFromTemplate(dst, tmpl string, vars map[string]string) error {
-	raw, err := os.ReadFile(tmpl)
+	raw, err := os.ReadFile(projectPath(tmpl))
 	if err != nil {
 		return fmt.Errorf("leyendo template %s: %w", tmpl, err)
 	}
@@ -1018,12 +1057,13 @@ func writeFromTemplate(dst, tmpl string, vars map[string]string) error {
 	if strings.HasSuffix(dst, ".json") && !json.Valid([]byte(content)) {
 		return fmt.Errorf("template produjo JSON invalido para %s", dst)
 	}
-	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
+	absDst := projectPath(dst)
+	if err := os.MkdirAll(filepath.Dir(absDst), 0755); err != nil {
 		return fmt.Errorf("creando directorio para %s: %w", dst, err)
 	}
 	perm := os.FileMode(0644)
 	if dst == ".env" {
 		perm = 0600
 	}
-	return os.WriteFile(dst, []byte(content), perm)
+	return os.WriteFile(absDst, []byte(content), perm)
 }
