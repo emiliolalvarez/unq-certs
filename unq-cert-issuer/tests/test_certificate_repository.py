@@ -84,7 +84,7 @@ def test_list_page_no_cursor_returns_next_cursor_when_more_rows():
     """First page: mock returns limit+1 rows → next_cursor = id of row at index limit-1."""
     limit = 3
     # DB returns 4 rows (limit+1)
-    db_rows = [_make_row(id=10 - i) for i in range(limit + 1)]  # ids: 10,9,8,7
+    db_rows = [_make_row(id=7 + i) for i in range(limit + 1)]  # ids: 7,8,9,10
 
     conn_factory, cur = _make_conn_factory(db_rows)
     repo = CertificateRepository(conn_factory=conn_factory)
@@ -98,9 +98,9 @@ def test_list_page_no_cursor_returns_next_cursor_when_more_rows():
 
 
 def test_list_page_with_cursor_passes_where_clause():
-    """Passing cursor=5 should include WHERE id < 5 in the SQL."""
+    """Passing cursor=5 should include WHERE id > 5 in the SQL."""
     limit = 2
-    db_rows = [_make_row(id=4), _make_row(id=3)]  # exactly limit rows → no next page
+    db_rows = [_make_row(id=6), _make_row(id=7)]  # exactly limit rows → no next page
 
     conn_factory, cur = _make_conn_factory(db_rows)
     repo = CertificateRepository(conn_factory=conn_factory)
@@ -112,7 +112,7 @@ def test_list_page_with_cursor_passes_where_clause():
     sql_str: str = execute_args[0][0]
     params: list = execute_args[0][1]
 
-    assert "WHERE id < %s" in sql_str
+    assert "WHERE id > %s" in sql_str
     assert params[0] == 5  # cursor is first param
 
 
@@ -273,7 +273,7 @@ def test_list_page_filter_all_combined():
     sql_str: str = execute_args[0][0]
     params: list = execute_args[0][1]
 
-    assert "id < %s" in sql_str
+    assert "id > %s" in sql_str
     assert "JSON_UNQUOTE(JSON_EXTRACT(body, '$.credentialSubject.name')) LIKE %s" in sql_str
     assert "created_at >= %s" in sql_str
     assert "created_at <= %s" in sql_str

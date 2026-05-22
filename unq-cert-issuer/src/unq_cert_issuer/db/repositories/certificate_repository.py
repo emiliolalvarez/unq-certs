@@ -46,7 +46,7 @@ class CertificateRepository:
         params: list[Any] = []
 
         if cursor is not None:
-            conditions.append("id < %s")
+            conditions.append("id > %s")
             params.append(cursor)
 
         if filters:
@@ -76,7 +76,7 @@ class CertificateRepository:
             COALESCE(JSON_UNQUOTE(JSON_EXTRACT(body, '$.credentialSubject.name')), '') AS recipient_name
         FROM issued_certificates
         {where}
-        ORDER BY id DESC
+        ORDER BY id ASC
         LIMIT %s
         """
         params.append(limit + 1)
