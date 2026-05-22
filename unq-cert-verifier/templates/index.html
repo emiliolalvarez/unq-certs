@@ -96,6 +96,12 @@
             color: #b91c1c;
             font-family: sans-serif;
         }
+        .timeline-init {
+            font-size: 0.95rem;
+            color: #64748b;
+            font-style: italic;
+            padding: 0.2rem 0 0.6rem;
+        }
 
         /* Diploma */
         .diploma {
@@ -205,7 +211,9 @@
         </div>
 
         <div class="step-display" id="stepDisplay" style="display:none">
-            <div class="timeline" id="stepTimeline"></div>
+            <div class="timeline" id="stepTimeline">
+                <div class="timeline-init" id="timelineInit">Inicializando verificacion...</div>
+            </div>
             <div class="timeline-status" id="timelineStatus" style="display:none"></div>
         </div>
 
@@ -243,7 +251,7 @@
     async function runVerification(url, body) {
         uploadArea.style.display = 'none';
         stepDisplay.style.display = 'flex';
-        stepTimeline.innerHTML = '';
+        stepTimeline.innerHTML = '<div class="timeline-init" id="timelineInit">Inicializando verificacion...</div>';
         timelineStatus.style.display = 'none';
         timelineStatus.textContent = '';
         certCard.innerHTML = '';
@@ -302,6 +310,9 @@
     }
 
     function appendTimelineStep(step, index, total) {
+        const init = document.getElementById('timelineInit');
+        if (init) init.remove();
+
         const row = document.createElement('div');
         const isFirst = index === 0;
         const isLast = index === total - 1;
