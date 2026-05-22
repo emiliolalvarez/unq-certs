@@ -116,6 +116,31 @@
         .diploma-shell.fade-in {
             opacity: 1;
         }
+        .loading-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .loading-modal.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .loading-modal-card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 1rem 1.4rem;
+            box-shadow: 0 10px 28px rgba(0,0,0,0.18);
+            font-family: sans-serif;
+            font-weight: 600;
+            color: #334155;
+        }
         .diploma::before {
             content: ''; position: absolute; inset: 8px;
             border: 1px solid #d4c49a; border-radius: 2px; pointer-events: none;
@@ -222,6 +247,10 @@
         <button class="reset-btn" id="resetBtn" style="display:none">Verificar otro</button>
     </div>
 
+    <div class="loading-modal" id="loadingModal" aria-hidden="true">
+        <div class="loading-modal-card">Cargando...</div>
+    </div>
+
     <script>
     const uploadArea = document.getElementById('uploadArea');
     const fileInput = document.getElementById('fileInput');
@@ -231,6 +260,17 @@
     const certCard = document.getElementById('certCard');
     const resultBanner = document.getElementById('resultBanner');
     const resetBtn = document.getElementById('resetBtn');
+    const loadingModal = document.getElementById('loadingModal');
+
+    function showLoadingModal() {
+        loadingModal.classList.add('visible');
+        loadingModal.setAttribute('aria-hidden', 'false');
+    }
+
+    function hideLoadingModal() {
+        loadingModal.classList.remove('visible');
+        loadingModal.setAttribute('aria-hidden', 'true');
+    }
 
     uploadArea.addEventListener('click', () => fileInput.click());
     uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
@@ -278,6 +318,7 @@
         function showStep() {
             if (i >= steps.length) {
                 setTimeout(() => {
+                    showLoadingModal();
                     stepDisplay.classList.add('fade-out');
                     setTimeout(() => {
                         stepDisplay.style.display = 'none';
@@ -290,7 +331,7 @@
                         }
                         resetBtn.style.display = 'block';
                     }, 600);
-                }, 1800);
+                }, 500);
                 return;
             }
             const step = steps[i];
@@ -433,6 +474,9 @@
         const diplomaShell = document.getElementById('diplomaShell');
         if (diplomaShell) {
             requestAnimationFrame(() => diplomaShell.classList.add('fade-in'));
+            setTimeout(() => hideLoadingModal(), 750);
+        } else {
+            hideLoadingModal();
         }
     }
 
@@ -447,6 +491,7 @@
         resultBanner.textContent = '';
         resetBtn.style.display = 'none';
         fileInput.value = '';
+        hideLoadingModal();
         history.replaceState(null, '', '/');
     });
 
