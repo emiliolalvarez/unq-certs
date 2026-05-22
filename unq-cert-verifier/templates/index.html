@@ -20,27 +20,95 @@
         .upload-area:hover, .upload-area.dragover { border-color: #8b7355; }
         .upload-area input { display: none; }
 
-        /* Single step display */
+        /* Vertical timeline step display */
         .step-display {
-            text-align: center; padding: 2rem; margin-top: 2rem;
-            background: white; border-radius: 12px; min-height: 80px;
-            display: flex; align-items: center; justify-content: center; gap: 1rem;
+            padding: 1.2rem 1rem; margin-top: 2rem;
+            background: white; border-radius: 12px;
+            font-family: sans-serif;
+            opacity: 1;
+            transition: opacity 0.6s ease;
+        }
+        .step-display.fade-out { opacity: 0; }
+        .timeline { display: flex; flex-direction: column; }
+        .timeline-step {
+            display: grid;
+            grid-template-columns: 28px 1fr;
+            column-gap: 0.8rem;
+            align-items: start;
+            position: relative;
+            opacity: 0;
+            transform: translateY(6px);
+            animation: revealStep 240ms ease-out forwards;
+        }
+        @keyframes revealStep { to { opacity: 1; transform: translateY(0); } }
+        .timeline-marker {
+            position: relative;
+            width: 28px;
+            min-height: 46px;
+            display: flex;
+            justify-content: center;
+        }
+        .timeline-node {
+            width: 18px;
+            height: 18px;
+            border-radius: 999px;
+            border: 2px solid #9ca3af;
+            background: #FFF;
+            margin-top: 2px;
+            z-index: 2;
+        }
+        .timeline-step.first .timeline-node,
+        .timeline-step.last .timeline-node {
+            width: 24px;
+            height: 24px;
+            margin-top: 0;
+        }
+        .timeline-line {
+            position: absolute;
+            top: 16px;
+            bottom: -6px;
+            width: 8px;
+            background: #d1d5db;
+            left: 10px;
+            z-index: 1;
+        }
+        .timeline-step.last .timeline-line { display: none; }
+        .timeline-content { padding-bottom: 0.9rem; }
+        .timeline-text { display: inline; }
+        .timeline-label { font-size: 1rem; font-weight: 600; color: #334155; line-height: 1.6; display: inline; }
+        .timeline-msg { font-size: 0.82rem; color: #64748b; margin-left: 0.45rem; line-height: 1.2; display: inline; }
+        .timeline-step.pass .timeline-node { border-color: #16a34a; }
+        .timeline-step.fail .timeline-node { border-color: #dc2626; }
+        .timeline-step.skip .timeline-node { border-color: #f59e0b; }
+        .timeline-step.spin .timeline-node { border-color: #3b82f6; }
+        .timeline-step.first.pass .timeline-node,
+        .timeline-step.last.pass .timeline-node { background: #16a34a; }
+        .timeline-step.first.fail .timeline-node,
+        .timeline-step.last.fail .timeline-node { background: #dc2626; }
+        .timeline-step.first.skip .timeline-node,
+        .timeline-step.last.skip .timeline-node { background: #f59e0b; }
+        .timeline-step.first.spin .timeline-node,
+        .timeline-step.last.spin .timeline-node { background: #3b82f6; }
+        .timeline-status {
+            margin-top: 0.6rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #b91c1c;
             font-family: sans-serif;
         }
-        .step-display .icon { font-size: 1.6rem; }
-        .step-display .icon.pass::after { content: '\2713'; color: #4CAF50; }
-        .step-display .icon.fail::after { content: '\2717'; color: #f44336; }
-        .step-display .icon.skip::after { content: '\2014'; color: #FF9800; }
-        .step-display .icon.spin::after { content: '\25CB'; color: #999; animation: pulse 0.8s infinite; }
-        @keyframes pulse { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
-        .step-display .label { font-size: 1.1rem; font-weight: 500; }
-        .step-display .msg { font-size: 0.85rem; color: #f44336; margin-top: 0.3rem; }
 
         /* Diploma */
         .diploma {
             background: #fffef9; border: 3px double #c4a35a; border-radius: 4px;
             padding: 3rem 2.5rem 2rem; margin-top: 2rem; position: relative;
             box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+        .diploma-shell {
+            opacity: 0;
+            transition: opacity 0.7s ease;
+        }
+        .diploma-shell.fade-in {
+            opacity: 1;
         }
         .diploma::before {
             content: ''; position: absolute; inset: 8px;
@@ -85,7 +153,8 @@
         }
         .diploma-footer .issuer-logo img {
             max-height: 75px; max-width: 120px; opacity: 0.85;
-            margin-bottom: 12px;
+            margin-bottom: 22px;
+            margin-left: 6px;
         }
         .diploma-footer .seal {
             text-align: center;
@@ -136,11 +205,8 @@
         </div>
 
         <div class="step-display" id="stepDisplay" style="display:none">
-            <div>
-                <div class="label" id="stepLabel">Verificando...</div>
-                <div class="msg" id="stepMsg"></div>
-            </div>
-            <span class="icon spin" id="stepIcon"></span>
+            <div class="timeline" id="stepTimeline"></div>
+            <div class="timeline-status" id="timelineStatus" style="display:none"></div>
         </div>
 
         <div id="certCard"></div>
@@ -152,9 +218,8 @@
     const uploadArea = document.getElementById('uploadArea');
     const fileInput = document.getElementById('fileInput');
     const stepDisplay = document.getElementById('stepDisplay');
-    const stepIcon = document.getElementById('stepIcon');
-    const stepLabel = document.getElementById('stepLabel');
-    const stepMsg = document.getElementById('stepMsg');
+    const stepTimeline = document.getElementById('stepTimeline');
+    const timelineStatus = document.getElementById('timelineStatus');
     const certCard = document.getElementById('certCard');
     const resultBanner = document.getElementById('resultBanner');
     const resetBtn = document.getElementById('resetBtn');
@@ -178,9 +243,9 @@
     async function runVerification(url, body) {
         uploadArea.style.display = 'none';
         stepDisplay.style.display = 'flex';
-        stepIcon.className = 'icon spin';
-        stepLabel.textContent = 'Verificando...';
-        stepMsg.textContent = '';
+        stepTimeline.innerHTML = '';
+        timelineStatus.style.display = 'none';
+        timelineStatus.textContent = '';
         certCard.innerHTML = '';
         resultBanner.className = 'result-banner';
 
@@ -204,24 +269,78 @@
         let i = 0;
         function showStep() {
             if (i >= steps.length) {
-                stepDisplay.style.display = 'none';
-                if (valid && certInfo) {
-                    showDiploma(certInfo);
-                } else {
-                    resultBanner.textContent = 'La verificacion del certificado fallo';
-                    resultBanner.className = 'result-banner visible invalid';
-                }
-                resetBtn.style.display = 'block';
+                setTimeout(() => {
+                    stepDisplay.classList.add('fade-out');
+                    setTimeout(() => {
+                        stepDisplay.style.display = 'none';
+                        stepDisplay.classList.remove('fade-out');
+                        if (valid && certInfo) {
+                            showDiploma(certInfo);
+                        } else {
+                            resultBanner.textContent = 'La verificacion del certificado fallo';
+                            resultBanner.className = 'result-banner visible invalid';
+                        }
+                        resetBtn.style.display = 'block';
+                    }, 600);
+                }, 1800);
                 return;
             }
             const step = steps[i];
-            stepIcon.className = 'icon ' + step.status;
-            stepLabel.textContent = step.name;
-            stepMsg.textContent = step.message || '';
+            appendTimelineStep(step, i, steps.length);
+            if (step.status === 'fail') {
+                timelineStatus.textContent = 'La verificacion fallo en este paso. Se interrumpio la ejecucion de los pasos siguientes.';
+                timelineStatus.style.display = 'block';
+                resultBanner.textContent = 'La verificacion del certificado fallo';
+                resultBanner.className = 'result-banner visible invalid';
+                resetBtn.style.display = 'block';
+                return;
+            }
             i++;
             setTimeout(showStep, 400);
         }
         showStep();
+    }
+
+    function appendTimelineStep(step, index, total) {
+        const row = document.createElement('div');
+        const isFirst = index === 0;
+        const isLast = index === total - 1;
+        row.className = 'timeline-step ' + step.status + (isFirst ? ' first' : '') + (isLast ? ' last' : '');
+
+        const marker = document.createElement('div');
+        marker.className = 'timeline-marker';
+
+        const node = document.createElement('div');
+        node.className = 'timeline-node';
+
+        const line = document.createElement('div');
+        line.className = 'timeline-line';
+
+        marker.appendChild(node);
+        marker.appendChild(line);
+
+        const content = document.createElement('div');
+        content.className = 'timeline-content';
+
+        const textLine = document.createElement('div');
+        textLine.className = 'timeline-text';
+
+        const label = document.createElement('span');
+        label.className = 'timeline-label';
+        label.textContent = step.name;
+
+        textLine.appendChild(label);
+        if (step.message) {
+            const msg = document.createElement('span');
+            msg.className = 'timeline-msg';
+            msg.textContent = '- ' + step.message;
+            textLine.appendChild(msg);
+        }
+
+        content.appendChild(textLine);
+        row.appendChild(marker);
+        row.appendChild(content);
+        stepTimeline.appendChild(row);
     }
 
     function showDiploma(info) {
@@ -233,6 +352,7 @@
         const logoHtml = `<img src="/static/unq-logo.png" alt="Logo UNQ" style="height:60px;width:auto;display:block;">`;
 
         certCard.innerHTML = `
+            <div class="diploma-shell" id="diplomaShell">
             <div class="diploma">
                 <div class="diploma-header">
                     <div class="issuer-name">${issuerName}</div>
@@ -292,17 +412,25 @@
                     </div>
                 </div>
             </div>
+            </div>
 
             <div class="verified-strip">
                 <span class="badge">Certificado verificado exitosamente</span>
                 ${info.explorer_url ? `<a class="tx-link" href="${info.explorer_url}" target="_blank" rel="noopener">&#128279; Ver transaccion en blockchain (${info.tx_hash ? info.tx_hash.substring(0,10) + '...' : ''})</a>` : ''}
             </div>
         `;
+        const diplomaShell = document.getElementById('diplomaShell');
+        if (diplomaShell) {
+            requestAnimationFrame(() => diplomaShell.classList.add('fade-in'));
+        }
     }
 
     resetBtn.addEventListener('click', () => {
         uploadArea.style.display = '';
         stepDisplay.style.display = 'none';
+        stepTimeline.innerHTML = '';
+        timelineStatus.style.display = 'none';
+        timelineStatus.textContent = '';
         certCard.innerHTML = '';
         resultBanner.className = 'result-banner';
         resultBanner.textContent = '';
