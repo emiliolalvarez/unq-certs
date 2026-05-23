@@ -918,15 +918,44 @@ func validateEthAddress(s string) error {
 	return nil
 }
 
+func isLocalhostDomain(domain string) bool {
+	d := strings.TrimSpace(strings.ToLower(domain))
+	if d == "" {
+		return false
+	}
+	if strings.HasPrefix(d, "localhost") {
+		return true
+	}
+	if strings.HasPrefix(d, "127.0.0.1") {
+		return true
+	}
+	return false
+}
+
+func deriveDIDHostRemap(didDomain string) string {
+	if !isLocalhostDomain(didDomain) {
+		return ""
+	}
+	env := readEnvFile()
+	microsite := strings.TrimSpace(env["UNQ_CERT_MICROSITE_CONTAINER_NAME"])
+	if microsite == "" {
+		microsite = "unq-cert-microsite"
+	}
+	return didDomain + "=" + microsite + ":8007"
+}
+
 func allOutFiles(cfg Config) []outFile {
 	cfg = hydrateIdentityDefaults(cfg)
+	didDomain := cfg.didDomain()
+	hostRemap := deriveDIDHostRemap(didDomain)
 	return []outFile{
 		{dst: ".env", tmpl: ".env.template", mode: "full", vars: map[string]string{
 			"{{SEPOLIA_RPC_URL}}":             cfg.SepoliaRPCURL,
 			"{{CHAIN_ID}}":                    cfg.ChainID,
 			"{{BLOCKCHAIN_EXPLORER_API_KEY}}": cfg.ExplorerAPIKey,
 			"{{PRIVATE_KEY_PATH}}":            cfg.PrivateKeyPath,
-			"{{DID_DOMAIN}}":                  cfg.didDomain(),
+			"{{DID_DOMAIN}}":                  didDomain,
+			"{{DID_WEB_HOST_REMAP}}":          hostRemap,
 			"{{ISSUING_ADDRESS}}":             cfg.IssuingAddress,
 			"{{CHAIN}}":                       cfg.Chain,
 			"{{RABBITMQ_USER}}":               cfg.RabbitUser,
@@ -969,8 +998,10 @@ func hydrateIdentityDefaults(cfg Config) Config {
 func envVarsForForm(k formKind, cfg Config) map[string]string {
 	switch k {
 	case formIdentity:
+		didDomain := cfg.didDomain()
 		return map[string]string{
-			"{{DID_DOMAIN}}":        cfg.didDomain(),
+			"{{DID_DOMAIN}}":        didDomain,
+			"{{DID_WEB_HOST_REMAP}}": deriveDIDHostRemap(didDomain),
 			"{{VERIFIER_BASE_URL}}": cfg.verifierBaseURL(),
 		}
 	case formEthereum:
@@ -1038,6 +1069,7 @@ func writeEnvPartial(vars map[string]string) error {
 		"{{BLOCKCHAIN_EXPLORER_API_KEY}}": "BLOCKCHAIN_EXPLORER_API_KEY",
 		"{{PRIVATE_KEY_PATH}}":            "PRIVATE_KEY_PATH",
 		"{{DID_DOMAIN}}":                  "DID_DOMAIN",
+		"{{DID_WEB_HOST_REMAP}}":          "DID_WEB_HOST_REMAP",
 		"{{ISSUING_ADDRESS}}":             "ISSUING_ADDRESS",
 		"{{CHAIN}}":                       "CHAIN",
 		"{{RABBITMQ_USER}}":               "RABBITMQ_USER",
