@@ -189,5 +189,19 @@ services:
       start_period: 10s
       retries: 3
 
+  unq-cert-bfa:
+    build:
+      context: unq-cert-bfa
+      dockerfile: Dockerfile
+    container_name: "${UNQ_CERT_BFA_CONTAINER_NAME}"
+    ports:
+      - "2222:22"
+    environment:
+      BFA_SSH_PASSWORD: "${BFA_SSH_PASSWORD:-bfa123}"
+    volumes:
+      - bfa_workspace:/workspace
+    restart: unless-stopped
+
 volumes:
   mysql_data:
+  bfa_workspace:
