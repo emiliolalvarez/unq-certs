@@ -195,7 +195,8 @@ services:
       dockerfile: Dockerfile
     container_name: "${UNQ_CERT_BFA_CONTAINER_NAME:-unq-cert-bfa}"
     ports:
-      - "2222:22"
+      - "30303:30303/tcp"
+      - "30303:30303/udp"
     environment:
       BFA_SSH_PASSWORD: "${BFA_SSH_PASSWORD:-bfa123}"
       BFA_RED: "${BFA_RED:-2}"
