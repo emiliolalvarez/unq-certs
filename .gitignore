@@ -16,3 +16,8 @@ shared/did/issuer-profile.json
 **/.DS_Store
 **/.claude
 **/.idea/
+unq-cert-bfa/password
+unq-cert-bfa/private
+unq-cert-bfa/public
+unq-cert-bfa/secret
+unq-cert-bfa/signature
