@@ -125,6 +125,10 @@ Variables requeridas:
 | `BLOCKCHAIN_EXPLORER_BASE_URL` | URL base del explorador API |
 | `BLOCKCHAIN_EXPLORER_TX_URL_TEMPLATE` | Template de URL de transacción (placeholder: `{tx_hash}`) |
 | `VERIFIER_BASE_URL` | URL pública del verificador detrás del microsite (p. ej. `https://microcredenciales.unq.edu.ar/verify`) |
+| `REVOCATION_LIST_CAPACITY` | Capacidad de cada lista de estado (`StatusList2021`) para revocación. |
+| `REVOCATION_BASE_URL` | URL pública base para publicar listas de revocación (p. ej. `https://localhost:8005/status/revocation`). |
+| `REVOCATION_HOST_REMAP` | Reescritura host:puerto para que el verifier consulte la lista desde Docker (formato `host:puerto=contenedor:puerto`). |
+| `REVOCATION_TIMEOUT_SECONDS` | Timeout HTTP del verifier al consultar la `statusListCredential`. |
 | `DID_WEB_ALLOWED_DOMAINS` | Dominios aceptados por el did-resolver para resolver `did:web`, separados por coma. Si se omite, acepta cualquier dominio. |
 | `DID_WEB_HOST_REMAP` | Reescritura de host para fetch interno del resolver (formato: `host:puerto=contenedor:puerto`). Necesario cuando el DID apunta a `localhost` y el resolver corre dentro de Docker. |
 | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` | Credenciales de RabbitMQ |
@@ -300,6 +304,40 @@ curl -sk -X POST https://localhost:8006/v1/verify \
 ### 5. Ver certificados emitidos
 
 Abrir `https://localhost:8007/certificates`. Permite paginar, filtrar por nombre/fecha/merkle root, descargar JSON o PDF, y copiar el link de verificación.
+
+## Revocación de certificados (implementación actual)
+
+El sistema usa una implementación estricta basada en `StatusList2021` firmada.
+
+### Qué queda on-chain y qué off-chain
+
+- **On-chain**: el anclaje del certificado emitido (Merkle root + tx hash).
+- **Off-chain**: el estado de revocación, publicado como `StatusList2021Credential` firmada por el issuer.
+
+### Flujo de revocación
+
+1. Al emitir, el issuer reserva un `statusListIndex` en una lista activa.
+2. El certificado firmado incluye `credentialStatus` con:
+   - `type: StatusList2021Entry`
+   - `statusPurpose: revocation`
+   - `statusListIndex`
+   - `statusListCredential` (URL de la lista)
+3. Al revocar (`POST /v1/certificates/{certificate_id}/revoke`), se marca el índice en DB como revocado.
+   - `certificate_id` es el ID numérico interno de `issued_certificates` (no el UUID del VC).
+4. `GET /status/revocation/{list_number}` devuelve una `StatusList2021Credential` firmada (no un payload ad-hoc).
+5. El verifier (Step 13) descarga esa credential, valida estructura+firma DI y decide revocación leyendo el bit del `statusListIndex`.
+
+### Endpoints clave
+
+- `POST https://<issuer>/v1/certificates/{certificate_id}/revoke`
+- `GET  https://<issuer>/status/revocation/{list_number}`
+
+### Ejemplo de URLs (dev local)
+
+- Lista 1: `https://localhost:8005/status/revocation/1`
+- Entrada dentro de la lista: `https://localhost:8005/status/revocation/1#<statusListIndex>`
+
+> Nota: la URL con `#<statusListIndex>` es un identificador de entrada, no un endpoint HTTP separado.
 
 ## Templates
 

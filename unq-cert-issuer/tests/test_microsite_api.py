@@ -130,6 +130,7 @@ def test_list_with_items_short_hash_format():
     assert item["merkle_root_short"] == f"{LONG_MERKLE[:6]}...{LONG_MERKLE[-4:]}"
     # tx_hash_short: same pattern
     assert item["tx_hash_short"] == f"{LONG_TX[:6]}...{LONG_TX[-4:]}"
+    assert item["status"] == "active"
 
 
 def test_tx_explorer_url_built_correctly():

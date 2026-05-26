@@ -11,6 +11,7 @@ export interface CertificateSummary {
   chain_type: string
   filename: string
   recipient_name: string
+  status: 'active' | 'revoked' | string
 }
 
 export interface CertificateListResponse {

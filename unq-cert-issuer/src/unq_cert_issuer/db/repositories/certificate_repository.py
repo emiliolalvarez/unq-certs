@@ -29,6 +29,7 @@ class CertificateSummary:
     chain_type: str
     filename: str
     recipient_name: str  # "" if not present in JSON
+    status_code: str = "active"
 
 
 @dataclass
@@ -46,37 +47,41 @@ class CertificateRepository:
         params: list[Any] = []
 
         if cursor is not None:
-            conditions.append("id > %s")
+            conditions.append("ic.id > %s")
             params.append(cursor)
 
         if filters:
             if filters.name:
-                conditions.append("JSON_UNQUOTE(JSON_EXTRACT(body, '$.credentialSubject.name')) LIKE %s")
+                conditions.append("JSON_UNQUOTE(JSON_EXTRACT(ic.body, '$.credentialSubject.name')) LIKE %s")
                 params.append(f"%{filters.name}%")
             if filters.date_from:
-                conditions.append("created_at >= %s")
+                conditions.append("ic.created_at >= %s")
                 params.append(filters.date_from)
             if filters.date_to:
-                conditions.append("created_at <= %s")
+                conditions.append("ic.created_at <= %s")
                 params.append(filters.date_to)
             if filters.merkle_root:
-                conditions.append("merkle_root LIKE %s")
+                conditions.append("ic.merkle_root LIKE %s")
                 params.append(f"{filters.merkle_root}%")
 
         where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
 
         sql = f"""
         SELECT
-            id,
-            created_at,
-            merkle_root,
-            tx_hash,
-            chain_type,
-            filename,
-            COALESCE(JSON_UNQUOTE(JSON_EXTRACT(body, '$.credentialSubject.name')), '') AS recipient_name
+            ic.id AS id,
+            ic.created_at,
+            ic.merkle_root,
+            ic.tx_hash,
+            ic.chain_type,
+            ic.filename,
+            COALESCE(JSON_UNQUOTE(JSON_EXTRACT(ic.body, '$.credentialSubject.name')), '') AS recipient_name,
+            COALESCE(csc.code, 'active') AS status_code
         FROM issued_certificates
+        AS ic
+        LEFT JOIN certificate_status_entries cse ON cse.certificate_id = ic.id
+        LEFT JOIN credential_status_catalog csc ON csc.id = cse.status_id
         {where}
-        ORDER BY id ASC
+        ORDER BY ic.id ASC
         LIMIT %s
         """
         params.append(limit + 1)
@@ -97,15 +102,18 @@ class CertificateRepository:
     def get_by_id(self, cert_id: int) -> CertificateSummary | None:
         sql = """
         SELECT
-            id,
-            created_at,
-            merkle_root,
-            tx_hash,
-            chain_type,
-            filename,
-            COALESCE(JSON_UNQUOTE(JSON_EXTRACT(body, '$.credentialSubject.name')), '') AS recipient_name
-        FROM issued_certificates
-        WHERE id = %s
+            ic.id,
+            ic.created_at,
+            ic.merkle_root,
+            ic.tx_hash,
+            ic.chain_type,
+            ic.filename,
+            COALESCE(JSON_UNQUOTE(JSON_EXTRACT(ic.body, '$.credentialSubject.name')), '') AS recipient_name,
+            COALESCE(csc.code, 'active') AS status_code
+        FROM issued_certificates AS ic
+        LEFT JOIN certificate_status_entries cse ON cse.certificate_id = ic.id
+        LEFT JOIN credential_status_catalog csc ON csc.id = cse.status_id
+        WHERE ic.id = %s
         """
         with self._conn_factory() as conn:
             with conn.cursor() as cur:
@@ -150,7 +158,7 @@ class CertificateRepository:
         tx_hash: str | None,
         chain_type: str,
         filename: str,
-    ) -> None:
+    ) -> int:
         sql = """
         INSERT INTO issued_certificates (body, merkle_root, tx_hash, chain_type, filename)
         VALUES (%s, %s, %s, %s, %s)
@@ -161,6 +169,15 @@ class CertificateRepository:
                     sql,
                     (json.dumps(body), merkle_root, tx_hash, chain_type, filename),
                 )
+                cert_id = int(cur.lastrowid)
+            conn.commit()
+        return cert_id
+
+    def update_body_by_id(self, cert_id: int, body: dict) -> None:
+        sql = "UPDATE issued_certificates SET body = %s WHERE id = %s"
+        with self._conn_factory() as conn:
+            with conn.cursor() as cur:
+                cur.execute(sql, (json.dumps(body), cert_id))
             conn.commit()
 
     @staticmethod
@@ -173,4 +190,5 @@ class CertificateRepository:
             chain_type=row["chain_type"],
             filename=row["filename"],
             recipient_name=row.get("recipient_name") or "",
+            status_code=row.get("status_code") or "active",
         )

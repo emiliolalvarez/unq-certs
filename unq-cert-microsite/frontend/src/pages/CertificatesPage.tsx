@@ -17,7 +17,7 @@ export default function CertificatesPage() {
     activeFilters.merkleRoot,
   ])
 
-  const { items, loading, error, hasNext, hasPrev, goNext, goPrev } =
+  const { items, loading, error, hasNext, hasPrev, goNext, goPrev, reload } =
     useCertificatesPagination(20, stableFilters)
 
   const handleSearch = (filters: CertificateFilters) => setActiveFilters(filters)
@@ -33,7 +33,7 @@ export default function CertificatesPage() {
         </div>
       )}
       <div style={{ background: '#fff', border: '1px solid #ddd', borderRadius: 6, padding: 24 }}>
-        <CertificatesTable items={items} loading={loading} />
+        <CertificatesTable items={items} loading={loading} onRevoked={reload} />
       </div>
       <div style={{ marginTop: 16 }}>
         <PaginationControls hasNext={hasNext} hasPrev={hasPrev} loading={loading} onNext={goNext} onPrev={goPrev} />

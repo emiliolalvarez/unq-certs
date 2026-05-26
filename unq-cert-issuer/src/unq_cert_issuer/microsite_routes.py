@@ -83,6 +83,7 @@ async def list_certificates(
             chain_type=item.chain_type,
             filename=item.filename,
             recipient_name=item.recipient_name,
+            status=item.status_code,
         )
         for item in page.items
     ]

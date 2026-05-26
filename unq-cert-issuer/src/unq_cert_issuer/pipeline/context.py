@@ -21,6 +21,9 @@ class CertificateData:
     certificate_hash: str | None = None
     proof_object: dict[str, Any] | None = None
     signed_certificate: dict[str, Any] | None = None
+    revocation_entry_id: int | None = None
+    revocation_list_number: int | None = None
+    revocation_status_index: int | None = None
 
 
 @dataclass

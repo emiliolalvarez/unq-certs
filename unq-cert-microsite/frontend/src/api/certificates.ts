@@ -24,3 +24,12 @@ export async function fetchVerifyUrl(id: number): Promise<string> {
   const data = await res.json() as { url: string }
   return data.url
 }
+
+export async function revokeCertificate(id: number, reason?: string): Promise<void> {
+  const res = await fetch(`/v1/certificates/${id}/revoke`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason: reason ?? null }),
+  })
+  if (!res.ok) throw new Error(`Error ${res.status}`)
+}

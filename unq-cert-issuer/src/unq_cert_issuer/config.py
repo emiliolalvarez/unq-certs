@@ -54,4 +54,8 @@ class IssuerSettings(BaseSettings):
     # Blockchain explorer
     explorer_tx_url_template: str = "https://sepolia.etherscan.io/tx/{tx_hash}"
 
+    # Revocation
+    revocation_list_capacity: int = 100000
+    revocation_base_url: str = "https://localhost:8005/status/revocation"
+
     model_config = {"env_prefix": "UNQ_ISSUER_", "env_file": ".env", "env_file_encoding": "utf-8"}

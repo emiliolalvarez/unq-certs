@@ -30,4 +30,8 @@ class VerifierSettings(BaseSettings):
     context_cache_dir: Path = Path("contexts")
     templates_dir: Path = Path("templates")
 
+    # Revocation
+    revocation_timeout_seconds: float = 10.0
+    revocation_host_remap: str = ""
+
     model_config = {"env_prefix": "UNQ_VERIFIER_"}

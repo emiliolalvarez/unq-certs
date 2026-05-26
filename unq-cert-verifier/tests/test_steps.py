@@ -2,9 +2,13 @@
 from __future__ import annotations
 
 import copy
+import json
+from datetime import datetime, timezone
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from eth_keys import keys
+from eth_utils import keccak
 
 from unq_cert_verifier.context import VerificationContext
 from unq_cert_verifier.models import StepStatus
@@ -188,7 +192,190 @@ async def test_s11_address_mismatch(base_ctx):
 async def test_s12_no_revocation(base_ctx):
     from unq_cert_verifier.steps.s12_check_revocation import check_revocation
     result = await check_revocation(base_ctx)
+    assert result.status == StepStatus.FAIL
+
+
+def _b64url(data: bytes) -> str:
+    import base64
+
+    return base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
+
+
+def _encode_list(capacity: int, revoked: list[int]) -> str:
+    import base64
+    import zlib
+
+    bits = bytearray((capacity + 7) // 8)
+    for i in revoked:
+        bits[i // 8] |= 1 << (i % 8)
+    compressed = zlib.compress(bytes(bits), level=9)
+    return base64.urlsafe_b64encode(compressed).decode("ascii").rstrip("=")
+
+
+def _status_list_payload(vm_id: str, encoded_list: str) -> dict:
+    now = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    return {
+        "@context": [
+            "https://www.w3.org/2018/credentials/v1",
+            "https://w3id.org/vc/status-list/2021/v1",
+        ],
+        "id": "https://issuer.example/status/revocation/1",
+        "type": ["VerifiableCredential", "StatusList2021Credential"],
+        "issuer": "did:web:issuer.example",
+        "issuanceDate": now,
+        "credentialSubject": {
+            "id": "https://issuer.example/status/revocation/1#list",
+            "type": "StatusList2021",
+            "statusPurpose": "revocation",
+            "encodedList": encoded_list,
+        },
+        "proof": {
+            "type": "DataIntegrityProof",
+            "cryptosuite": "ethereum-personal-sign-2023",
+            "proofPurpose": "assertionMethod",
+            "created": now,
+            "verificationMethod": vm_id,
+            "proofValue": "",
+        },
+    }
+
+
+def _sign_payload(payload: dict, private_key: keys.PrivateKey) -> dict:
+    signed_payload = copy.deepcopy(payload)
+    signed_payload.pop("proof", None)
+    text = json.dumps(signed_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    msg = text.encode("utf-8")
+    prefix = f"\x19Ethereum Signed Message:\n{len(msg)}".encode("utf-8")
+    message_hash = keccak(prefix + msg)
+    signature = private_key.sign_msg_hash(message_hash)
+    payload["proof"]["proofValue"] = signature.to_bytes().hex()
+    return payload
+
+
+async def test_s12_revoked_fails(base_ctx):
+    from unq_cert_verifier.steps.s12_check_revocation import check_revocation
+
+    private_key = keys.PrivateKey(b"\x11" * 32)
+    pub = private_key.public_key
+    raw_pub = pub.to_bytes()
+    x_bytes = raw_pub[:32]
+    y_bytes = raw_pub[32:]
+    vm_id = "did:web:issuer.example#key-1"
+    base_ctx.did_document = {
+        "verificationMethod": [
+            {
+                "id": vm_id,
+                "publicKeyJwk": {
+                    "kty": "EC",
+                    "crv": "K-256",
+                    "x": _b64url(x_bytes),
+                    "y": _b64url(y_bytes),
+                },
+            }
+        ]
+    }
+
+    base_ctx.certificate["credentialStatus"] = {
+        "type": "StatusList2021Entry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "7",
+        "statusListCredential": "https://issuer.example/status/revocation/1",
+    }
+    payload = _status_list_payload(vm_id, _encode_list(16, [7]))
+    payload = _sign_payload(payload, private_key)
+    base_ctx.http_client.get.return_value = MagicMock(
+        status_code=200,
+        json=MagicMock(return_value=payload),
+    )
+
+    result = await check_revocation(base_ctx)
+    assert result.status == StepStatus.FAIL
+    assert "revoked" in result.message.lower()
+
+
+async def test_s12_active_passes(base_ctx):
+    from unq_cert_verifier.steps.s12_check_revocation import check_revocation
+
+    private_key = keys.PrivateKey(b"\x22" * 32)
+    pub = private_key.public_key
+    raw_pub = pub.to_bytes()
+    x_bytes = raw_pub[:32]
+    y_bytes = raw_pub[32:]
+    vm_id = "did:web:issuer.example#key-1"
+    base_ctx.did_document = {
+        "verificationMethod": [
+            {
+                "id": vm_id,
+                "publicKeyJwk": {
+                    "kty": "EC",
+                    "crv": "K-256",
+                    "x": _b64url(x_bytes),
+                    "y": _b64url(y_bytes),
+                },
+            }
+        ]
+    }
+
+    base_ctx.certificate["credentialStatus"] = {
+        "type": "StatusList2021Entry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "8",
+        "statusListCredential": "https://issuer.example/status/revocation/1",
+    }
+    payload = _status_list_payload(vm_id, _encode_list(16, []))
+    payload = _sign_payload(payload, private_key)
+    base_ctx.http_client.get.return_value = MagicMock(
+        status_code=200,
+        json=MagicMock(return_value=payload),
+    )
+
+    result = await check_revocation(base_ctx)
     assert result.status == StepStatus.PASS
+
+
+async def test_s12_host_remap_applied(base_ctx):
+    from unq_cert_verifier.steps.s12_check_revocation import check_revocation
+
+    private_key = keys.PrivateKey(b"\x33" * 32)
+    pub = private_key.public_key
+    raw_pub = pub.to_bytes()
+    x_bytes = raw_pub[:32]
+    y_bytes = raw_pub[32:]
+    vm_id = "did:web:issuer.example#key-1"
+    base_ctx.did_document = {
+        "verificationMethod": [
+            {
+                "id": vm_id,
+                "publicKeyJwk": {
+                    "kty": "EC",
+                    "crv": "K-256",
+                    "x": _b64url(x_bytes),
+                    "y": _b64url(y_bytes),
+                },
+            }
+        ]
+    }
+
+    base_ctx.settings.revocation_host_remap = "localhost:8005=unq-cert-issuer:8005"
+    base_ctx.certificate["credentialStatus"] = {
+        "type": "StatusList2021Entry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "9",
+        "statusListCredential": "https://localhost:8005/status/revocation/1",
+    }
+    payload = _status_list_payload(vm_id, _encode_list(16, []))
+    payload["id"] = "https://localhost:8005/status/revocation/1"
+    payload["credentialSubject"]["id"] = "https://localhost:8005/status/revocation/1#list"
+    payload = _sign_payload(payload, private_key)
+    base_ctx.http_client.get.return_value = MagicMock(
+        status_code=200,
+        json=MagicMock(return_value=payload),
+    )
+
+    result = await check_revocation(base_ctx)
+    assert result.status == StepStatus.PASS
+    called_url = base_ctx.http_client.get.call_args[0][0]
+    assert called_url.startswith("https://unq-cert-issuer:8005/status/revocation/1")
 
 
 # ─── Step 13: Check expiration ───────────────────────────────────────────

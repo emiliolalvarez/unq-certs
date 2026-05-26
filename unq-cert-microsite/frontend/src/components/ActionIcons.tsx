@@ -1,9 +1,11 @@
 import { CSSProperties, useState } from 'react'
-import { fetchVerifyUrl } from '../api/certificates'
+import { fetchVerifyUrl, revokeCertificate } from '../api/certificates'
 
 interface ActionIconsProps {
   certId: number
   uid: string | null
+  status: string
+  onRevoked?: () => void
 }
 
 const iconLinkStyle: CSSProperties = {
@@ -42,8 +44,9 @@ const disabledBtnStyle: CSSProperties = {
   cursor: 'not-allowed',
 }
 
-export default function ActionIcons({ certId, uid }: ActionIconsProps) {
+export default function ActionIcons({ certId, uid, status, onRevoked }: ActionIconsProps) {
   const [verifying, setVerifying] = useState(false)
+  const [revoking, setRevoking] = useState(false)
 
   const handleVerify = async () => {
     setVerifying(true)
@@ -54,6 +57,23 @@ export default function ActionIcons({ certId, uid }: ActionIconsProps) {
       // silent fail — icon returns to normal state
     } finally {
       setVerifying(false)
+    }
+  }
+
+  const canRevoke = status !== 'revoked'
+
+  const handleRevoke = async () => {
+    if (!canRevoke || revoking) return
+    const confirmed = window.confirm('Deseas revocar este certificado?')
+    if (!confirmed) return
+    setRevoking(true)
+    try {
+      await revokeCertificate(certId, 'revoked from microsite')
+      onRevoked?.()
+    } catch {
+      // silent fail
+    } finally {
+      setRevoking(false)
     }
   }
 
@@ -97,6 +117,16 @@ export default function ActionIcons({ certId, uid }: ActionIconsProps) {
         aria-label="Verificar certificado"
       >
         <span aria-hidden>{verifying ? '⏳' : '✓'}</span>
+      </button>
+
+      <button
+        onClick={handleRevoke}
+        disabled={!canRevoke || revoking}
+        title={canRevoke ? 'Revocar certificado' : 'Certificado revocado'}
+        style={!canRevoke || revoking ? disabledBtnStyle : iconBtnStyle}
+        aria-label="Revocar certificado"
+      >
+        <span aria-hidden>{revoking ? '⏳' : '🚫'}</span>
       </button>
     </div>
   )

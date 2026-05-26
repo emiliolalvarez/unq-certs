@@ -112,7 +112,7 @@ def test_list_page_with_cursor_passes_where_clause():
     sql_str: str = execute_args[0][0]
     params: list = execute_args[0][1]
 
-    assert "WHERE id > %s" in sql_str
+    assert "WHERE ic.id > %s" in sql_str
     assert params[0] == 5  # cursor is first param
 
 
@@ -200,7 +200,7 @@ def test_list_page_filter_name():
     sql_str: str = execute_args[0][0]
     params: list = execute_args[0][1]
 
-    assert "JSON_UNQUOTE(JSON_EXTRACT(body, '$.credentialSubject.name')) LIKE %s" in sql_str
+    assert "JSON_UNQUOTE(JSON_EXTRACT(ic.body, '$.credentialSubject.name')) LIKE %s" in sql_str
     assert "%Alice%" in params
 
 
@@ -216,7 +216,7 @@ def test_list_page_filter_date_from():
     sql_str: str = execute_args[0][0]
     params: list = execute_args[0][1]
 
-    assert "created_at >= %s" in sql_str
+    assert "ic.created_at >= %s" in sql_str
     assert from_date in params
 
 
@@ -232,7 +232,7 @@ def test_list_page_filter_date_to():
     sql_str: str = execute_args[0][0]
     params: list = execute_args[0][1]
 
-    assert "created_at <= %s" in sql_str
+    assert "ic.created_at <= %s" in sql_str
     assert to_date in params
 
 
@@ -247,7 +247,7 @@ def test_list_page_filter_merkle_root():
     sql_str: str = execute_args[0][0]
     params: list = execute_args[0][1]
 
-    assert "merkle_root LIKE %s" in sql_str
+    assert "ic.merkle_root LIKE %s" in sql_str
     assert "0xabc%" in params
 
 
@@ -273,11 +273,11 @@ def test_list_page_filter_all_combined():
     sql_str: str = execute_args[0][0]
     params: list = execute_args[0][1]
 
-    assert "id > %s" in sql_str
-    assert "JSON_UNQUOTE(JSON_EXTRACT(body, '$.credentialSubject.name')) LIKE %s" in sql_str
-    assert "created_at >= %s" in sql_str
-    assert "created_at <= %s" in sql_str
-    assert "merkle_root LIKE %s" in sql_str
+    assert "ic.id > %s" in sql_str
+    assert "JSON_UNQUOTE(JSON_EXTRACT(ic.body, '$.credentialSubject.name')) LIKE %s" in sql_str
+    assert "ic.created_at >= %s" in sql_str
+    assert "ic.created_at <= %s" in sql_str
+    assert "ic.merkle_root LIKE %s" in sql_str
     assert 50 in params
     assert "%Bob%" in params
     assert from_date in params

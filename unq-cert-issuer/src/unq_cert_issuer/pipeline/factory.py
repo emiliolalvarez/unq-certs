@@ -4,6 +4,7 @@ from .action import Action
 from .context import CertificateData, PipelineContext
 from .runner import PipelineRunner
 from ..actions.canonicalize import CanonicalizeAction
+from ..actions.prepare_revocation_status import PrepareRevocationStatusAction
 from ..actions.hash import HashAction
 from ..actions.build_merkle_tree import BuildMerkleTreeAction
 from ..actions.ensure_balance import EnsureBalanceAction
@@ -22,6 +23,7 @@ from ..ethereum import EthereumConnector
 
 def build_default_pipeline(settings: IssuerSettings, save: bool = True) -> PipelineRunner:
     actions: list[Action] = [
+        PrepareRevocationStatusAction(),
         CanonicalizeAction(),
         HashAction(),
         BuildMerkleTreeAction(),

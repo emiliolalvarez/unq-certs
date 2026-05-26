@@ -15,6 +15,7 @@ class CertificateSummaryDTO(BaseModel):
     chain_type: str
     filename: str
     recipient_name: str             # "" si no existe
+    status: str
 
 
 class CertificateListResponse(BaseModel):

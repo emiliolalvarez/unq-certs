@@ -32,6 +32,10 @@ type Config struct {
 
 	ExplorerAPIKey string
 	AuthSecret     string
+	RevocationListCapacity string
+	RevocationBaseURL      string
+	RevocationHostRemap    string
+	RevocationTimeoutSeconds string
 
 	MySQLRootPass string
 	MySQLDatabase string
@@ -72,6 +76,7 @@ const (
 	optMySQL
 	optRabbit
 	optBFA
+	optRevocation
 	optExit
 )
 
@@ -85,6 +90,7 @@ const (
 	formMySQL
 	formRabbit
 	formBFA
+	formRevocation
 )
 
 type fieldDef struct {
@@ -130,6 +136,7 @@ var menuItems = []string{
 	"Configurar MySQL",
 	"Configurar RabbitMQ",
 	"Configurar BFA",
+	"Configurar revocación",
 	"Salir",
 }
 
@@ -321,6 +328,8 @@ func mapMenuToForm(opt menuOption) formKind {
 		return formRabbit
 	case optBFA:
 		return formBFA
+	case optRevocation:
+		return formRevocation
 	default:
 		return formFull
 	}
@@ -670,6 +679,8 @@ func sectionTitle(k formKind) string {
 		return "Seccion: RabbitMQ"
 	case formBFA:
 		return "Seccion: BFA"
+	case formRevocation:
+		return "Seccion: Revocación de certificado"
 	default:
 		return "Seccion: Full setup"
 	}
@@ -695,6 +706,12 @@ func buildFields(cfg *Config, k formKind) []fieldDef {
 	auth := []fieldDef{
 		{label: "Etherscan API Key", placeholder: "", value: &cfg.ExplorerAPIKey, required: true},
 		{label: "Auth secret (min. 32 chars)", placeholder: "", value: &cfg.AuthSecret, required: true},
+	}
+	revocation := []fieldDef{
+		{label: "Capacidad de status list", placeholder: "100000", value: &cfg.RevocationListCapacity, required: true},
+		{label: "Base URL de revocación", placeholder: "https://localhost:8005/status/revocation", value: &cfg.RevocationBaseURL, required: true},
+		{label: "Remap host revocación", placeholder: "localhost:8005=unq-cert-issuer:8005", value: &cfg.RevocationHostRemap},
+		{label: "Timeout lookup (segundos)", placeholder: "10", value: &cfg.RevocationTimeoutSeconds, required: true},
 	}
 	mysql := []fieldDef{
 		{label: "MySQL root password", placeholder: "", value: &cfg.MySQLRootPass, required: true, secret: true},
@@ -722,11 +739,14 @@ func buildFields(cfg *Config, k formKind) []fieldDef {
 		return rabbit
 	case formBFA:
 		return bfa
+	case formRevocation:
+		return revocation
 	default:
-		all := make([]fieldDef, 0, len(identity)+len(ethereum)+len(auth)+len(mysql)+len(rabbit)+len(bfa))
+		all := make([]fieldDef, 0, len(identity)+len(ethereum)+len(auth)+len(revocation)+len(mysql)+len(rabbit)+len(bfa))
 		all = append(all, identity...)
 		all = append(all, ethereum...)
 		all = append(all, auth...)
+		all = append(all, revocation...)
 		all = append(all, mysql...)
 		all = append(all, rabbit...)
 		all = append(all, bfa...)
@@ -759,6 +779,10 @@ func loadConfig() Config {
 		PrivateKeyPath: env["PRIVATE_KEY_PATH"],
 		ExplorerAPIKey: env["BLOCKCHAIN_EXPLORER_API_KEY"],
 		AuthSecret:     orDefault(env["UNQ_AUTH_SECRET"], randomSecret()),
+		RevocationListCapacity: orDefault(env["REVOCATION_LIST_CAPACITY"], "100000"),
+		RevocationBaseURL:      orDefault(env["REVOCATION_BASE_URL"], "https://localhost:8005/status/revocation"),
+		RevocationHostRemap:    orDefault(env["REVOCATION_HOST_REMAP"], "localhost:8005=unq-cert-issuer:8005"),
+		RevocationTimeoutSeconds: orDefault(env["REVOCATION_TIMEOUT_SECONDS"], "10"),
 		MySQLRootPass:  env["MYSQL_ROOT_PASSWORD"],
 		MySQLDatabase:  orDefault(env["MYSQL_DATABASE"], "certdb"),
 		MySQLUser:      orDefault(env["MYSQL_USER"], "certuser"),
@@ -996,6 +1020,10 @@ func allOutFiles(cfg Config) []outFile {
 			"{{MYSQL_USER}}":                  cfg.MySQLUser,
 			"{{MYSQL_PASSWORD}}":              cfg.MySQLPassword,
 			"{{UNQ_AUTH_SECRET}}":             cfg.AuthSecret,
+			"{{REVOCATION_LIST_CAPACITY}}":    cfg.RevocationListCapacity,
+			"{{REVOCATION_BASE_URL}}":         cfg.RevocationBaseURL,
+			"{{REVOCATION_HOST_REMAP}}":       cfg.RevocationHostRemap,
+			"{{REVOCATION_TIMEOUT_SECONDS}}":  cfg.RevocationTimeoutSeconds,
 			"{{VERIFIER_BASE_URL}}":           cfg.verifierBaseURL(),
 		}},
 		{dst: "shared/did/did.json", tmpl: "shared/did/did.json.template", mode: "full", vars: map[string]string{
@@ -1048,6 +1076,13 @@ func envVarsForForm(k formKind, cfg Config) map[string]string {
 			"{{BLOCKCHAIN_EXPLORER_API_KEY}}": cfg.ExplorerAPIKey,
 			"{{UNQ_AUTH_SECRET}}":             cfg.AuthSecret,
 		}
+	case formRevocation:
+		return map[string]string{
+			"{{REVOCATION_LIST_CAPACITY}}":   cfg.RevocationListCapacity,
+			"{{REVOCATION_BASE_URL}}":        cfg.RevocationBaseURL,
+			"{{REVOCATION_HOST_REMAP}}":      cfg.RevocationHostRemap,
+			"{{REVOCATION_TIMEOUT_SECONDS}}": cfg.RevocationTimeoutSeconds,
+		}
 	case formMySQL:
 		return map[string]string{
 			"{{MYSQL_ROOT_PASSWORD}}": cfg.MySQLRootPass,
@@ -1077,7 +1112,7 @@ func filesForForm(k formKind, cfg Config) ([]outFile, error) {
 	case formIdentity:
 		// Guardado parcial de identidad: permite actualizar DID/perfil y .env derivado.
 		return []outFile{all[1], all[2], {dst: ".env", mode: "partial", vars: envVarsForForm(k, cfg)}}, nil
-	case formEthereum, formAuth, formMySQL, formRabbit, formBFA:
+	case formEthereum, formAuth, formMySQL, formRabbit, formBFA, formRevocation:
 		return []outFile{{dst: ".env", mode: "partial", vars: envVarsForForm(k, cfg)}}, nil
 	default:
 		return all, nil
@@ -1119,6 +1154,10 @@ func writeEnvPartial(vars map[string]string) error {
 		"{{MYSQL_USER}}":                  "MYSQL_USER",
 		"{{MYSQL_PASSWORD}}":              "MYSQL_PASSWORD",
 		"{{UNQ_AUTH_SECRET}}":             "UNQ_AUTH_SECRET",
+		"{{REVOCATION_LIST_CAPACITY}}":    "REVOCATION_LIST_CAPACITY",
+		"{{REVOCATION_BASE_URL}}":         "REVOCATION_BASE_URL",
+		"{{REVOCATION_HOST_REMAP}}":       "REVOCATION_HOST_REMAP",
+		"{{REVOCATION_TIMEOUT_SECONDS}}":  "REVOCATION_TIMEOUT_SECONDS",
 		"{{VERIFIER_BASE_URL}}":           "VERIFIER_BASE_URL",
 	}
 
