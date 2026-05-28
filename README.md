@@ -339,6 +339,50 @@ El sistema usa una implementación estricta basada en `StatusList2021` firmada.
 
 > Nota: la URL con `#<statusListIndex>` es un identificador de entrada, no un endpoint HTTP separado.
 
+## Migraciones de base de datos (issuer)
+
+El servicio `unq-cert-issuer` usa migraciones SQL versionadas para inicializar/actualizar su esquema MySQL.
+
+### Cómo funcionan
+
+- Las migraciones viven en `unq-cert-issuer/src/unq_cert_issuer/db/migrations.py`.
+- Cada migración tiene un `version` (por ejemplo `0001_...`, `0002_...`) y una lista de sentencias SQL.
+- Al iniciar `unq-cert-issuer`, se ejecuta `init_db(...)`, que llama a `run_migrations(...)`.
+- `run_migrations(...)` crea (si no existe) la tabla `schema_migrations`, aplica solo versiones pendientes y registra cada versión aplicada.
+
+Esto hace el proceso idempotente: reiniciar el servicio no re-aplica migraciones ya registradas.
+
+### Ejecución normal (automática)
+
+No hay que correr nada manualmente en el flujo estándar. Con levantar/recrear el issuer alcanza:
+
+```bash
+docker compose up -d --build unq-cert-issuer
+```
+
+### Ejecución manual (si hace falta)
+
+Si necesitás forzar la ejecución de migraciones manualmente (por ejemplo, debugging en entorno dev), podés invocar `init_db` dentro del contenedor del issuer:
+
+```bash
+docker compose run --rm unq-cert-issuer python -c "from unq_cert_issuer.config import IssuerSettings; from unq_cert_issuer.db import init_db; s=IssuerSettings(); init_db(host=s.mysql_host, port=s.mysql_port, db=s.mysql_db, user=s.mysql_user, password=s.mysql_password)"
+```
+
+### Verificar estado de migraciones
+
+Para inspeccionar versiones aplicadas:
+
+```bash
+docker compose exec unq-cert-mysql \
+  mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" -D"$MYSQL_DATABASE" \
+  -e "SELECT version, applied_at FROM schema_migrations ORDER BY version;"
+```
+
+### Notas operativas
+
+- Si una migración falla antes de registrar su versión, quedará pendiente y se reintentará en el próximo arranque.
+- Evitar editar una migración ya aplicada en ambientes compartidos; crear una nueva versión (`0004_...`, `0005_...`) para cambios de esquema.
+
 ## Templates
 
 Los templates definen la estructura del certificado usando placeholders `*|CAMPO|*`:
