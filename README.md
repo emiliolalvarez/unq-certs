@@ -319,6 +319,12 @@ Abrir `https://localhost:8007/certificates`. Permite paginar, filtrar por nombre
 
 El sistema usa una implementación estricta basada en `StatusList2021` firmada.
 
+### Relación con Blockcerts
+
+Blockcerts aporta el estándar, el modelo de datos y librerías de verificación, pero no entrega un backend universal de revocación listo para usar en cualquier despliegue.
+
+En la práctica, cada implementación (como este proyecto) debe construir su propio flujo operativo de revocación: persistencia, endpoints, publicación de estado y validación en su verifier.
+
 ### Qué queda on-chain y qué off-chain
 
 - **On-chain**: el anclaje del certificado emitido (Merkle root + tx hash).
