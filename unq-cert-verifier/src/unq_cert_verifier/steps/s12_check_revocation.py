@@ -116,7 +116,7 @@ def _validate_status_list_credential(payload: dict, *, expected_url: str, ctx: V
 
     did_doc = ctx.did_document or {}
     methods = did_doc.get("verificationMethod", []) if isinstance(did_doc, dict) else []
-    vm = next((m for m in methods if isinstance(m, dict) and m.get("id") == vm_id), None)
+    vm = _find_verification_method(methods, vm_id)
     if vm is None:
         return False, "verificationMethod not present in DID document"
 
@@ -186,3 +186,23 @@ def _parse_signature(proof_value: str) -> Signature:
     if sig_bytes[64] >= 27:
         sig_bytes[64] -= 27
     return Signature(bytes(sig_bytes))
+
+
+def _find_verification_method(methods: list, proof_vm_id: str) -> dict | None:
+    dict_methods = [m for m in methods if isinstance(m, dict)]
+    if not dict_methods:
+        return None
+
+    # Exact match first
+    for method in dict_methods:
+        if method.get("id") == proof_vm_id:
+            return method
+
+    # Fallback by fragment (helps when DID prefix changes but key fragment is stable)
+    if "#" in proof_vm_id:
+        fragment = proof_vm_id.split("#", 1)[1]
+        frag_matches = [m for m in dict_methods if isinstance(m.get("id"), str) and m.get("id", "").split("#", 1)[-1] == fragment]
+        if len(frag_matches) == 1:
+            return frag_matches[0]
+
+    return None
