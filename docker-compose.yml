@@ -193,30 +193,6 @@ services:
       start_period: 10s
       retries: 3
 
-  unq-cert-bfa:
-    build:
-      context: unq-cert-bfa
-      dockerfile: Dockerfile
-    container_name: "${UNQ_CERT_BFA_CONTAINER_NAME:-unq-cert-bfa}"
-    ports:
-      - "30303:30303/tcp"
-      - "30303:30303/udp"
-    environment:
-      BFA_SSH_PASSWORD: "${BFA_SSH_PASSWORD:-bfa123}"
-      BFA_RED: "${BFA_RED:-2}"
-      BFA_PRUNE_UNUSED_NETWORK: "${BFA_PRUNE_UNUSED_NETWORK:-false}"
-    volumes:
-      - bfa_workspace:/workspace
-      - bfa_test2_node:/home/bfa/bfa/test2network/node
-      - bfa_main_node:/home/bfa/bfa/network/node
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "sh", "-c", "find /home/bfa/bfa -name geth.ipc -type s | grep -q ."]
-      interval: 30s
-      timeout: 10s
-      retries: 20
-      start_period: 300s  # Le da 10 minutos para instalarse antes de empezar a chequear
-
 volumes:
   mysql_data:
   bfa_workspace:
