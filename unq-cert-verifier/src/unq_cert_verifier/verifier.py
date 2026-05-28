@@ -74,22 +74,24 @@ def build_verification_pipeline() -> VerificationRunner:
     from .steps.s15_ensure_vm_validity import ensure_verification_method_validity
 
     return VerificationRunner([
-        # Proof Verification
+        # Parse
         StepDefinition("Parse certificate", parse_certificate, []),
+        # Identity + early status gate
+        StepDefinition("Resolve DID", resolve_did, ["Parse certificate"]),
+        StepDefinition("Check revocation", check_revocation, ["Resolve DID"]),
+        # Proof Verification
         StepDefinition("Decode proof", decode_proof, ["Parse certificate"]),
         StepDefinition("Compute local hash", compute_local_hash, ["Parse certificate"]),
-        StepDefinition("Compare hashes", compare_hashes, ["Decode proof", "Compute local hash"]),
-        StepDefinition("Verify Merkle proof", verify_merkle_proof, ["Decode proof"]),
-        StepDefinition("Fetch transaction", fetch_transaction, ["Decode proof"]),
-        StepDefinition("Verify on-chain anchor", verify_on_chain_anchor, ["Fetch transaction", "Decode proof"]),
+        StepDefinition("Compare hashes", compare_hashes, ["Decode proof", "Compute local hash", "Check revocation"]),
+        StepDefinition("Verify Merkle proof", verify_merkle_proof, ["Decode proof", "Check revocation"]),
+        StepDefinition("Fetch transaction", fetch_transaction, ["Decode proof", "Check revocation"]),
+        StepDefinition("Verify on-chain anchor", verify_on_chain_anchor, ["Fetch transaction", "Decode proof", "Check revocation"]),
         # Identity Verification
-        StepDefinition("Resolve DID", resolve_did, ["Parse certificate"]),
-        StepDefinition("Extract public key", extract_public_key, ["Resolve DID"]),
-        StepDefinition("Derive Ethereum address", derive_ethereum_address, ["Extract public key"]),
-        StepDefinition("Compare issuer address", compare_issuer_address, ["Derive Ethereum address", "Fetch transaction"]),
-        StepDefinition("Ensure verification method validity", ensure_verification_method_validity, ["Resolve DID"]),
+        StepDefinition("Extract public key", extract_public_key, ["Resolve DID", "Check revocation"]),
+        StepDefinition("Derive Ethereum address", derive_ethereum_address, ["Extract public key", "Check revocation"]),
+        StepDefinition("Compare issuer address", compare_issuer_address, ["Derive Ethereum address", "Fetch transaction", "Check revocation"]),
+        StepDefinition("Ensure verification method validity", ensure_verification_method_validity, ["Resolve DID", "Check revocation"]),
         # Status Check
-        StepDefinition("Check revocation", check_revocation, []),
-        StepDefinition("Verify validity start date", verify_validity_start, []),
-        StepDefinition("Check expiration", check_expiration, []),
+        StepDefinition("Verify validity start date", verify_validity_start, ["Check revocation"]),
+        StepDefinition("Check expiration", check_expiration, ["Check revocation"]),
     ])
