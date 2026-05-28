@@ -44,10 +44,6 @@ type Config struct {
 
 	RabbitUser     string
 	RabbitPassword string
-
-	BFASSHPassword       string
-	BFARed               string
-	BFAPruneUnusedNetwork string
 }
 
 type composeFile struct {
@@ -75,7 +71,6 @@ const (
 	optAuth
 	optMySQL
 	optRabbit
-	optBFA
 	optRevocation
 	optExit
 )
@@ -89,7 +84,6 @@ const (
 	formAuth
 	formMySQL
 	formRabbit
-	formBFA
 	formRevocation
 )
 
@@ -135,7 +129,6 @@ var menuItems = []string{
 	"Configurar explorer y auth",
 	"Configurar MySQL",
 	"Configurar RabbitMQ",
-	"Configurar BFA",
 	"Configurar revocación",
 	"Salir",
 }
@@ -326,8 +319,6 @@ func mapMenuToForm(opt menuOption) formKind {
 		return formMySQL
 	case optRabbit:
 		return formRabbit
-	case optBFA:
-		return formBFA
 	case optRevocation:
 		return formRevocation
 	default:
@@ -498,12 +489,14 @@ func (m *model) commitInputs() {
 			m.cfg.RabbitUser = val
 		case "RabbitMQ password":
 			m.cfg.RabbitPassword = val
-		case "BFA SSH password":
-			m.cfg.BFASSHPassword = val
-		case "BFA red (1 mainnet, 2 testnet)":
-			m.cfg.BFARed = val
-		case "BFA prune unused network":
-			m.cfg.BFAPruneUnusedNetwork = val
+		case "Capacidad de status list":
+			m.cfg.RevocationListCapacity = val
+		case "Base URL de revocación":
+			m.cfg.RevocationBaseURL = val
+		case "Remap host revocación":
+			m.cfg.RevocationHostRemap = val
+		case "Timeout lookup (segundos)":
+			m.cfg.RevocationTimeoutSeconds = val
 		}
 	}
 }
@@ -677,8 +670,6 @@ func sectionTitle(k formKind) string {
 		return "Seccion: MySQL"
 	case formRabbit:
 		return "Seccion: RabbitMQ"
-	case formBFA:
-		return "Seccion: BFA"
 	case formRevocation:
 		return "Seccion: Revocación de certificado"
 	default:
@@ -720,12 +711,6 @@ func buildFields(cfg *Config, k formKind) []fieldDef {
 		{label: "MySQL password", placeholder: "", value: &cfg.MySQLPassword, required: true, secret: true},
 	}
 	rabbit := []fieldDef{{label: "RabbitMQ user", placeholder: "guest", value: &cfg.RabbitUser}, {label: "RabbitMQ password", placeholder: "guest", value: &cfg.RabbitPassword, secret: true}}
-	bfa := []fieldDef{
-		{label: "BFA SSH password", placeholder: "bfa123", value: &cfg.BFASSHPassword, required: true, secret: true},
-		{label: "BFA red (1 mainnet, 2 testnet)", placeholder: "2", value: &cfg.BFARed, required: true},
-		{label: "BFA prune unused network", placeholder: "false", value: &cfg.BFAPruneUnusedNetwork, required: true},
-	}
-
 	switch k {
 	case formIdentity:
 		return identity
@@ -737,19 +722,16 @@ func buildFields(cfg *Config, k formKind) []fieldDef {
 		return mysql
 	case formRabbit:
 		return rabbit
-	case formBFA:
-		return bfa
 	case formRevocation:
 		return revocation
 	default:
-		all := make([]fieldDef, 0, len(identity)+len(ethereum)+len(auth)+len(revocation)+len(mysql)+len(rabbit)+len(bfa))
+		all := make([]fieldDef, 0, len(identity)+len(ethereum)+len(auth)+len(revocation)+len(mysql)+len(rabbit))
 		all = append(all, identity...)
 		all = append(all, ethereum...)
 		all = append(all, auth...)
 		all = append(all, revocation...)
 		all = append(all, mysql...)
 		all = append(all, rabbit...)
-		all = append(all, bfa...)
 		return all
 	}
 }
@@ -789,9 +771,6 @@ func loadConfig() Config {
 		MySQLPassword:  env["MYSQL_PASSWORD"],
 		RabbitUser:     orDefault(env["RABBITMQ_USER"], "guest"),
 		RabbitPassword: orDefault(env["RABBITMQ_PASSWORD"], "guest"),
-		BFASSHPassword: orDefault(env["BFA_SSH_PASSWORD"], "bfa123"),
-		BFARed:         orDefault(env["BFA_RED"], "2"),
-		BFAPruneUnusedNetwork: orDefault(env["BFA_PRUNE_UNUSED_NETWORK"], "false"),
 	}
 }
 
@@ -1012,9 +991,6 @@ func allOutFiles(cfg Config) []outFile {
 			"{{CHAIN}}":                       cfg.Chain,
 			"{{RABBITMQ_USER}}":               cfg.RabbitUser,
 			"{{RABBITMQ_PASSWORD}}":           cfg.RabbitPassword,
-			"{{BFA_SSH_PASSWORD}}":           cfg.BFASSHPassword,
-			"{{BFA_RED}}":                    cfg.BFARed,
-			"{{BFA_PRUNE_UNUSED_NETWORK}}":   cfg.BFAPruneUnusedNetwork,
 			"{{MYSQL_ROOT_PASSWORD}}":         cfg.MySQLRootPass,
 			"{{MYSQL_DATABASE}}":              cfg.MySQLDatabase,
 			"{{MYSQL_USER}}":                  cfg.MySQLUser,
@@ -1095,12 +1071,6 @@ func envVarsForForm(k formKind, cfg Config) map[string]string {
 			"{{RABBITMQ_USER}}":     cfg.RabbitUser,
 			"{{RABBITMQ_PASSWORD}}": cfg.RabbitPassword,
 		}
-	case formBFA:
-		return map[string]string{
-			"{{BFA_SSH_PASSWORD}}":         cfg.BFASSHPassword,
-			"{{BFA_RED}}":                  cfg.BFARed,
-			"{{BFA_PRUNE_UNUSED_NETWORK}}": cfg.BFAPruneUnusedNetwork,
-		}
 	default:
 		return map[string]string{}
 	}
@@ -1112,7 +1082,7 @@ func filesForForm(k formKind, cfg Config) ([]outFile, error) {
 	case formIdentity:
 		// Guardado parcial de identidad: permite actualizar DID/perfil y .env derivado.
 		return []outFile{all[1], all[2], {dst: ".env", mode: "partial", vars: envVarsForForm(k, cfg)}}, nil
-	case formEthereum, formAuth, formMySQL, formRabbit, formBFA, formRevocation:
+	case formEthereum, formAuth, formMySQL, formRabbit, formRevocation:
 		return []outFile{{dst: ".env", mode: "partial", vars: envVarsForForm(k, cfg)}}, nil
 	default:
 		return all, nil
@@ -1146,9 +1116,6 @@ func writeEnvPartial(vars map[string]string) error {
 		"{{CHAIN}}":                       "CHAIN",
 		"{{RABBITMQ_USER}}":               "RABBITMQ_USER",
 		"{{RABBITMQ_PASSWORD}}":           "RABBITMQ_PASSWORD",
-		"{{BFA_SSH_PASSWORD}}":           "BFA_SSH_PASSWORD",
-		"{{BFA_RED}}":                    "BFA_RED",
-		"{{BFA_PRUNE_UNUSED_NETWORK}}":   "BFA_PRUNE_UNUSED_NETWORK",
 		"{{MYSQL_ROOT_PASSWORD}}":         "MYSQL_ROOT_PASSWORD",
 		"{{MYSQL_DATABASE}}":              "MYSQL_DATABASE",
 		"{{MYSQL_USER}}":                  "MYSQL_USER",
