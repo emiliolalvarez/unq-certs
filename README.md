@@ -324,6 +324,8 @@ El sistema usa una implementación estricta basada en `StatusList2021` firmada.
 - **On-chain**: el anclaje del certificado emitido (Merkle root + tx hash).
 - **Off-chain**: el estado de revocación, publicado como `StatusList2021Credential` firmada por el issuer.
 
+Importante: la lista de revocación **no** se ancla en blockchain en la implementación actual. La confianza del estado de revocación se apoya en la firma criptográfica de la status list y en la resolución DID del issuer.
+
 ### Flujo de revocación
 
 1. Al emitir, el issuer reserva un `statusListIndex` en una lista activa.
@@ -336,6 +338,78 @@ El sistema usa una implementación estricta basada en `StatusList2021` firmada.
    - `certificate_id` es el ID numérico interno de `issued_certificates` (no el UUID del VC).
 4. `GET /status/revocation/{list_number}` devuelve una `StatusList2021Credential` firmada (no un payload ad-hoc).
 5. El verifier (Step 13) descarga esa credential, valida estructura+firma DI y decide revocación leyendo el bit del `statusListIndex`.
+
+### Qué valida criptográficamente el verifier
+
+- Verifica que `proofValue` de la `StatusList2021Credential` corresponde al `verificationMethod` del DID del issuer.
+- La firma cubre el contenido firmado de la credential (incluyendo `credentialSubject.encodedList`), por lo que cualquier alteración invalida la verificación.
+- Si un certificado está revocado (`bit=1`), se falla temprano el paso de revocación y se evitan verificaciones costosas innecesarias.
+
+En resumen: hoy la revocación es **off-chain firmada** (DID + DI), no **on-chain anclada**.
+
+### Diagrama completo del flujo de revocación
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1) Emisión (issuer)                                                          │
+│                                                                              │
+│  unq-cert-issuer                                                             │
+│   ├─ reserva slot en status list (status_lists + certificate_status_entries) │
+│   ├─ inserta credentialStatus en el VC unsigned:                             │
+│   │    - statusListCredential = https://.../status/revocation/{list}         │
+│   │    - statusListIndex = N                                                 │
+│   ├─ firma/ancla certificado (merkle root on-chain)                          │
+│   └─ guarda cert firmado en DB + storage                                     │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+                (click en "Revocar" en microsite)
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2) Acción de revocación (UI -> API)                                          │
+│                                                                              │
+│  Browser (microsite)                                                         │
+│   └─ POST /v1/certificates/{certificate_id}/revoke                           │
+│        └─ nginx microsite (proxy)                                            │
+│             └─ unq-cert-issuer                                               │
+│                  ├─ UPDATE certificate_status_entries.status_id = 1          │
+│                  ├─ set revoked_at / revoked_reason                          │
+│                  └─ incrementa status_lists.version                          │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3) Publicación de status list (issuer)                                       │
+│                                                                              │
+│  Verifier pide: GET /status/revocation/{list_number}                         │
+│   └─ unq-cert-issuer construye StatusList2021Credential                      │
+│       ├─ arma encodedList (bitset comprimido; bit=1 => revocado)             │
+│       ├─ incluye credentialSubject + metadata                                │
+│       ├─ firma credential (DataIntegrityProof.proofValue)                    │
+│       └─ responde JSON firmado                                               │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 4) Verificación (verifier backend)                                           │
+│                                                                              │
+│  unq-cert-verifier (Step revocation, gate temprano)                          │
+│   ├─ resuelve DID del issuer                                                 │
+│   ├─ descarga statusListCredential                                           │
+│   ├─ valida estructura StatusList2021Credential                              │
+│   ├─ valida proofValue contra verificationMethod del DID                     │
+│   ├─ decodifica encodedList                                                  │
+│   ├─ lee bit en statusListIndex                                              │
+│   │    ├─ bit=1 -> FAIL: Certificate is revoked                              │
+│   │    └─ bit=0 -> PASS                                                      │
+│   └─ si FAIL, el resto de chequeos dependientes se omiten (SKIP)             │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 5) Propiedades de confianza                                                  │
+│                                                                              │
+│  - Emisión del certificado: evidencia on-chain (anclaje Merkle).             │
+│  - Estado de revocación: evidencia off-chain firmada (DID + DI).             │
+│  - La status list NO tiene anclaje blockchain en esta versión.               │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
 
 ### Endpoints clave
 
