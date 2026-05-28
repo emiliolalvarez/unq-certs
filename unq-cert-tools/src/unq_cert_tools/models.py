@@ -6,7 +6,7 @@ from pydantic import BaseModel, field_validator
 
 
 class CertificateRequest(BaseModel):
-    template: str | dict[str, Any]
+    template: dict[str, Any]
     recipients: list[dict[str, Any]]
 
     @field_validator("recipients")

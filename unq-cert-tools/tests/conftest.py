@@ -40,8 +40,31 @@ def templates_dir(tmp_path: Path) -> Path:
 
 
 @pytest.fixture()
-def app(tmp_path: Path, templates_dir: Path):
+def app(tmp_path: Path, templates_dir: Path, monkeypatch: pytest.MonkeyPatch):
     import os
+
+    class _FakeExchange:
+        async def publish(self, *_args, **_kwargs):
+            return None
+
+    class _FakeChannel:
+        def __init__(self) -> None:
+            self.default_exchange = _FakeExchange()
+
+        async def declare_queue(self, *_args, **_kwargs):
+            return None
+
+    class _FakeConnection:
+        async def channel(self):
+            return _FakeChannel()
+
+        async def close(self):
+            return None
+
+    async def _fake_connect_robust(*_args, **_kwargs):
+        return _FakeConnection()
+
+    monkeypatch.setattr("aio_pika.connect_robust", _fake_connect_robust)
 
     schema_src = PROJECT_ROOT / "schemas" / "blockcerts-v3.json"
     schema_dst = tmp_path / "schemas" / "blockcerts-v3.json"

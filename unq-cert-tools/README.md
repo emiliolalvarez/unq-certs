@@ -28,13 +28,25 @@ UNQ_ISSUER_ID="did:web:emiliolalvarez.github.io" uvicorn unq_cert_tools.main:app
 
 ### POST /v1/certificates/unsigned
 
-Genera certificados unsigned a partir de un template y una lista de recipients.
+Genera certificados unsigned a partir de un template JSON y una lista de recipients.
+
+`template` debe ser un objeto JSON completo. No acepta nombre de archivo/string.
 
 ```bash
 curl -X POST http://localhost:8004/v1/certificates/unsigned \
   -H "Content-Type: application/json" \
   -d '{
-    "template": "academic-degree",
+    "template": {
+      "@context": ["https://www.w3.org/2018/credentials/v1", "https://w3id.org/blockcerts/v3.1"],
+      "type": ["VerifiableCredential", "BlockcertsCredential"],
+      "issuer": "did:web:example.com",
+      "issuanceDate": "*|DATE|*",
+      "id": "urn:uuid:*|CERTUID|*",
+      "credentialSubject": {
+        "id": "ecdsa-koblitz-pubkey:*|PUBKEY|*",
+        "name": "*|RECIPIENT_NAME|*"
+      }
+    },
     "recipients": [
       {
         "recipient_name": "Juan Pérez",
@@ -54,7 +66,11 @@ Parámetros query:
 
 ### GET /v1/templates
 
-Lista los templates disponibles.
+Lista los templates disponibles. Flujo recomendado:
+
+1. `GET /v1/templates` para obtener nombres.
+2. `GET /v1/templates/{name}` para recuperar el JSON del template elegido.
+3. `POST /v1/certificates/unsigned` enviando ese JSON en `template`.
 
 ### GET /v1/templates/{name}
 

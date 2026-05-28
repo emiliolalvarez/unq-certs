@@ -73,15 +73,19 @@ def test_create_certificates_template_not_found(client):
         "/v1/certificates/unsigned",
         json={"template": "nonexistent", "recipients": [{"foo": "bar"}]},
     )
-    assert resp.status_code == 400
-    assert "not found" in resp.json()["detail"]["message"]
+    assert resp.status_code == 422
 
 
 def test_create_certificates_missing_fields(client):
     resp = client.post(
         "/v1/certificates/unsigned",
         json={
-            "template": "academic-degree",
+            "template": {
+                "credentialSubject": {
+                    "name": "*|RECIPIENT_NAME|*",
+                    "educationalCredentialAwarded": "*|DEGREE_NAME|*",
+                }
+            },
             "recipients": [{"recipient_name": "Test"}],
         },
     )
@@ -92,14 +96,33 @@ def test_create_certificates_missing_fields(client):
 def test_create_certificates_empty_recipients(client):
     resp = client.post(
         "/v1/certificates/unsigned",
-        json={"template": "academic-degree", "recipients": []},
+        json={"template": {"name": "*|RECIPIENT_NAME|*"}, "recipients": []},
     )
     assert resp.status_code == 422
 
 
 def test_create_certificates_multiple_recipients(client):
     body = {
-        "template": "academic-degree",
+        "template": {
+            "@context": ["https://www.w3.org/2018/credentials/v1"],
+            "type": ["VerifiableCredential", "BlockcertsCredential"],
+            "issuer": "did:web:example.com",
+            "issuanceDate": "*|DATE|*",
+            "id": "urn:uuid:*|CERTUID|*",
+            "credentialSubject": {
+                "id": "ecdsa-koblitz-pubkey:*|PUBKEY|*",
+                "name": "*|RECIPIENT_NAME|*",
+                "alumniOf": {"id": "*|ALUMNI_OF|*"},
+                "finalGrade": "*|FINAL_GRADE|*",
+                "educationalCredentialAwarded": "*|DEGREE_NAME|*",
+            },
+            "display": {
+                "contentMediaType": "text/html",
+                "content": "*|DISPLAY_CONTENT|*",
+            },
+            "name": "*|DEGREE_NAME|*",
+            "nonce": "sec:nonce",
+        },
         "recipients": [
             {
                 "recipient_name": "Juan Pérez",

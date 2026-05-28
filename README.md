@@ -246,7 +246,17 @@ Abrir `https://localhost:8007/upload`, seleccionar un template y cargar un CSV c
 curl -sk -X POST https://localhost:8004/v1/certificates/batch \
   -H "Content-Type: application/json" \
   -d '{
-    "template": "academic-degree",
+    "template": {
+      "@context": ["https://www.w3.org/2018/credentials/v1", "https://w3id.org/blockcerts/v3.1"],
+      "type": ["VerifiableCredential", "BlockcertsCredential"],
+      "issuer": "did:web:example.com",
+      "issuanceDate": "*|DATE|*",
+      "id": "urn:uuid:*|CERTUID|*",
+      "credentialSubject": {
+        "id": "ecdsa-koblitz-pubkey:*|PUBKEY|*",
+        "name": "*|RECIPIENT_NAME|*"
+      }
+    },
     "recipients": [{
       "recipient_name": "Juan Pérez",
       "pubkey": "msBCHdwaQ7N2ypBYupkp6uNxtr9Pg76imj",

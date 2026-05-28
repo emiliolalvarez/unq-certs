@@ -32,17 +32,7 @@ async def create_unsigned_certificates(
     validator = request.app.state.validator
     settings = request.app.state.settings
 
-    # Resolve template
-    try:
-        template = engine.resolve(body.template)
-    except TemplateNotFoundError as exc:
-        raise HTTPException(
-            status_code=400,
-            detail={
-                "message": f"Template '{exc.name}' not found",
-                "available": exc.available,
-            },
-        )
+    template = body.template
 
     results: list[CertificateResult] = []
 
