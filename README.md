@@ -125,7 +125,6 @@ Variables requeridas:
 | `BFA_ACCESS_TOKEN` | Token `X-Access-Token` para nodos BFA (solo si `CHAIN=bfa`) |
 | `BLOCKCHAIN_EXPLORER_API_KEY` | API key del explorador (opcional desde que tenemos explorador local) |
 | `BLOCKCHAIN_EXPLORER_BASE_URL` | URL base del explorador API (opcional) |
-| `BLOCKCHAIN_EXPLORER_TX_URL_TEMPLATE` | Template de URL de transacción, placeholder `{tx_hash}` (opcional, explorador local es default) |
 | `VERIFIER_BASE_URL` | URL pública del verificador detrás del microsite (p. ej. `https://microcredenciales.unq.edu.ar/verify`) |
 | `REVOCATION_LIST_CAPACITY` | Capacidad de cada lista de estado (`StatusList2021`) para revocación. |
 | `REVOCATION_BASE_URL` | URL pública base para publicar listas de revocación (p. ej. `https://localhost:8005/status/revocation`). |
