@@ -21,3 +21,4 @@ unq-cert-bfa/private
 unq-cert-bfa/public
 unq-cert-bfa/secret
 unq-cert-bfa/signature
+unq-cert-microsite/dist/
