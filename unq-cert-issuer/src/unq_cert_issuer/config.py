@@ -11,9 +11,10 @@ class IssuerSettings(BaseSettings):
     port: int = 8005
 
     # Ethereum
-    chain: str = "ethereum_sepolia"
+    chain: str = "ethereum"
     chain_id: int = 11155111
     rpc_url: str = ""
+    bfa_access_token: str = ""
     issuing_address: str = ""
     verification_method: str = ""
 

@@ -4,6 +4,7 @@ import hashlib
 
 from unq_cert_issuer.actions.hash import HashAction
 from unq_cert_issuer.actions.build_merkle_tree import BuildMerkleTreeAction
+from unq_cert_issuer.actions.create_transaction import CreateTransactionAction
 from unq_cert_issuer.actions.ensure_balance import EnsureBalanceAction
 from unq_cert_issuer.actions.generate_proofs import GenerateProofsAction, _encode_proof_value
 from unq_cert_issuer.actions.attach_proofs import AttachProofsAction
@@ -62,6 +63,21 @@ def test_ensure_balance_insufficient(mock_settings, mock_ethereum):
     result = EnsureBalanceAction().execute(ctx)
     assert len(result.errors) == 1
     assert "Insufficient" in result.errors[0].message
+
+
+def test_create_transaction_uses_configured_chain_id(mock_settings, mock_ethereum):
+    mock_settings.chain_id = 99118822
+    ctx = PipelineContext(
+        config=mock_settings,
+        ethereum=mock_ethereum,
+        merkle_root_hex="abcd1234",
+    )
+
+    result = CreateTransactionAction().execute(ctx)
+
+    assert result.errors == []
+    assert result.unsigned_tx is not None
+    assert result.unsigned_tx["chainId"] == 99118822
 
 
 def test_encode_proof_value():

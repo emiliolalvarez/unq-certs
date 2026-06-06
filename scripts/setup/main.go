@@ -27,14 +27,15 @@ type Config struct {
 	SepoliaRPCURL  string
 	ChainID        string
 	Chain          string
+	BFAAccessToken string
 	IssuingAddress string
 	PrivateKeyPath string
 
-	ExplorerAPIKey string
-	AuthSecret     string
-	RevocationListCapacity string
-	RevocationBaseURL      string
-	RevocationHostRemap    string
+	ExplorerAPIKey           string
+	AuthSecret               string
+	RevocationListCapacity   string
+	RevocationBaseURL        string
+	RevocationHostRemap      string
 	RevocationTimeoutSeconds string
 
 	MySQLRootPass string
@@ -467,8 +468,10 @@ func (m *model) commitInputs() {
 			m.cfg.SepoliaRPCURL = val
 		case "Chain ID":
 			m.cfg.ChainID = val
-		case "Chain name":
+		case "Chain name", "Chain strategy":
 			m.cfg.Chain = val
+		case "BFA access token":
+			m.cfg.BFAAccessToken = val
 		case "Issuing address":
 			m.cfg.IssuingAddress = val
 		case "Path absoluto a private key":
@@ -688,9 +691,10 @@ func buildFields(cfg *Config, k formKind) []fieldDef {
 		{label: "Public Key Y", placeholder: "", value: &cfg.PublicKeyY, required: true},
 	}
 	ethereum := []fieldDef{
-		{label: "RPC URL", placeholder: "https://sepolia.infura.io/v3/<project-id>", value: &cfg.SepoliaRPCURL, required: true},
+		{label: "RPC URL", placeholder: "https://sepolia.infura.io/v3/<project-id> o http://bfa-node:8545", value: &cfg.SepoliaRPCURL, required: true},
 		{label: "Chain ID", placeholder: "11155111", value: &cfg.ChainID},
-		{label: "Chain name", placeholder: "ethereum_sepolia", value: &cfg.Chain},
+		{label: "Chain strategy", placeholder: "ethereum", value: &cfg.Chain},
+		{label: "BFA access token", placeholder: "", value: &cfg.BFAAccessToken, secret: true},
 		{label: "Issuing address", placeholder: "0x...", value: &cfg.IssuingAddress, required: true, validator: validateEthAddress},
 		{label: "Path absoluto a private key", placeholder: "/home/ubuntu/.certissuer/pk_issuer.txt", value: &cfg.PrivateKeyPath, required: true},
 	}
@@ -747,30 +751,31 @@ func loadConfig() Config {
 	existingName, existingEmail, existingImage, _ := readIssuerProfile()
 	existingKeyX, existingKeyY := readDIDJson()
 	return Config{
-		BaseDomain:     existingDomain,
-		MicrositePort:  orDefault(existingMicrositePort, inferredMicrositePort),
-		IssuerName:     existingName,
-		IssuerEmail:    existingEmail,
-		IssuerImage:    existingImage,
-		PublicKeyX:     existingKeyX,
-		PublicKeyY:     existingKeyY,
-		SepoliaRPCURL:  env["SEPOLIA_RPC_URL"],
-		ChainID:        orDefault(env["CHAIN_ID"], "11155111"),
-		Chain:          orDefault(env["CHAIN"], "ethereum_sepolia"),
-		IssuingAddress: env["ISSUING_ADDRESS"],
-		PrivateKeyPath: env["PRIVATE_KEY_PATH"],
-		ExplorerAPIKey: env["BLOCKCHAIN_EXPLORER_API_KEY"],
-		AuthSecret:     orDefault(env["UNQ_AUTH_SECRET"], randomSecret()),
-		RevocationListCapacity: orDefault(env["REVOCATION_LIST_CAPACITY"], "100000"),
-		RevocationBaseURL:      orDefault(env["REVOCATION_BASE_URL"], "https://localhost:8005/status/revocation"),
-		RevocationHostRemap:    orDefault(env["REVOCATION_HOST_REMAP"], "localhost:8005=unq-cert-issuer:8005"),
+		BaseDomain:               existingDomain,
+		MicrositePort:            orDefault(existingMicrositePort, inferredMicrositePort),
+		IssuerName:               existingName,
+		IssuerEmail:              existingEmail,
+		IssuerImage:              existingImage,
+		PublicKeyX:               existingKeyX,
+		PublicKeyY:               existingKeyY,
+		SepoliaRPCURL:            orDefault(env["BLOCKCHAIN_RPC_URL"], env["SEPOLIA_RPC_URL"]),
+		ChainID:                  orDefault(env["CHAIN_ID"], "11155111"),
+		Chain:                    orDefault(env["CHAIN"], "ethereum"),
+		BFAAccessToken:           env["BFA_ACCESS_TOKEN"],
+		IssuingAddress:           env["ISSUING_ADDRESS"],
+		PrivateKeyPath:           env["PRIVATE_KEY_PATH"],
+		ExplorerAPIKey:           env["BLOCKCHAIN_EXPLORER_API_KEY"],
+		AuthSecret:               orDefault(env["UNQ_AUTH_SECRET"], randomSecret()),
+		RevocationListCapacity:   orDefault(env["REVOCATION_LIST_CAPACITY"], "100000"),
+		RevocationBaseURL:        orDefault(env["REVOCATION_BASE_URL"], "https://localhost:8005/status/revocation"),
+		RevocationHostRemap:      orDefault(env["REVOCATION_HOST_REMAP"], "localhost:8005=unq-cert-issuer:8005"),
 		RevocationTimeoutSeconds: orDefault(env["REVOCATION_TIMEOUT_SECONDS"], "10"),
-		MySQLRootPass:  env["MYSQL_ROOT_PASSWORD"],
-		MySQLDatabase:  orDefault(env["MYSQL_DATABASE"], "certdb"),
-		MySQLUser:      orDefault(env["MYSQL_USER"], "certuser"),
-		MySQLPassword:  env["MYSQL_PASSWORD"],
-		RabbitUser:     orDefault(env["RABBITMQ_USER"], "guest"),
-		RabbitPassword: orDefault(env["RABBITMQ_PASSWORD"], "guest"),
+		MySQLRootPass:            env["MYSQL_ROOT_PASSWORD"],
+		MySQLDatabase:            orDefault(env["MYSQL_DATABASE"], "certdb"),
+		MySQLUser:                orDefault(env["MYSQL_USER"], "certuser"),
+		MySQLPassword:            env["MYSQL_PASSWORD"],
+		RabbitUser:               orDefault(env["RABBITMQ_USER"], "guest"),
+		RabbitPassword:           orDefault(env["RABBITMQ_PASSWORD"], "guest"),
 	}
 }
 
@@ -789,6 +794,9 @@ func validateConfigForSave(cfg Config) error {
 	}
 	if strings.TrimSpace(cfg.SepoliaRPCURL) == "" {
 		return fmt.Errorf("falta RPC URL")
+	}
+	if strings.TrimSpace(cfg.Chain) == "bfa" && strings.TrimSpace(cfg.BFAAccessToken) == "" {
+		return fmt.Errorf("falta BFA access token")
 	}
 	if err := validateEthAddress(cfg.IssuingAddress); err != nil {
 		return fmt.Errorf("issuing address invalida: %w", err)
@@ -981,8 +989,10 @@ func allOutFiles(cfg Config) []outFile {
 	hostRemap := deriveDIDHostRemap(didDomain)
 	return []outFile{
 		{dst: ".env", tmpl: ".env.template", mode: "full", vars: map[string]string{
+			"{{BLOCKCHAIN_RPC_URL}}":          cfg.SepoliaRPCURL,
 			"{{SEPOLIA_RPC_URL}}":             cfg.SepoliaRPCURL,
 			"{{CHAIN_ID}}":                    cfg.ChainID,
+			"{{BFA_ACCESS_TOKEN}}":            cfg.BFAAccessToken,
 			"{{BLOCKCHAIN_EXPLORER_API_KEY}}": cfg.ExplorerAPIKey,
 			"{{PRIVATE_KEY_PATH}}":            cfg.PrivateKeyPath,
 			"{{DID_DOMAIN}}":                  didDomain,
@@ -1035,17 +1045,19 @@ func envVarsForForm(k formKind, cfg Config) map[string]string {
 	case formIdentity:
 		didDomain := cfg.didDomain()
 		return map[string]string{
-			"{{DID_DOMAIN}}":        didDomain,
+			"{{DID_DOMAIN}}":         didDomain,
 			"{{DID_WEB_HOST_REMAP}}": deriveDIDHostRemap(didDomain),
-			"{{VERIFIER_BASE_URL}}": cfg.verifierBaseURL(),
+			"{{VERIFIER_BASE_URL}}":  cfg.verifierBaseURL(),
 		}
 	case formEthereum:
 		return map[string]string{
-			"{{SEPOLIA_RPC_URL}}":  cfg.SepoliaRPCURL,
-			"{{CHAIN_ID}}":         cfg.ChainID,
-			"{{CHAIN}}":            cfg.Chain,
-			"{{ISSUING_ADDRESS}}":  cfg.IssuingAddress,
-			"{{PRIVATE_KEY_PATH}}": cfg.PrivateKeyPath,
+			"{{BLOCKCHAIN_RPC_URL}}": cfg.SepoliaRPCURL,
+			"{{SEPOLIA_RPC_URL}}":    cfg.SepoliaRPCURL,
+			"{{CHAIN_ID}}":           cfg.ChainID,
+			"{{CHAIN}}":              cfg.Chain,
+			"{{BFA_ACCESS_TOKEN}}":   cfg.BFAAccessToken,
+			"{{ISSUING_ADDRESS}}":    cfg.IssuingAddress,
+			"{{PRIVATE_KEY_PATH}}":   cfg.PrivateKeyPath,
 		}
 	case formAuth:
 		return map[string]string{
@@ -1106,8 +1118,10 @@ func generateSelectedFiles(files []outFile) error {
 
 func writeEnvPartial(vars map[string]string) error {
 	keyByPlaceholder := map[string]string{
+		"{{BLOCKCHAIN_RPC_URL}}":          "BLOCKCHAIN_RPC_URL",
 		"{{SEPOLIA_RPC_URL}}":             "SEPOLIA_RPC_URL",
 		"{{CHAIN_ID}}":                    "CHAIN_ID",
+		"{{BFA_ACCESS_TOKEN}}":            "BFA_ACCESS_TOKEN",
 		"{{BLOCKCHAIN_EXPLORER_API_KEY}}": "BLOCKCHAIN_EXPLORER_API_KEY",
 		"{{PRIVATE_KEY_PATH}}":            "PRIVATE_KEY_PATH",
 		"{{DID_DOMAIN}}":                  "DID_DOMAIN",

@@ -11,8 +11,14 @@ logger = logging.getLogger("unq_cert_issuer.ethereum")
 class EthereumConnector:
     """Thin wrapper around web3.py v7+ for Ethereum RPC operations."""
 
-    def __init__(self, rpc_url: str) -> None:
-        self.w3 = Web3(HTTPProvider(rpc_url))
+    def __init__(self, rpc_url: str, headers: dict[str, str] | None = None) -> None:
+        provider_headers = {"Content-Type": "application/json", **headers} if headers else None
+        provider = (
+            HTTPProvider(rpc_url, request_kwargs={"headers": provider_headers})
+            if provider_headers
+            else HTTPProvider(rpc_url)
+        )
+        self.w3 = Web3(provider)
 
     def is_connected(self) -> bool:
         return self.w3.is_connected()
