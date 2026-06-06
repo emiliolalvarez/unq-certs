@@ -11,8 +11,10 @@ class VerifierSettings(BaseSettings):
     port: int = 8006
 
     # Blockchain
+    chain: str = "ethereum"
     chain_id: int = 11155111  # Sepolia
     rpc_url: str = ""
+    bfa_access_token: str = ""
 
     # Explorer API (fallback)
     explorer_service: str = "etherscan"

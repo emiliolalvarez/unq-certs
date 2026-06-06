@@ -18,7 +18,10 @@ class TransactionData:
 
 
 async def fetch_transaction_rpc(
-    client: httpx.AsyncClient, rpc_url: str, tx_hash: str
+    client: httpx.AsyncClient,
+    rpc_url: str,
+    tx_hash: str,
+    headers: dict[str, str] | None = None,
 ) -> TransactionData:
     """Fetch transaction via JSON-RPC eth_getTransactionByHash."""
     payload = {
@@ -27,7 +30,10 @@ async def fetch_transaction_rpc(
         "params": [tx_hash if tx_hash.startswith("0x") else f"0x{tx_hash}"],
         "id": 1,
     }
-    response = await client.post(rpc_url, json=payload)
+    request_kwargs = {"json": payload}
+    if headers is not None:
+        request_kwargs["headers"] = headers
+    response = await client.post(rpc_url, **request_kwargs)
     response.raise_for_status()
     result = response.json()
 

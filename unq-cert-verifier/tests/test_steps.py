@@ -128,6 +128,7 @@ async def test_s05_merkle_invalid(base_ctx):
 
 async def test_s07_anchor_match(base_ctx):
     from unq_cert_verifier.steps.s07_verify_on_chain_anchor import verify_on_chain_anchor
+    base_ctx.anchor_chain_id = base_ctx.settings.chain_id
     base_ctx.merkle_root = "abcd1234"
     base_ctx.tx_input = "0xabcd1234"
     result = await verify_on_chain_anchor(base_ctx)
@@ -136,10 +137,22 @@ async def test_s07_anchor_match(base_ctx):
 
 async def test_s07_anchor_mismatch(base_ctx):
     from unq_cert_verifier.steps.s07_verify_on_chain_anchor import verify_on_chain_anchor
+    base_ctx.anchor_chain_id = base_ctx.settings.chain_id
     base_ctx.merkle_root = "abcd1234"
     base_ctx.tx_input = "0xdeadbeef"
     result = await verify_on_chain_anchor(base_ctx)
     assert result.status == StepStatus.FAIL
+
+
+async def test_s07_chain_id_mismatch_fails_before_accepting_anchor(base_ctx):
+    from unq_cert_verifier.steps.s07_verify_on_chain_anchor import verify_on_chain_anchor
+    base_ctx.settings.chain_id = 99118822
+    base_ctx.anchor_chain_id = 11155111
+    base_ctx.merkle_root = "abcd1234"
+    base_ctx.tx_input = "0xabcd1234"
+    result = await verify_on_chain_anchor(base_ctx)
+    assert result.status == StepStatus.FAIL
+    assert "chain_id mismatch" in result.message
 
 
 # ─── Step 9: Extract public key ─────────────────────────────────────────
@@ -403,9 +416,75 @@ async def test_s13_not_expired(base_ctx):
 
 # ─── Step 6: Fetch transaction (mocked) ─────────────────────────────────
 
+def _rpc_transaction_response() -> MagicMock:
+    response = MagicMock()
+    response.json.return_value = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+            "hash": "0xabc123",
+            "from": "0x8f64f436d9c0806a7662df1541a47e5ff3e36923",
+            "input": "0xabcd1234",
+            "blockNumber": "0x1",
+        },
+    }
+    return response
+
+
+async def test_s06_bfa_rpc_uses_access_token_header(base_ctx):
+    from unq_cert_verifier.steps.s06_fetch_transaction import fetch_transaction
+
+    base_ctx.settings.chain = "bfa"
+    base_ctx.settings.chain_id = 99118822
+    base_ctx.settings.bfa_access_token = "secret-token"
+    base_ctx.anchor_chain_id = 99118822
+    base_ctx.tx_hash = "0xabc123"
+    base_ctx.http_client.post.return_value = _rpc_transaction_response()
+
+    result = await fetch_transaction(base_ctx)
+
+    assert result.status == StepStatus.PASS
+    _, kwargs = base_ctx.http_client.post.call_args
+    assert kwargs["headers"] == {
+        "Content-Type": "application/json",
+        "X-Access-Token": "secret-token",
+    }
+
+
+async def test_s06_ethereum_rpc_does_not_use_custom_headers(base_ctx):
+    from unq_cert_verifier.steps.s06_fetch_transaction import fetch_transaction
+
+    base_ctx.settings.chain = "ethereum"
+    base_ctx.settings.chain_id = 11155111
+    base_ctx.anchor_chain_id = 11155111
+    base_ctx.tx_hash = "0xabc123"
+    base_ctx.http_client.post.return_value = _rpc_transaction_response()
+
+    result = await fetch_transaction(base_ctx)
+
+    assert result.status == StepStatus.PASS
+    _, kwargs = base_ctx.http_client.post.call_args
+    assert "headers" not in kwargs
+
+
+async def test_s06_chain_id_mismatch_fails_before_rpc(base_ctx):
+    from unq_cert_verifier.steps.s06_fetch_transaction import fetch_transaction
+
+    base_ctx.settings.chain_id = 99118822
+    base_ctx.anchor_chain_id = 11155111
+    base_ctx.tx_hash = "0xabc123"
+
+    result = await fetch_transaction(base_ctx)
+
+    assert result.status == StepStatus.FAIL
+    assert "chain_id mismatch" in result.message
+    base_ctx.http_client.post.assert_not_called()
+
+
 async def test_s06_no_rpc_no_explorer(base_ctx):
     from unq_cert_verifier.steps.s06_fetch_transaction import fetch_transaction
     base_ctx.tx_hash = "0xabc123"
+    base_ctx.anchor_chain_id = base_ctx.settings.chain_id
     base_ctx.settings.rpc_url = ""
     base_ctx.settings.explorer_base_url = ""
     base_ctx.settings.explorer_api_key = ""
