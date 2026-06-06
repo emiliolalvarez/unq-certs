@@ -7,7 +7,6 @@ export interface CertificateSummary {
   merkle_root_short: string | null
   tx_hash: string | null
   tx_hash_short: string | null
-  tx_explorer_url: string | null
   chain_type: string
   filename: string
   recipient_name: string

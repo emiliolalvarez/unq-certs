@@ -50,8 +50,6 @@ from .microsite_models import (
     VerifyUrlResponse,
     short_hash,
 )
-from .services.explorer_url import build_tx_explorer_url
-
 router = APIRouter()
 
 
@@ -148,9 +146,6 @@ async def list_certificates(
             merkle_root_short=short_hash(item.merkle_root),
             tx_hash=item.tx_hash,
             tx_hash_short=short_hash(item.tx_hash),
-            tx_explorer_url=build_tx_explorer_url(
-                settings.explorer_tx_url_template, item.tx_hash
-            ),
             chain_type=item.chain_type,
             filename=item.filename,
             recipient_name=item.recipient_name,

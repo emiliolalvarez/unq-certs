@@ -8,11 +8,11 @@ Implementación limpia del ecosistema [Blockcerts](https://www.blockcerts.org/) 
 
 | Servicio | Puerto | Descripción |
 |----------|--------|-------------|
-| **unq-cert-microsite** | 8007 (HTTPS) | SPA React: carga de CSV y listado de certificados emitidos |
+| **unq-cert-microsite** | 8007 (HTTPS) | SPA React: carga de CSV, listado de certificados, explorador de transacciones EVM |
 | **unq-cert-auth** | 8010 (HTTP interno) | Autenticación del microsite (login, sesión JWT en cookie, gestión de usuarios) |
 | **unq-cert-tools** | 8004 (HTTPS) | Genera certificados unsigned a partir de templates con placeholders |
-| **unq-cert-issuer** | 8005 (HTTPS) | Firma certificados y los ancla en Ethereum |
-| **unq-cert-verifier** | 8006 (HTTPS) | Verifica certificados con 15 pasos + UI con diploma |
+| **unq-cert-issuer** | 8005 (HTTPS) | Firma certificados y los ancla en Ethereum o BFA |
+| **unq-cert-verifier** | 8006 (HTTPS) | Verifica certificados (Ethereum + BFA) con 15 pasos + UI con diploma |
 | **unq-did-resolver** | 8003 (HTTPS) | Resuelve identidades DID:web |
 | **unq-cert-rabbitmq** | 5672 / 15672 | Cola de mensajes (cert-tools → cert-issuer) |
 | **unq-cert-mysql** | 3306 | Persistencia de certificados emitidos y usuarios del microsite/auth |
@@ -114,16 +114,18 @@ Variables requeridas:
 
 | Variable | Descripción |
 |----------|-------------|
-| `SEPOLIA_RPC_URL` | URL del nodo Ethereum |
-| `CHAIN_ID` | ID numérico de la red (p. ej. `11155111` para Sepolia) |
+| `SEPOLIA_RPC_URL` | URL del nodo Ethereum/Sepolia (fallback si no se especifica `BLOCKCHAIN_RPC_URL`) |
+| `BLOCKCHAIN_RPC_URL` | URL del nodo RPC — genérica, reemplaza a `SEPOLIA_RPC_URL` cuando se define |
+| `CHAIN_ID` | ID numérico de la red (p. ej. `11155111` para Sepolia, `99118822` para BFA testnet) |
+| `CHAIN` | Estrategia de blockchain: `ethereum` (clásico, default) o `bfa` |
 | `ISSUER_ID` | DID del emisor (p. ej. `did:web:example.com`) |
 | `ISSUING_ADDRESS` | Dirección pública del emisor |
 | `VERIFICATION_METHOD` | DID del emisor + key fragment |
 | `PRIVATE_KEY_PATH` | Path al archivo con la clave privada hex |
-| `CHAIN` | Identificador de red (p. ej. `ethereum_sepolia`) |
-| `BLOCKCHAIN_EXPLORER_API_KEY` | API key del explorador |
-| `BLOCKCHAIN_EXPLORER_BASE_URL` | URL base del explorador API |
-| `BLOCKCHAIN_EXPLORER_TX_URL_TEMPLATE` | Template de URL de transacción (placeholder: `{tx_hash}`) |
+| `BFA_ACCESS_TOKEN` | Token `X-Access-Token` para nodos BFA (solo si `CHAIN=bfa`) |
+| `BLOCKCHAIN_EXPLORER_API_KEY` | API key del explorador (opcional desde que tenemos explorador local) |
+| `BLOCKCHAIN_EXPLORER_BASE_URL` | URL base del explorador API (opcional) |
+| `BLOCKCHAIN_EXPLORER_TX_URL_TEMPLATE` | Template de URL de transacción, placeholder `{tx_hash}` (opcional, explorador local es default) |
 | `VERIFIER_BASE_URL` | URL pública del verificador detrás del microsite (p. ej. `https://microcredenciales.unq.edu.ar/verify`) |
 | `REVOCATION_LIST_CAPACITY` | Capacidad de cada lista de estado (`StatusList2021`) para revocación. |
 | `REVOCATION_BASE_URL` | URL pública base para publicar listas de revocación (p. ej. `https://localhost:8005/status/revocation`). |
@@ -185,6 +187,80 @@ node publicKeyJwk.js --pk "$(cat /ruta/a/pk_issuer.txt)"
 ```
 
 La salida es el objeto JWK público (`kty`, `crv`, `x`, `y`) para copiar en `shared/did/did.json`.
+
+## Soporte multi-blockchain (Ethereum + BFA)
+
+El sistema soporta dos estrategias de blockchain definidas por la variable `CHAIN`:
+
+| Estrategia | `CHAIN` | Redes | RPC |
+|------------|---------|-------|-----|
+| Ethereum clásico | `ethereum` | Sepolia (testnet), Ethereum mainnet | JSON-RPC estándar |
+| BFA (Blockchain Federal Argentina) | `bfa` | BFA testnet, BFA mainnet | JSON-RPC con header `X-Access-Token` |
+
+### Cómo se selecciona
+
+Se configura desde `.env`:
+
+```env
+CHAIN=bfa                              # ethereum | bfa
+CHAIN_ID=99118822                      # 11155111 (Sepolia) | 99118822 (BFA testnet)
+BLOCKCHAIN_RPC_URL=http://host:8545    # URL del nodo
+BFA_ACCESS_TOKEN=...                   # Solo si CHAIN=bfa
+```
+
+- `CHAIN` define el comportamiento del issuer y verifier (headers HTTP, validaciones).
+- `CHAIN_ID` se valida contra el `chainId` real del nodo al iniciar.
+- `BLOCKCHAIN_RPC_URL` es genérica; si no se define, cae a `SEPOLIA_RPC_URL`.
+
+### BFA es POA Chain
+
+BFA (como BSC, Polygon, etc.) usa **Proof of Authority**, no Proof of Work. Esto significa que el campo `extraData` de cada bloque tiene más de 32 bytes (97 en BFA). web3.py por default rechaza estos bloques.
+
+Se agregó `ExtraDataToPOAMiddleware` en `EthereumConnector` para limpiar ese campo antes de la validación. Sin este middleware, operaciones como `w3.eth.get_block()` fallan silenciosamente y devuelven `timestamp: null`.
+
+### Verifier: validación de `anchor_chain_id`
+
+El verifier contrasta el `CHAIN_ID` configurado contra el `chainId` anclado en la transacción on-chain antes de fetch y antes de verificar el anchor. Si no coinciden, el paso falla inmediatamente:
+
+```
+Step 06: Fetch transaction → FAIL: anchor chain_id 99118822
+         does not match configured chain_id 11155111
+```
+
+Esto previene usar una transacción de una red distinta a la configurada (ej: pasar una tx de BFA mainnet como si fuera de testnet).
+
+## Explorador de transacciones local
+
+El sistema incluye un explorador de transacciones EVM local, reemplazando a Etherscan como destino principal para visualizar transacciones.
+
+### Backend
+
+`GET /v1/microsite/transactions/{tx_hash}` devuelve detalle normalizado de la transacción, receipt y bloque:
+
+```json
+{
+  "hash": "0x7b01f8...",
+  "status": "success",
+  "block_number": 38621502,
+  "confirmations": 529,
+  "timestamp": 1780716693,
+  "from_address": "0x6CC5...",
+  "fee_wei": "23176000000000",
+  "chain": "bfa",
+  "chain_id": 99118822
+}
+```
+
+- Acepta `tx_hash` con o sin prefijo `0x`.
+- Valores wei/gas viajan como **strings** (no números) para evitar pérdida de precisión al serializar `BigInt` en JavaScript.
+- Si el receipt no tiene `effectiveGasPrice` (transacciones legacy), calcula la tarifa con `gasPrice`.
+
+### Frontend
+
+- Ruta: `/transactions/:txHash` (bajo autenticación del microsite).
+- Vista tipo Etherscan: hash, estado, bloque, confirmaciones, timestamp, origen/destino, valor, gas, tarifa, input data.
+- `TxLink` en el listado de certificados apunta a esta ruta local en lugar del explorador externo.
+- Funciona para cualquier EVM chain (Ethereum, BFA, etc.) sin cambios.
 
 ## Generar certificado TLS (self-signed)
 
@@ -293,6 +369,8 @@ El cert firmado se guarda en `shared/blockchain_certificates/<uuid>.json`.
 **Opción A: Via UI web**
 
 Abrir `https://localhost:8006` y arrastrar el archivo JSON del cert firmado.
+
+El verifier valida automáticamente el `chainId` de la transacción contra el configurado en `.env` (protección contra mezclar redes).
 
 **Opción B: Via QR (generado en el PDF)**
 
@@ -504,7 +582,7 @@ Ver `unq-cert-tools/templates/academic-degree.json` como ejemplo.
 | 3 | Compute local hash (URDNA2015 + SHA-256) | Proof |
 | 4 | Compare hashes | Proof |
 | 5 | Verify Merkle proof | Proof |
-| 6 | Fetch transaction (RPC + explorer fallback) | Proof |
+| 6 | Fetch transaction (RPC con headers BFA + explorer fallback) | Proof |
 | 7 | Verify on-chain anchor | Proof |
 | 8 | Resolve DID + fetch issuer profile | Identity |
 | 9 | Extract public key (JWK o koblitz) | Identity |
@@ -524,11 +602,11 @@ Los servicios requieren Python 3.11. Si el entorno local tiene una versión ante
 docker run --rm -v "$PWD/unq-cert-tools:/app" -w /app python:3.11-slim \
   bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"
 
-# unq-cert-issuer (56 tests)
+# unq-cert-issuer (79 tests)
 docker run --rm -v "$PWD/unq-cert-issuer:/app" -w /app python:3.11-slim \
   bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"
 
-# unq-cert-verifier (42 tests)
+# unq-cert-verifier (49 tests)
 docker run --rm -v "$PWD/unq-cert-verifier:/app" -w /app python:3.11-slim \
   bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"
 ```

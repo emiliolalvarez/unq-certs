@@ -11,7 +11,6 @@ class CertificateSummaryDTO(BaseModel):
     merkle_root_short: str | None   # "0xabc1...ef34" o None
     tx_hash: str | None
     tx_hash_short: str | None       # "0x1a2b...3c4d" o None
-    tx_explorer_url: str | None
     chain_type: str
     filename: str
     recipient_name: str             # "" si no existe

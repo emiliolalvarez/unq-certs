@@ -68,7 +68,7 @@ export default function CertificatesTable({ items, loading, onRevoked }: Certifi
                   <HashCell value={cert.merkle_root} short={cert.merkle_root_short} label="Merkle Root" />
                 </td>
                 <td style={tdStyle}>
-                  <TxLink txHash={cert.tx_hash} url={cert.tx_explorer_url} short={cert.tx_hash_short} />
+                  <TxLink txHash={cert.tx_hash} short={cert.tx_hash_short} />
                 </td>
                 <td style={tdStyle}>{cert.chain_type}</td>
                 <td style={tdStyle}>{statusLabel(cert.status)}</td>

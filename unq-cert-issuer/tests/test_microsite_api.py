@@ -23,8 +23,6 @@ from unq_cert_issuer.microsite_routes import router
 # Helpers
 # ---------------------------------------------------------------------------
 
-DEFAULT_TEMPLATE = "https://sepolia.etherscan.io/tx/{tx_hash}"
-
 LONG_MERKLE = "0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234ef34ab"
 LONG_TX = "0x1a2b3c4d5e6f7890aabbccddeeff00112233445566778899aabbccddeeff3c4d"
 
@@ -48,12 +46,10 @@ def _make_summary(
 
 
 def _make_settings(
-    template: str = DEFAULT_TEMPLATE,
     signed_certs_dir: str = "/tmp/test_certs",
     verifier_base_url: str = "https://localhost:8002/index.html",
 ) -> MagicMock:
     settings = MagicMock()
-    settings.explorer_tx_url_template = template
     settings.signed_certs_dir = signed_certs_dir
     settings.verifier_base_url = verifier_base_url
     return settings
@@ -131,35 +127,6 @@ def test_list_with_items_short_hash_format():
     # tx_hash_short: same pattern
     assert item["tx_hash_short"] == f"{LONG_TX[:6]}...{LONG_TX[-4:]}"
     assert item["status"] == "active"
-
-
-def test_tx_explorer_url_built_correctly():
-    """tx_explorer_url construida correctamente con el template por defecto."""
-    summary = _make_summary(tx_hash=LONG_TX)
-    mock_repo = MagicMock()
-    mock_repo.list_page.return_value = CertificatePage(items=[summary], next_cursor=None)
-
-    app = _make_app(mock_repo)
-    resp = _get(app, "/v1/microsite/certificates", mock_repo)
-
-    assert resp.status_code == 200
-    item = resp.json()["items"][0]
-    assert item["tx_explorer_url"] == f"https://sepolia.etherscan.io/tx/{LONG_TX}"
-
-
-def test_tx_hash_null_gives_null_explorer_url():
-    """tx_hash=null en BD → tx_explorer_url=null en respuesta."""
-    summary = _make_summary(tx_hash=None)
-    mock_repo = MagicMock()
-    mock_repo.list_page.return_value = CertificatePage(items=[summary], next_cursor=None)
-
-    app = _make_app(mock_repo)
-    resp = _get(app, "/v1/microsite/certificates", mock_repo)
-
-    assert resp.status_code == 200
-    item = resp.json()["items"][0]
-    assert item["tx_hash"] is None
-    assert item["tx_explorer_url"] is None
 
 
 def test_limit_zero_returns_422():

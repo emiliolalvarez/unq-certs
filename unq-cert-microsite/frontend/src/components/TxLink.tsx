@@ -1,9 +1,7 @@
 import { CSSProperties } from 'react'
-import { Link } from 'react-router-dom'
 
 interface TxLinkProps {
   txHash: string | null
-  url: string | null
   short: string | null
 }
 
@@ -18,12 +16,14 @@ export default function TxLink({ txHash, short }: TxLinkProps) {
   if (txHash === null) return <span>—</span>
 
   return (
-    <Link
-      to={`/transactions/${txHash}`}
+    <a
+      href={`/transactions/${txHash}`}
+      target="_blank"
+      rel="noopener noreferrer"
       style={linkStyle}
       title={txHash}
     >
       {short ?? txHash}
-    </Link>
+    </a>
   )
 }
