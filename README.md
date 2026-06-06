@@ -114,8 +114,7 @@ Variables requeridas:
 
 | Variable | Descripción |
 |----------|-------------|
-| `SEPOLIA_RPC_URL` | URL del nodo Ethereum/Sepolia (fallback si no se especifica `BLOCKCHAIN_RPC_URL`) |
-| `BLOCKCHAIN_RPC_URL` | URL del nodo RPC — genérica, reemplaza a `SEPOLIA_RPC_URL` cuando se define |
+| `BLOCKCHAIN_RPC_URL` | URL del nodo RPC |
 | `CHAIN_ID` | ID numérico de la red (p. ej. `11155111` para Sepolia, `99118822` para BFA testnet) |
 | `CHAIN` | Estrategia de blockchain: `ethereum` (clásico, default) o `bfa` |
 | `ISSUER_ID` | DID del emisor (p. ej. `did:web:example.com`) |
@@ -209,7 +208,7 @@ BFA_ACCESS_TOKEN=...                   # Solo si CHAIN=bfa
 
 - `CHAIN` define el comportamiento del issuer y verifier (headers HTTP, validaciones).
 - `CHAIN_ID` se valida contra el `chainId` real del nodo al iniciar.
-- `BLOCKCHAIN_RPC_URL` es genérica; si no se define, cae a `SEPOLIA_RPC_URL`.
+- `BLOCKCHAIN_RPC_URL` define el nodo RPC a usar.
 
 ### BFA es POA Chain
 

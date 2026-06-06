@@ -24,7 +24,7 @@ type Config struct {
 	PublicKeyX    string
 	PublicKeyY    string
 
-	SepoliaRPCURL  string
+	RPCURL         string
 	ChainID        string
 	Chain          string
 	BFAAccessToken string
@@ -465,7 +465,7 @@ func (m *model) commitInputs() {
 		case "Public Key Y":
 			m.cfg.PublicKeyY = val
 		case "RPC URL":
-			m.cfg.SepoliaRPCURL = val
+			m.cfg.RPCURL = val
 		case "Chain ID":
 			m.cfg.ChainID = val
 		case "Chain name", "Chain strategy":
@@ -691,7 +691,7 @@ func buildFields(cfg *Config, k formKind) []fieldDef {
 		{label: "Public Key Y", placeholder: "", value: &cfg.PublicKeyY, required: true},
 	}
 	ethereum := []fieldDef{
-		{label: "RPC URL", placeholder: "https://sepolia.infura.io/v3/<project-id> o http://bfa-node:8545", value: &cfg.SepoliaRPCURL, required: true},
+		{label: "RPC URL", placeholder: "https://sepolia.infura.io/v3/<project-id> o http://bfa-node:8545", value: &cfg.RPCURL, required: true},
 		{label: "Chain ID", placeholder: "11155111", value: &cfg.ChainID},
 		{label: "Chain strategy", placeholder: "ethereum", value: &cfg.Chain},
 		{label: "BFA access token", placeholder: "", value: &cfg.BFAAccessToken, secret: true},
@@ -758,7 +758,7 @@ func loadConfig() Config {
 		IssuerImage:              existingImage,
 		PublicKeyX:               existingKeyX,
 		PublicKeyY:               existingKeyY,
-		SepoliaRPCURL:            orDefault(env["BLOCKCHAIN_RPC_URL"], env["SEPOLIA_RPC_URL"]),
+		RPCURL:                    env["BLOCKCHAIN_RPC_URL"],
 		ChainID:                  orDefault(env["CHAIN_ID"], "11155111"),
 		Chain:                    orDefault(env["CHAIN"], "ethereum"),
 		BFAAccessToken:           env["BFA_ACCESS_TOKEN"],
@@ -792,7 +792,7 @@ func validateConfigForSave(cfg Config) error {
 	if strings.TrimSpace(cfg.PublicKeyX) == "" || strings.TrimSpace(cfg.PublicKeyY) == "" {
 		return fmt.Errorf("faltan coordenadas de public key (X/Y)")
 	}
-	if strings.TrimSpace(cfg.SepoliaRPCURL) == "" {
+	if strings.TrimSpace(cfg.RPCURL) == "" {
 		return fmt.Errorf("falta RPC URL")
 	}
 	if strings.TrimSpace(cfg.Chain) == "bfa" && strings.TrimSpace(cfg.BFAAccessToken) == "" {
@@ -989,8 +989,7 @@ func allOutFiles(cfg Config) []outFile {
 	hostRemap := deriveDIDHostRemap(didDomain)
 	return []outFile{
 		{dst: ".env", tmpl: ".env.template", mode: "full", vars: map[string]string{
-			"{{BLOCKCHAIN_RPC_URL}}":          cfg.SepoliaRPCURL,
-			"{{SEPOLIA_RPC_URL}}":             cfg.SepoliaRPCURL,
+			"{{BLOCKCHAIN_RPC_URL}}":          cfg.RPCURL,
 			"{{CHAIN_ID}}":                    cfg.ChainID,
 			"{{BFA_ACCESS_TOKEN}}":            cfg.BFAAccessToken,
 			"{{BLOCKCHAIN_EXPLORER_API_KEY}}": cfg.ExplorerAPIKey,
@@ -1051,8 +1050,7 @@ func envVarsForForm(k formKind, cfg Config) map[string]string {
 		}
 	case formEthereum:
 		return map[string]string{
-			"{{BLOCKCHAIN_RPC_URL}}": cfg.SepoliaRPCURL,
-			"{{SEPOLIA_RPC_URL}}":    cfg.SepoliaRPCURL,
+			"{{BLOCKCHAIN_RPC_URL}}": cfg.RPCURL,
 			"{{CHAIN_ID}}":           cfg.ChainID,
 			"{{CHAIN}}":              cfg.Chain,
 			"{{BFA_ACCESS_TOKEN}}":   cfg.BFAAccessToken,
@@ -1119,7 +1117,6 @@ func generateSelectedFiles(files []outFile) error {
 func writeEnvPartial(vars map[string]string) error {
 	keyByPlaceholder := map[string]string{
 		"{{BLOCKCHAIN_RPC_URL}}":          "BLOCKCHAIN_RPC_URL",
-		"{{SEPOLIA_RPC_URL}}":             "SEPOLIA_RPC_URL",
 		"{{CHAIN_ID}}":                    "CHAIN_ID",
 		"{{BFA_ACCESS_TOKEN}}":            "BFA_ACCESS_TOKEN",
 		"{{BLOCKCHAIN_EXPLORER_API_KEY}}": "BLOCKCHAIN_EXPLORER_API_KEY",
