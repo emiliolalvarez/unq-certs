@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { fetchTransactionDetail } from '../api/certificates'
 import type { TransactionDetail } from '../types'
 
@@ -58,8 +58,7 @@ export default function TransactionPage() {
 
   return (
     <main style={{ maxWidth: 1100, margin: '32px auto', padding: '0 16px' }}>
-      <Link to="/certificates" style={{ color: '#003366' }}>← Volver a certificados</Link>
-      <h1 style={{ color: '#003366', marginTop: 16 }}>Transaction Details</h1>
+      <h1 style={{ color: '#003366' }}>Transaction Details</h1>
       {loading && <div style={cardStyle}>Loading transaction...</div>}
       {error && <div style={{ ...cardStyle, color: '#c0392b' }}>Could not load transaction: {error}</div>}
       {tx && (

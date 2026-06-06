@@ -31,7 +31,7 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/upload" element={<ProtectedRoute><UploadPage /></ProtectedRoute>} />
             <Route path="/certificates" element={<ProtectedRoute><CertificatesPage /></ProtectedRoute>} />
-            <Route path="/transactions/:txHash" element={<ProtectedRoute><TransactionPage /></ProtectedRoute>} />
+            <Route path="/transactions/:txHash" element={<TransactionPage />} />
             <Route path="/account" element={<ProtectedRoute><AccountPage /></ProtectedRoute>} />
             <Route path="/users" element={<ProtectedRoute><UsersPage /></ProtectedRoute>} />
           </Routes>

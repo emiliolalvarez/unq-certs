@@ -22,6 +22,11 @@ from .verifier import build_verification_pipeline
 router = APIRouter()
 
 
+def _local_transaction_url(tx_hash: str) -> str:
+    tx_id = tx_hash if tx_hash.startswith("0x") else f"0x{tx_hash}"
+    return f"/transactions/{tx_id}"
+
+
 async def _run_verification(certificate: dict, request: Request) -> VerifyResponse:
     settings = request.app.state.settings
     http_client = request.app.state.http_client
@@ -40,18 +45,7 @@ async def _run_verification(certificate: dict, request: Request) -> VerifyRespon
     if ctx.all_passed:
         subj = certificate.get("credentialSubject", {})
         tx_hash = ctx.tx_hash or ""
-        explorer_url = ""
-        if tx_hash:
-            tx_id = tx_hash if tx_hash.startswith("0x") else f"0x{tx_hash}"
-            # Derive explorer URL from chain_id
-            chain_id = ctx.anchor_chain_id or settings.chain_id
-            if chain_id == 11155111:
-                explorer_url = f"https://sepolia.etherscan.io/tx/{tx_id}"
-            elif chain_id == 1:
-                explorer_url = f"https://etherscan.io/tx/{tx_id}"
-            elif settings.explorer_base_url:
-                base = settings.explorer_base_url.rstrip("/").removesuffix("/api")
-                explorer_url = f"{base}/tx/{tx_id}"
+        explorer_url = _local_transaction_url(tx_hash) if tx_hash else ""
 
         # Extract issuer info from profile (fetched during DID resolution)
         profile = ctx.issuer_profile or {}

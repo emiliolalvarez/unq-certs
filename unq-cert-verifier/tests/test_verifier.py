@@ -61,3 +61,10 @@ async def test_runner_parse_step_real(signed_cert):
     assert ctx.proof_object is not None
     assert ctx.cert_without_proof is not None
     assert "proof" not in ctx.cert_without_proof
+
+
+def test_local_transaction_url_keeps_microsite_route():
+    from unq_cert_verifier.routes import _local_transaction_url
+
+    assert _local_transaction_url("abc123") == "/transactions/0xabc123"
+    assert _local_transaction_url("0xabc123") == "/transactions/0xabc123"
