@@ -1,4 +1,5 @@
 import { CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
 
 interface TxLinkProps {
   txHash: string | null
@@ -13,18 +14,16 @@ const linkStyle: CSSProperties = {
   textDecoration: 'underline',
 }
 
-export default function TxLink({ txHash, url, short }: TxLinkProps) {
-  if (url === null || txHash === null) return <span>—</span>
+export default function TxLink({ txHash, short }: TxLinkProps) {
+  if (txHash === null) return <span>—</span>
 
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
+    <Link
+      to={`/transactions/${txHash}`}
       style={linkStyle}
       title={txHash}
     >
       {short ?? txHash}
-    </a>
+    </Link>
   )
 }

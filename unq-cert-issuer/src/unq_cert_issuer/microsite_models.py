@@ -28,6 +28,28 @@ class VerifyUrlResponse(BaseModel):
     url: str
 
 
+class TransactionDetailDTO(BaseModel):
+    hash: str
+    status: str
+    block_number: int | None
+    block_hash: str | None
+    confirmations: int
+    timestamp: int | None
+    from_address: str
+    to_address: str | None
+    value_wei: str
+    nonce: int
+    transaction_index: int | None
+    input: str
+    gas_limit: str
+    gas_used: str | None
+    gas_price: str | None
+    effective_gas_price: str | None
+    fee_wei: str | None
+    chain: str
+    chain_id: int
+
+
 def short_hash(value: str | None) -> str | None:
     """Trunca un hash largo: primeros 6 chars + '...' + últimos 4."""
     if not value or len(value) <= 12:

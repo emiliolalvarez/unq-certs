@@ -43,10 +43,81 @@ def _extract_uid_from_cert_body(body: dict) -> str | None:
     return _normalize_uuid_v4(raw_id)
 
 from .db.repositories.certificate_repository import CertificateFilters, CertificateRepository
-from .microsite_models import CertificateListResponse, CertificateSummaryDTO, VerifyUrlResponse, short_hash
+from .microsite_models import (
+    CertificateListResponse,
+    CertificateSummaryDTO,
+    TransactionDetailDTO,
+    VerifyUrlResponse,
+    short_hash,
+)
 from .services.explorer_url import build_tx_explorer_url
 
 router = APIRouter()
+
+
+_TX_HASH_RE = re.compile(r"^(0x)?[0-9a-fA-F]{64}$")
+
+
+def _normalize_tx_hash(tx_hash: str) -> str:
+    return tx_hash if tx_hash.startswith("0x") else f"0x{tx_hash}"
+
+
+def _hex(value) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        return value
+    if isinstance(value, bytes):
+        return "0x" + value.hex()
+    if hasattr(value, "hex"):
+        raw = value.hex()
+        return raw if raw.startswith("0x") else f"0x{raw}"
+    return str(value)
+
+
+def _int_or_none(value) -> int | None:
+    if value is None:
+        return None
+    return int(value)
+
+
+def _decimal_str(value: int | None) -> str | None:
+    return str(value) if value is not None else None
+
+
+def _normalize_tx_detail(tx: dict, receipt: dict | None, block: dict | None, latest_block: int, chain: str, chain_id: int) -> TransactionDetailDTO:
+    tx_block_number = _int_or_none(tx.get("blockNumber"))
+    receipt_block_number = _int_or_none(receipt.get("blockNumber")) if receipt else None
+    block_number = receipt_block_number if receipt_block_number is not None else tx_block_number
+    gas_used = _int_or_none(receipt.get("gasUsed")) if receipt else None
+    effective_gas_price = _int_or_none(receipt.get("effectiveGasPrice")) if receipt else None
+    gas_price = _int_or_none(tx.get("gasPrice"))
+    fee_gas_price = effective_gas_price if effective_gas_price is not None else gas_price
+    fee_wei = gas_used * fee_gas_price if gas_used is not None and fee_gas_price is not None else None
+    status = "pending"
+    if receipt is not None:
+        status = "success" if int(receipt.get("status", 0)) == 1 else "failed"
+    return TransactionDetailDTO(
+        hash=_hex(tx.get("hash")) or "",
+        status=status,
+        block_number=block_number,
+        block_hash=_hex((receipt or tx).get("blockHash")),
+        confirmations=max(latest_block - block_number + 1, 0) if block_number is not None else 0,
+        timestamp=_int_or_none(block.get("timestamp")) if block else None,
+        from_address=str(tx.get("from")),
+        to_address=tx.get("to"),
+        value_wei=str(int(tx.get("value", 0))),
+        nonce=int(tx.get("nonce", 0)),
+        transaction_index=_int_or_none((receipt or tx).get("transactionIndex")),
+        input=_hex(tx.get("input")) or "0x",
+        gas_limit=str(int(tx.get("gas", 0))),
+        gas_used=_decimal_str(gas_used),
+        gas_price=_decimal_str(gas_price),
+        effective_gas_price=_decimal_str(effective_gas_price),
+        fee_wei=_decimal_str(fee_wei),
+        chain=chain,
+        chain_id=chain_id,
+    )
 
 
 @router.get("/v1/microsite/certificates", response_model=CertificateListResponse)
@@ -92,6 +163,34 @@ async def list_certificates(
         items=dtos,
         next_cursor=page.next_cursor,
         limit=limit,
+    )
+
+
+@router.get("/v1/microsite/transactions/{tx_hash}", response_model=TransactionDetailDTO)
+async def get_transaction_detail(tx_hash: str, request: Request) -> TransactionDetailDTO:
+    if not _TX_HASH_RE.match(tx_hash):
+        raise HTTPException(status_code=400, detail="Invalid transaction hash")
+
+    settings = request.app.state.settings
+    ethereum = request.app.state.ethereum
+    normalized_tx_hash = _normalize_tx_hash(tx_hash)
+    tx = ethereum.get_transaction(normalized_tx_hash)
+    if tx is None:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+
+    receipt = ethereum.get_transaction_receipt(normalized_tx_hash)
+    block_number = _int_or_none((receipt or tx).get("blockNumber"))
+    block = ethereum.get_block(block_number) if block_number is not None else None
+    latest_block = ethereum.get_latest_block_number()
+    chain_id = ethereum.get_chain_id()
+
+    return _normalize_tx_detail(
+        tx=tx,
+        receipt=receipt,
+        block=block,
+        latest_block=latest_block,
+        chain=settings.chain,
+        chain_id=chain_id,
     )
 
 

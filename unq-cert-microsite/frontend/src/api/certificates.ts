@@ -1,4 +1,4 @@
-import type { CertificateListResponse, CertificateFilters } from '../types'
+import type { CertificateListResponse, CertificateFilters, TransactionDetail } from '../types'
 
 const BASE = '/v1/microsite'
 
@@ -32,4 +32,10 @@ export async function revokeCertificate(id: number, reason?: string): Promise<vo
     body: JSON.stringify({ reason: reason ?? null }),
   })
   if (!res.ok) throw new Error(`Error ${res.status}`)
+}
+
+export async function fetchTransactionDetail(txHash: string): Promise<TransactionDetail> {
+  const res = await fetch(`${BASE}/transactions/${encodeURIComponent(txHash)}`)
+  if (!res.ok) throw new Error(`Error ${res.status}: ${res.statusText}`)
+  return res.json() as Promise<TransactionDetail>
 }

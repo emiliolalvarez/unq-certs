@@ -45,3 +45,20 @@ class EthereumConnector:
             return dict(receipt) if receipt else None
         except Exception:
             return None
+
+    def get_transaction(self, tx_hash: str) -> dict | None:
+        try:
+            tx = self.w3.eth.get_transaction(tx_hash)
+            return dict(tx) if tx else None
+        except Exception:
+            return None
+
+    def get_block(self, block_identifier: int | str) -> dict | None:
+        try:
+            block = self.w3.eth.get_block(block_identifier)
+            return dict(block) if block else None
+        except Exception:
+            return None
+
+    def get_latest_block_number(self) -> int:
+        return self.w3.eth.block_number

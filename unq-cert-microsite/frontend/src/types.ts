@@ -20,6 +20,28 @@ export interface CertificateListResponse {
   limit: number
 }
 
+export interface TransactionDetail {
+  hash: string
+  status: 'success' | 'failed' | 'pending' | string
+  block_number: number | null
+  block_hash: string | null
+  confirmations: number
+  timestamp: number | null
+  from_address: string
+  to_address: string | null
+  value_wei: string
+  nonce: number
+  transaction_index: number | null
+  input: string
+  gas_limit: string
+  gas_used: string | null
+  gas_price: string | null
+  effective_gas_price: string | null
+  fee_wei: string | null
+  chain: string
+  chain_id: number
+}
+
 export interface CertificateFilters {
   name?: string
   dateFrom?: string   // YYYY-MM-DD
