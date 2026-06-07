@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings
 
 
@@ -14,7 +15,7 @@ class IssuerSettings(BaseSettings):
     chain: str = "ethereum"
     chain_id: int = 11155111
     rpc_url: str = ""
-    bfa_access_token: str = ""
+    rpc_headers: dict[str, str] = Field(default_factory=dict)
     issuing_address: str = ""
     verification_method: str = ""
 

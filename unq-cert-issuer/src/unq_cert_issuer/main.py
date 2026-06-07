@@ -17,12 +17,7 @@ logger = logging.getLogger("unq_cert_issuer")
 
 
 def build_ethereum_connector(settings: IssuerSettings) -> EthereumConnector:
-    headers = None
-    if settings.chain == "bfa":
-        if not settings.bfa_access_token:
-            raise RuntimeError("UNQ_ISSUER_BFA_ACCESS_TOKEN is required when UNQ_ISSUER_CHAIN=bfa")
-        headers = {"X-Access-Token": settings.bfa_access_token}
-    return EthereumConnector(settings.rpc_url, headers=headers)
+    return EthereumConnector(settings.rpc_url, headers=settings.rpc_headers or None)
 
 
 @asynccontextmanager

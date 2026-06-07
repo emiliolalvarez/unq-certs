@@ -27,7 +27,7 @@ type Config struct {
 	RPCURL         string
 	ChainID        string
 	Chain          string
-	BFAAccessToken string
+	RPCHeaders     string
 	IssuingAddress string
 	PrivateKeyPath string
 
@@ -470,8 +470,8 @@ func (m *model) commitInputs() {
 			m.cfg.ChainID = val
 		case "Chain name", "Chain strategy":
 			m.cfg.Chain = val
-		case "BFA access token":
-			m.cfg.BFAAccessToken = val
+		case "RPC headers JSON":
+			m.cfg.RPCHeaders = val
 		case "Issuing address":
 			m.cfg.IssuingAddress = val
 		case "Path absoluto a private key":
@@ -694,7 +694,7 @@ func buildFields(cfg *Config, k formKind) []fieldDef {
 		{label: "RPC URL", placeholder: "https://sepolia.infura.io/v3/<project-id> o http://bfa-node:8545", value: &cfg.RPCURL, required: true},
 		{label: "Chain ID", placeholder: "11155111", value: &cfg.ChainID},
 		{label: "Chain strategy", placeholder: "ethereum", value: &cfg.Chain},
-		{label: "BFA access token", placeholder: "", value: &cfg.BFAAccessToken, secret: true},
+		{label: "RPC headers JSON", placeholder: `{"X-Access-Token":"..."}`, value: &cfg.RPCHeaders, secret: true},
 		{label: "Issuing address", placeholder: "0x...", value: &cfg.IssuingAddress, required: true, validator: validateEthAddress},
 		{label: "Path absoluto a private key", placeholder: "/home/ubuntu/.certissuer/pk_issuer.txt", value: &cfg.PrivateKeyPath, required: true},
 	}
@@ -758,10 +758,10 @@ func loadConfig() Config {
 		IssuerImage:              existingImage,
 		PublicKeyX:               existingKeyX,
 		PublicKeyY:               existingKeyY,
-		RPCURL:                    env["BLOCKCHAIN_RPC_URL"],
+		RPCURL:                   env["BLOCKCHAIN_RPC_URL"],
 		ChainID:                  orDefault(env["CHAIN_ID"], "11155111"),
 		Chain:                    orDefault(env["CHAIN"], "ethereum"),
-		BFAAccessToken:           env["BFA_ACCESS_TOKEN"],
+		RPCHeaders:               orDefault(env["BLOCKCHAIN_RPC_HEADERS"], "{}"),
 		IssuingAddress:           env["ISSUING_ADDRESS"],
 		PrivateKeyPath:           env["PRIVATE_KEY_PATH"],
 		ExplorerAPIKey:           env["BLOCKCHAIN_EXPLORER_API_KEY"],
@@ -795,8 +795,8 @@ func validateConfigForSave(cfg Config) error {
 	if strings.TrimSpace(cfg.RPCURL) == "" {
 		return fmt.Errorf("falta RPC URL")
 	}
-	if strings.TrimSpace(cfg.Chain) == "bfa" && strings.TrimSpace(cfg.BFAAccessToken) == "" {
-		return fmt.Errorf("falta BFA access token")
+	if err := validateRPCHeaders(cfg.RPCHeaders); err != nil {
+		return err
 	}
 	if err := validateEthAddress(cfg.IssuingAddress); err != nil {
 		return fmt.Errorf("issuing address invalida: %w", err)
@@ -991,7 +991,7 @@ func allOutFiles(cfg Config) []outFile {
 		{dst: ".env", tmpl: ".env.template", mode: "full", vars: map[string]string{
 			"{{BLOCKCHAIN_RPC_URL}}":          cfg.RPCURL,
 			"{{CHAIN_ID}}":                    cfg.ChainID,
-			"{{BFA_ACCESS_TOKEN}}":            cfg.BFAAccessToken,
+			"{{BLOCKCHAIN_RPC_HEADERS}}":      orDefault(cfg.RPCHeaders, "{}"),
 			"{{BLOCKCHAIN_EXPLORER_API_KEY}}": cfg.ExplorerAPIKey,
 			"{{PRIVATE_KEY_PATH}}":            cfg.PrivateKeyPath,
 			"{{DID_DOMAIN}}":                  didDomain,
@@ -1050,12 +1050,12 @@ func envVarsForForm(k formKind, cfg Config) map[string]string {
 		}
 	case formEthereum:
 		return map[string]string{
-			"{{BLOCKCHAIN_RPC_URL}}": cfg.RPCURL,
-			"{{CHAIN_ID}}":           cfg.ChainID,
-			"{{CHAIN}}":              cfg.Chain,
-			"{{BFA_ACCESS_TOKEN}}":   cfg.BFAAccessToken,
-			"{{ISSUING_ADDRESS}}":    cfg.IssuingAddress,
-			"{{PRIVATE_KEY_PATH}}":   cfg.PrivateKeyPath,
+			"{{BLOCKCHAIN_RPC_URL}}":     cfg.RPCURL,
+			"{{CHAIN_ID}}":               cfg.ChainID,
+			"{{CHAIN}}":                  cfg.Chain,
+			"{{BLOCKCHAIN_RPC_HEADERS}}": orDefault(cfg.RPCHeaders, "{}"),
+			"{{ISSUING_ADDRESS}}":        cfg.IssuingAddress,
+			"{{PRIVATE_KEY_PATH}}":       cfg.PrivateKeyPath,
 		}
 	case formAuth:
 		return map[string]string{
@@ -1087,6 +1087,11 @@ func envVarsForForm(k formKind, cfg Config) map[string]string {
 }
 
 func filesForForm(k formKind, cfg Config) ([]outFile, error) {
+	if k == formEthereum {
+		if err := validateRPCHeaders(cfg.RPCHeaders); err != nil {
+			return nil, err
+		}
+	}
 	all := allOutFiles(cfg)
 	switch k {
 	case formIdentity:
@@ -1118,7 +1123,7 @@ func writeEnvPartial(vars map[string]string) error {
 	keyByPlaceholder := map[string]string{
 		"{{BLOCKCHAIN_RPC_URL}}":          "BLOCKCHAIN_RPC_URL",
 		"{{CHAIN_ID}}":                    "CHAIN_ID",
-		"{{BFA_ACCESS_TOKEN}}":            "BFA_ACCESS_TOKEN",
+		"{{BLOCKCHAIN_RPC_HEADERS}}":      "BLOCKCHAIN_RPC_HEADERS",
 		"{{BLOCKCHAIN_EXPLORER_API_KEY}}": "BLOCKCHAIN_EXPLORER_API_KEY",
 		"{{PRIVATE_KEY_PATH}}":            "PRIVATE_KEY_PATH",
 		"{{DID_DOMAIN}}":                  "DID_DOMAIN",

@@ -2,8 +2,6 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 from unq_cert_issuer.ethereum import EthereumConnector
 from unq_cert_issuer.main import build_ethereum_connector
 
@@ -33,11 +31,10 @@ def test_ethereum_connector_passes_custom_headers_to_http_provider() -> None:
     )
 
 
-def test_bfa_connector_adds_access_token_header() -> None:
+def test_connector_passes_configured_rpc_headers() -> None:
     settings = MagicMock()
-    settings.chain = "bfa"
     settings.rpc_url = "http://bfa-node:8545"
-    settings.bfa_access_token = "secret-token"
+    settings.rpc_headers = {"X-Access-Token": "secret-token"}
 
     with patch("unq_cert_issuer.main.EthereumConnector") as connector_cls:
         build_ethereum_connector(settings)
@@ -48,11 +45,12 @@ def test_bfa_connector_adds_access_token_header() -> None:
     )
 
 
-def test_bfa_connector_requires_access_token() -> None:
+def test_connector_omits_empty_rpc_headers() -> None:
     settings = MagicMock()
-    settings.chain = "bfa"
     settings.rpc_url = "http://bfa-node:8545"
-    settings.bfa_access_token = ""
+    settings.rpc_headers = {}
 
-    with pytest.raises(RuntimeError, match="BFA_ACCESS_TOKEN"):
+    with patch("unq_cert_issuer.main.EthereumConnector") as connector_cls:
         build_ethereum_connector(settings)
+
+    connector_cls.assert_called_once_with("http://bfa-node:8545", headers=None)

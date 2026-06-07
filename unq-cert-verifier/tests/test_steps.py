@@ -431,12 +431,11 @@ def _rpc_transaction_response() -> MagicMock:
     return response
 
 
-async def test_s06_bfa_rpc_uses_access_token_header(base_ctx):
+async def test_s06_rpc_uses_configured_headers(base_ctx):
     from unq_cert_verifier.steps.s06_fetch_transaction import fetch_transaction
 
-    base_ctx.settings.chain = "bfa"
     base_ctx.settings.chain_id = 99118822
-    base_ctx.settings.bfa_access_token = "secret-token"
+    base_ctx.settings.rpc_headers = {"X-Access-Token": "secret-token"}
     base_ctx.anchor_chain_id = 99118822
     base_ctx.tx_hash = "0xabc123"
     base_ctx.http_client.post.return_value = _rpc_transaction_response()

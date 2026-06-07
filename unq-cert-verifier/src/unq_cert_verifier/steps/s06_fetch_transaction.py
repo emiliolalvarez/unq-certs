@@ -12,11 +12,11 @@ STEP_NAME = "Fetch transaction"
 
 
 def _rpc_headers(settings) -> dict[str, str] | None:
-    if settings.chain.lower() != "bfa":
+    if not settings.rpc_headers:
         return None
     return {
         "Content-Type": "application/json",
-        "X-Access-Token": settings.bfa_access_token,
+        **settings.rpc_headers,
     }
 
 
@@ -32,13 +32,6 @@ async def fetch_transaction(ctx: VerificationContext) -> StepResult:
                 "Proof anchor chain_id mismatch: "
                 f"proof={ctx.anchor_chain_id} verifier={settings.chain_id}"
             ),
-        )
-
-    if settings.chain.lower() == "bfa" and not settings.bfa_access_token:
-        return StepResult(
-            name=STEP_NAME,
-            status=StepStatus.FAIL,
-            message="BFA RPC requires UNQ_VERIFIER_BFA_ACCESS_TOKEN",
         )
 
     # Try RPC first

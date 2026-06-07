@@ -116,12 +116,12 @@ Variables requeridas:
 |----------|-------------|
 | `BLOCKCHAIN_RPC_URL` | URL del nodo RPC |
 | `CHAIN_ID` | ID numérico de la red (p. ej. `11155111` para Sepolia, `99118822` para BFA testnet) |
-| `CHAIN` | Estrategia de blockchain: `ethereum` (clásico, default) o `bfa` |
+| `CHAIN` | Familia de red: `ethereum` (clásico, default) o `bfa` |
 | `ISSUER_ID` | DID del emisor (p. ej. `did:web:example.com`) |
 | `ISSUING_ADDRESS` | Dirección pública del emisor |
 | `VERIFICATION_METHOD` | DID del emisor + key fragment |
 | `PRIVATE_KEY_PATH` | Path al archivo con la clave privada hex |
-| `BFA_ACCESS_TOKEN` | Token `X-Access-Token` para nodos BFA (solo si `CHAIN=bfa`) |
+| `BLOCKCHAIN_RPC_HEADERS` | Headers HTTP adicionales para el RPC, como objeto JSON (p. ej. `{"X-Access-Token":"..."}` para BFA) |
 | `BLOCKCHAIN_EXPLORER_API_KEY` | API key del explorador (opcional desde que tenemos explorador local) |
 | `BLOCKCHAIN_EXPLORER_BASE_URL` | URL base del explorador API (opcional) |
 | `VERIFIER_BASE_URL` | URL pública del verificador detrás del microsite (p. ej. `https://microcredenciales.unq.edu.ar/verify`) |
@@ -190,10 +190,10 @@ La salida es el objeto JWK público (`kty`, `crv`, `x`, `y`) para copiar en `sha
 
 El sistema soporta dos estrategias de blockchain definidas por la variable `CHAIN`:
 
-| Estrategia | `CHAIN` | Redes | RPC |
+| Familia | `CHAIN` | Redes | RPC |
 |------------|---------|-------|-----|
 | Ethereum clásico | `ethereum` | Sepolia (testnet), Ethereum mainnet | JSON-RPC estándar |
-| BFA (Blockchain Federal Argentina) | `bfa` | BFA testnet, BFA mainnet | JSON-RPC con header `X-Access-Token` |
+| BFA (Blockchain Federal Argentina) | `bfa` | BFA testnet, BFA mainnet | JSON-RPC estándar con headers configurables |
 
 ### Cómo se selecciona
 
@@ -203,12 +203,13 @@ Se configura desde `.env`:
 CHAIN=bfa                              # ethereum | bfa
 CHAIN_ID=99118822                      # 11155111 (Sepolia) | 99118822 (BFA testnet)
 BLOCKCHAIN_RPC_URL=http://host:8545    # URL del nodo
-BFA_ACCESS_TOKEN=...                   # Solo si CHAIN=bfa
+BLOCKCHAIN_RPC_HEADERS='{"X-Access-Token":"..."}'
 ```
 
-- `CHAIN` define el comportamiento del issuer y verifier (headers HTTP, validaciones).
+- `CHAIN` identifica la familia de red para metadata y validaciones.
 - `CHAIN_ID` se valida contra el `chainId` real del nodo al iniciar.
 - `BLOCKCHAIN_RPC_URL` define el nodo RPC a usar.
+- `BLOCKCHAIN_RPC_HEADERS` permite inyectar headers HTTP sin acoplar el código a una chain específica.
 
 ### BFA es POA Chain
 
