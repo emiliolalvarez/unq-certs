@@ -224,7 +224,7 @@ En chains POA, el campo `extraData` de cada bloque puede tener más de 32 bytes 
 self.w3.middleware_onion.inject(ExtraDataToPOAMiddleware, layer=0)
 ```
 
-El middleware no cambia los RPC enviados al nodo. Intercepta la respuesta de métodos como `eth_getBlockByNumber` / `eth_getBlockByHash` y normaliza `extraData` antes de que `web3.py` procese el bloque.
+El middleware **ExtraDataToPOAMiddleware** no cambia los RPC enviados al nodo ni distingue cadenas por configuración (es decir, ethereum o BFA). Intercepta la respuesta de métodos como `eth_getBlockByNumber` / `eth_getBlockByHash`; su efecto queda supeditado al formato/largo del `extraData` recibido y normaliza ese campo antes de que `web3.py` procese el bloque.
 
 Sin este middleware, operaciones como `w3.eth.get_block()` pueden fallar y el explorador local termina sin datos de bloque como `timestamp`.
 
