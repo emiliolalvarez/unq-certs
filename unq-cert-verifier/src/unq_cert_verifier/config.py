@@ -17,12 +17,6 @@ class VerifierSettings(BaseSettings):
     rpc_url: str = ""
     rpc_headers: dict[str, str] = Field(default_factory=dict)
 
-    # Explorer API (fallback)
-    explorer_service: str = "etherscan"
-    explorer_base_url: str = "https://api-sepolia.etherscan.io/api"
-    explorer_api_key: str = ""
-    explorer_key_param: str = "apikey"
-
     # DID resolver
     did_resolver_url: str = "https://did-resolver:8080/1.0/identifiers"
 

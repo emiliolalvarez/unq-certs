@@ -122,8 +122,6 @@ Variables requeridas:
 | `VERIFICATION_METHOD` | DID del emisor + key fragment |
 | `PRIVATE_KEY_PATH` | Path al archivo con la clave privada hex |
 | `BLOCKCHAIN_RPC_HEADERS` | Headers HTTP adicionales para el RPC, como objeto JSON (p. ej. `{"X-Access-Token":"..."}` para BFA) |
-| `BLOCKCHAIN_EXPLORER_API_KEY` | API key del explorador (opcional desde que tenemos explorador local) |
-| `BLOCKCHAIN_EXPLORER_BASE_URL` | URL base del explorador API (opcional) |
 | `VERIFIER_BASE_URL` | URL pública del verificador detrás del microsite (p. ej. `https://microcredenciales.unq.edu.ar/verify`) |
 | `REVOCATION_LIST_CAPACITY` | Capacidad de cada lista de estado (`StatusList2021`) para revocación. |
 | `REVOCATION_BASE_URL` | URL pública base para publicar listas de revocación (p. ej. `https://localhost:8005/status/revocation`). |
@@ -593,7 +591,7 @@ Ver `unq-cert-tools/templates/academic-degree.json` como ejemplo.
 | 3 | Compute local hash (URDNA2015 + SHA-256) | Proof |
 | 4 | Compare hashes | Proof |
 | 5 | Verify Merkle proof | Proof |
-| 6 | Fetch transaction (RPC con headers BFA + explorer fallback) | Proof |
+| 6 | Fetch transaction (RPC con headers configurables) | Proof |
 | 7 | Verify on-chain anchor | Proof |
 | 8 | Resolve DID + fetch issuer profile | Identity |
 | 9 | Extract public key (JWK o koblitz) | Identity |

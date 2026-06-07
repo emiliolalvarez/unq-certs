@@ -480,16 +480,14 @@ async def test_s06_chain_id_mismatch_fails_before_rpc(base_ctx):
     base_ctx.http_client.post.assert_not_called()
 
 
-async def test_s06_no_rpc_no_explorer(base_ctx):
+async def test_s06_no_rpc_configured(base_ctx):
     from unq_cert_verifier.steps.s06_fetch_transaction import fetch_transaction
     base_ctx.tx_hash = "0xabc123"
     base_ctx.anchor_chain_id = base_ctx.settings.chain_id
     base_ctx.settings.rpc_url = ""
-    base_ctx.settings.explorer_base_url = ""
-    base_ctx.settings.explorer_api_key = ""
     result = await fetch_transaction(base_ctx)
     assert result.status == StepStatus.FAIL
-    assert "No RPC or explorer" in result.message
+    assert "No RPC configured" in result.message
 
 
 # ─── Step 10: Derive Ethereum address ───────────────────────────────────

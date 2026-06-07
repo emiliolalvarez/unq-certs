@@ -35,9 +35,6 @@ def proof_object(signed_cert: dict) -> dict:
 def mock_settings() -> VerifierSettings:
     return VerifierSettings(
         rpc_url="http://fake-rpc",
-        explorer_base_url="https://api-sepolia.etherscan.io/api",
-        explorer_api_key="TESTKEY",
-        explorer_key_param="apikey",
         did_resolver_url="https://fake-resolver/1.0/identifiers",
         context_cache_dir=Path("contexts"),
     )

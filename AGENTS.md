@@ -89,7 +89,7 @@ cert-tools-unq-docker/
 - **proofValue**: CBOR with integer keys (0=merkleRoot, 1=targetHash, 2=anchors, 3=path), double-encoded values, base58btc multibase prefix `z`
 - **Merkle tree**: Inline implementation (~100 lines), SHA-256, based on Tierion/pymerkletools logic
 - **Public key resolution**: From DID document verificationMethod (not issuer profile publicKey)
-- **Blockchain config**: Configurable chain_id, rpc_url, explorer API params
+- **Blockchain config**: Configurable chain_id, rpc_url, and optional RPC headers
 
 ## Build & Deploy
 
