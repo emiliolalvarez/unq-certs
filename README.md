@@ -212,9 +212,21 @@ BFA_ACCESS_TOKEN=...                   # Solo si CHAIN=bfa
 
 ### BFA es POA Chain
 
-BFA (como BSC, Polygon, etc.) usa **Proof of Authority**, no Proof of Work. Esto significa que el campo `extraData` de cada bloque tiene más de 32 bytes (97 en BFA). web3.py por default rechaza estos bloques.
+BFA es EVM-compatible y usa los mismos mensajes JSON-RPC que Ethereum/Sepolia. La diferencia práctica es el transporte/autenticación (`X-Access-Token`) y que BFA usa **Proof of Authority**.
 
-Se agregó `ExtraDataToPOAMiddleware` en `EthereumConnector` para limpiar ese campo antes de la validación. Sin este middleware, operaciones como `w3.eth.get_block()` fallan silenciosamente y devuelven `timestamp: null`.
+**Proof of Authority (POA)** es un mecanismo de consenso donde los bloques los producen validadores autorizados previamente, en lugar de mineros que compiten por resolver trabajo computacional. Por eso es común en redes permisionadas o consorciadas: la seguridad depende de la identidad y reputación de esos validadores, no de Proof of Work.
+
+En chains POA, el campo `extraData` de cada bloque puede tener más de 32 bytes (en BFA vimos 97 bytes). `web3.py` valida ese campo con las reglas de Ethereum y, sin adaptación, rechaza esos bloques con `ExtraDataLengthError`.
+
+`ExtraDataToPOAMiddleware` es un middleware provisto por `web3.py`; no es lógica propia del proyecto. Nosotros solo lo activamos en `EthereumConnector`:
+
+```python
+self.w3.middleware_onion.inject(ExtraDataToPOAMiddleware, layer=0)
+```
+
+El middleware no cambia los RPC enviados al nodo. Intercepta la respuesta de métodos como `eth_getBlockByNumber` / `eth_getBlockByHash` y normaliza `extraData` antes de que `web3.py` procese el bloque.
+
+Sin este middleware, operaciones como `w3.eth.get_block()` pueden fallar y el explorador local termina sin datos de bloque como `timestamp`.
 
 ### Verifier: validación de `anchor_chain_id`
 
@@ -255,7 +267,7 @@ El sistema incluye un explorador de transacciones EVM local, reemplazando a Ethe
 
 ### Frontend
 
-- Ruta: `/transactions/:txHash` (bajo autenticación del microsite).
+- Ruta pública: `/transactions/:txHash`.
 - Vista tipo Etherscan: hash, estado, bloque, confirmaciones, timestamp, origen/destino, valor, gas, tarifa, input data.
 - `TxLink` en el listado de certificados apunta a esta ruta local en lugar del explorador externo.
 - Funciona para cualquier EVM chain (Ethereum, BFA, etc.) sin cambios.
