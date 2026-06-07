@@ -337,7 +337,7 @@
             const step = steps[i];
             appendTimelineStep(step, i, steps.length);
             if (step.status === 'fail') {
-                timelineStatus.textContent = 'La verificación fallo en este paso. Se interrumpió la ejecución de los pasos siguientes.';
+                timelineStatus.textContent = 'La verificación falló en este paso. Se interrumpió la ejecución de los pasos siguientes.';
                 timelineStatus.style.display = 'block';
                 resultBanner.textContent = 'No pudo verificarse el certificado';
                 resultBanner.className = 'result-banner visible invalid';
