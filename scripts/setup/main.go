@@ -747,7 +747,7 @@ func buildFields(cfg *Config, k formKind) []fieldDef {
 func loadConfig() Config {
 	env := readEnvFile()
 	yml := readConfigFile()
-	micrositeSvc := orDefault(env["UNQ_CERT_MICROSITE_CONTAINER_NAME"], "unq-cert-microsite")
+	micrositeSvc := "unq-cert-microsite"
 	inferredMicrositePort := hostPortForService(micrositeSvc)
 	existingDomain, existingMicrositePort := parseDIDIssuerID(env["ISSUER_ID"])
 	if existingDomain == "" {
@@ -1123,12 +1123,7 @@ func deriveDIDHostRemap(didDomain string) string {
 	if !isLocalhostDomain(didDomain) {
 		return ""
 	}
-	env := readEnvFile()
-	microsite := strings.TrimSpace(env["UNQ_CERT_MICROSITE_CONTAINER_NAME"])
-	if microsite == "" {
-		microsite = "unq-cert-microsite"
-	}
-	return didDomain + "=" + microsite + ":8007"
+	return didDomain + "=unq-cert-microsite:8007"
 }
 
 func didHostRemapYAML(hostRemap string) string {

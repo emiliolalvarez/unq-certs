@@ -1,7 +1,7 @@
 services:
   unq-cert-rabbitmq:
     image: rabbitmq:3-management
-    container_name: "${UNQ_RABBITMQ_CONTAINER_NAME}"
+    container_name: "unq-cert-rabbitmq"
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -17,7 +17,7 @@ services:
 
   unq-cert-mysql:
     image: mysql:8.0.36
-    container_name: "${UNQ_MYSQL_CONTAINER_NAME}"
+    container_name: "unq-cert-mysql"
     ports:
       - "3306:3306"
     environment:
@@ -38,7 +38,7 @@ services:
     build:
       context: unq-did-resolver
       dockerfile: Dockerfile.did-resolver
-    container_name: "${UNQ_DID_RESOLVER_CONTAINER_NAME}"
+    container_name: "unq-did-resolver"
     ports:
       - "8003:8080"  # solo desarrollo; no exponer en producción
     environment:
@@ -52,12 +52,12 @@ services:
     build:
       context: unq-cert-tools
       dockerfile: Dockerfile
-    container_name: "${UNQ_CERT_TOOLS_CONTAINER_NAME}"
+    container_name: "unq-cert-tools"
     ports:
       - "8004:8004"
     environment:
       UNQ_CONFIG_PATH: "/config/config.yml"
-      UNQ_RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@${UNQ_RABBITMQ_CONTAINER_NAME}:5672/"
+      UNQ_RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@unq-cert-rabbitmq:5672/"
     volumes:
       - ./config.yml:/config/config.yml:ro
       - ./unq-cert-tools/templates:/app/templates
@@ -76,13 +76,13 @@ services:
     build:
       context: unq-cert-issuer
       dockerfile: Dockerfile
-    container_name: "${UNQ_CERT_ISSUER_CONTAINER_NAME}"
+    container_name: "unq-cert-issuer"
     ports:
       - "8005:8005"
     environment:
       UNQ_CONFIG_PATH: "/config/config.yml"
       BLOCKCHAIN_RPC_ACCESS_TOKEN: "${BLOCKCHAIN_RPC_ACCESS_TOKEN:-}"
-      UNQ_ISSUER_RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@${UNQ_RABBITMQ_CONTAINER_NAME}:5672/"
+      UNQ_ISSUER_RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@unq-cert-rabbitmq:5672/"
       UNQ_ISSUER_MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
     volumes:
       - ./config.yml:/config/config.yml:ro
@@ -105,7 +105,7 @@ services:
     build:
       context: unq-cert-auth
       dockerfile: Dockerfile
-    container_name: "${UNQ_CERT_AUTH_CONTAINER_NAME}"
+    container_name: "unq-cert-auth"
     environment:
       UNQ_CONFIG_PATH: "/config/config.yml"
       UNQ_MICROSITE_AUTH_MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
@@ -126,7 +126,7 @@ services:
     build:
       context: unq-cert-microsite
       dockerfile: Dockerfile
-    container_name: "${UNQ_CERT_MICROSITE_CONTAINER_NAME}"
+    container_name: "unq-cert-microsite"
     ports:
       - "8007:8007"
     volumes:
@@ -150,7 +150,7 @@ services:
     build:
       context: unq-cert-verifier
       dockerfile: Dockerfile
-    container_name: "${UNQ_CERT_VERIFIER_CONTAINER_NAME}"
+    container_name: "unq-cert-verifier"
     ports:
       - "8006:8006"
     environment:
