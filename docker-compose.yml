@@ -59,10 +59,10 @@ services:
     ports:
       - "8004:8004"
     environment:
-      UNQ_ISSUER_ID: "${ISSUER_ID}"
+      UNQ_CONFIG_PATH: "/config/config.yml"
       UNQ_RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@${UNQ_RABBITMQ_CONTAINER_NAME}:5672/"
-      UNQ_RABBITMQ_QUEUE: "unsigned_certificates"
     volumes:
+      - ./config.yml:/config/config.yml:ro
       - ./unq-cert-tools/templates:/app/templates
       - ./shared/certs:/certs:ro
     depends_on:
@@ -83,27 +83,14 @@ services:
     ports:
       - "8005:8005"
     environment:
-      UNQ_ISSUER_RPC_URL: "${BLOCKCHAIN_RPC_URL}"
-      UNQ_ISSUER_RPC_HEADERS: "${BLOCKCHAIN_RPC_HEADERS:-{}}"
-      UNQ_ISSUER_ISSUING_ADDRESS: "${ISSUING_ADDRESS}"
-      UNQ_ISSUER_VERIFICATION_METHOD: "${VERIFICATION_METHOD}"
-      UNQ_ISSUER_CHAIN: "${CHAIN}"
-      UNQ_ISSUER_CHAIN_ID: "${CHAIN_ID}"
-      UNQ_ISSUER_VERIFIER_BASE_URL: "${VERIFIER_BASE_URL}"
+      UNQ_CONFIG_PATH: "/config/config.yml"
+      BLOCKCHAIN_RPC_ACCESS_TOKEN: "${BLOCKCHAIN_RPC_ACCESS_TOKEN:-}"
       UNQ_ISSUER_RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@${UNQ_RABBITMQ_CONTAINER_NAME}:5672/"
-      UNQ_ISSUER_RABBITMQ_QUEUE: "unsigned_certificates"
-      UNQ_ISSUER_BATCH_SIZE: "10"
-      UNQ_ISSUER_BATCH_TIMEOUT: "30"
-      UNQ_ISSUER_MYSQL_HOST: "${UNQ_MYSQL_CONTAINER_NAME}"
-      UNQ_ISSUER_MYSQL_PORT: "3306"
-      UNQ_ISSUER_MYSQL_DB: "${MYSQL_DATABASE}"
-      UNQ_ISSUER_MYSQL_USER: "${MYSQL_USER}"
       UNQ_ISSUER_MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
-      UNQ_ISSUER_REVOCATION_LIST_CAPACITY: "${REVOCATION_LIST_CAPACITY:-100000}"
-      UNQ_ISSUER_REVOCATION_BASE_URL: "${REVOCATION_BASE_URL:-https://localhost:8005/status/revocation}"
     volumes:
+      - ./config.yml:/config/config.yml:ro
       - ./shared/blockchain_certificates:/workspace/blockchain_certificates
-      - ${PRIVATE_KEY_PATH}:/workspace/unq-cert-issuer/pk_issuer.txt:ro
+      - ${PRIVATE_KEY_HOST_PATH}:/workspace/unq-cert-issuer/pk_issuer.txt:ro
       - ./shared/certs:/certs:ro
     depends_on:
       unq-cert-rabbitmq:
@@ -123,12 +110,11 @@ services:
       dockerfile: Dockerfile
     container_name: "${UNQ_CERT_AUTH_CONTAINER_NAME}"
     environment:
-      UNQ_MICROSITE_AUTH_MYSQL_HOST: "${UNQ_MYSQL_CONTAINER_NAME}"
-      UNQ_MICROSITE_AUTH_MYSQL_PORT: "3306"
-      UNQ_MICROSITE_AUTH_MYSQL_DB: "${MYSQL_DATABASE}"
-      UNQ_MICROSITE_AUTH_MYSQL_USER: "${MYSQL_USER}"
+      UNQ_CONFIG_PATH: "/config/config.yml"
       UNQ_MICROSITE_AUTH_MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
       UNQ_MICROSITE_AUTH_AUTH_SECRET: "${UNQ_AUTH_SECRET}"
+    volumes:
+      - ./config.yml:/config/config.yml:ro
     depends_on:
       unq-cert-mysql:
         condition: service_healthy
@@ -171,15 +157,10 @@ services:
     ports:
       - "8006:8006"
     environment:
-      UNQ_VERIFIER_RPC_URL: "${BLOCKCHAIN_RPC_URL}"
-      UNQ_VERIFIER_CHAIN: "${CHAIN}"
-      UNQ_VERIFIER_CHAIN_ID: "${CHAIN_ID}"
-      UNQ_VERIFIER_RPC_HEADERS: "${BLOCKCHAIN_RPC_HEADERS:-{}}"
-      UNQ_VERIFIER_DID_RESOLVER_URL: "https://${UNQ_DID_RESOLVER_CONTAINER_NAME}:8080/1.0/identifiers"
-      UNQ_VERIFIER_MICROSITE_BASE_URL: "https://${UNQ_CERT_MICROSITE_CONTAINER_NAME}:8007"
-      UNQ_VERIFIER_REVOCATION_TIMEOUT_SECONDS: "${REVOCATION_TIMEOUT_SECONDS:-10}"
-      UNQ_VERIFIER_REVOCATION_HOST_REMAP: "${REVOCATION_HOST_REMAP:-}"
+      UNQ_CONFIG_PATH: "/config/config.yml"
+      BLOCKCHAIN_RPC_ACCESS_TOKEN: "${BLOCKCHAIN_RPC_ACCESS_TOKEN:-}"
     volumes:
+      - ./config.yml:/config/config.yml:ro
       - ./unq-cert-verifier/templates:/app/templates
       - ./shared/certs:/certs:ro
     depends_on:

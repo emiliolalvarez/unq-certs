@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/charmbracelet/bubbles/textinput"
@@ -24,12 +25,13 @@ type Config struct {
 	PublicKeyX    string
 	PublicKeyY    string
 
-	RPCURL         string
-	ChainID        string
-	Chain          string
-	RPCHeaders     string
-	IssuingAddress string
-	PrivateKeyPath string
+	RPCURL             string
+	ChainID            string
+	Chain              string
+	RPCHeaders         string
+	RPCAccessToken     string
+	IssuingAddress     string
+	PrivateKeyHostPath string
 
 	AuthSecret               string
 	RevocationListCapacity   string
@@ -448,7 +450,12 @@ func (m model) updateForm(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m *model) commitInputs() {
 	for i := range m.fields {
 		val := strings.TrimSpace(m.inputs[i].Value())
-		switch m.fields[i].label {
+		label := m.fields[i].label
+		if strings.HasPrefix(label, "RPC headers YAML") {
+			m.cfg.RPCHeaders = val
+			continue
+		}
+		switch label {
 		case "Dominio publico (sin puerto)":
 			m.cfg.BaseDomain = val
 		case "Puerto publico del microsite (opcional)":
@@ -469,12 +476,12 @@ func (m *model) commitInputs() {
 			m.cfg.ChainID = val
 		case "Chain name", "Chain strategy":
 			m.cfg.Chain = val
-		case "RPC headers JSON":
-			m.cfg.RPCHeaders = val
+		case "RPC access token (opcional)":
+			m.cfg.RPCAccessToken = val
 		case "Issuing address":
 			m.cfg.IssuingAddress = val
-		case "Path absoluto a private key":
-			m.cfg.PrivateKeyPath = val
+		case "Path absoluto local a private key":
+			m.cfg.PrivateKeyHostPath = val
 		case "Auth secret (min. 32 chars)":
 			m.cfg.AuthSecret = val
 		case "MySQL root password":
@@ -691,9 +698,10 @@ func buildFields(cfg *Config, k formKind) []fieldDef {
 		{label: "RPC URL", placeholder: "https://sepolia.infura.io/v3/<project-id> o http://bfa-node:8545", value: &cfg.RPCURL, required: true},
 		{label: "Chain ID", placeholder: "11155111", value: &cfg.ChainID},
 		{label: "Chain strategy", placeholder: "ethereum", value: &cfg.Chain},
-		{label: "RPC headers JSON", placeholder: `{"X-Access-Token":"..."}`, value: &cfg.RPCHeaders},
+		{label: "RPC headers YAML (multiples: flow style, ej: [{name: X-Access-Token, env: BLOCKCHAIN_RPC_ACCESS_TOKEN}, {name: X-Client, value: unq-cert}])", placeholder: "[{name: X-Access-Token, env: BLOCKCHAIN_RPC_ACCESS_TOKEN}]", value: &cfg.RPCHeaders},
+		{label: "RPC access token (opcional)", placeholder: "", value: &cfg.RPCAccessToken, secret: true},
 		{label: "Issuing address", placeholder: "0x...", value: &cfg.IssuingAddress, required: true, validator: validateEthAddress},
-		{label: "Path absoluto a private key", placeholder: "/home/ubuntu/.certissuer/pk_issuer.txt", value: &cfg.PrivateKeyPath, required: true},
+		{label: "Path absoluto local a private key", placeholder: defaultPrivateKeyHostPath(), value: &cfg.PrivateKeyHostPath, required: true},
 	}
 	auth := []fieldDef{
 		{label: "Auth secret (min. 32 chars)", placeholder: "", value: &cfg.AuthSecret, required: true},
@@ -738,6 +746,7 @@ func buildFields(cfg *Config, k formKind) []fieldDef {
 
 func loadConfig() Config {
 	env := readEnvFile()
+	yml := readConfigFile()
 	micrositeSvc := orDefault(env["UNQ_CERT_MICROSITE_CONTAINER_NAME"], "unq-cert-microsite")
 	inferredMicrositePort := hostPortForService(micrositeSvc)
 	existingDomain, existingMicrositePort := parseDIDIssuerID(env["ISSUER_ID"])
@@ -754,20 +763,21 @@ func loadConfig() Config {
 		IssuerImage:              existingImage,
 		PublicKeyX:               existingKeyX,
 		PublicKeyY:               existingKeyY,
-		RPCURL:                   env["BLOCKCHAIN_RPC_URL"],
-		ChainID:                  orDefault(env["CHAIN_ID"], "11155111"),
-		Chain:                    orDefault(env["CHAIN"], "ethereum"),
-		RPCHeaders:               orDefault(env["BLOCKCHAIN_RPC_HEADERS"], "{}"),
-		IssuingAddress:           env["ISSUING_ADDRESS"],
-		PrivateKeyPath:           env["PRIVATE_KEY_PATH"],
+		RPCURL:                   yml.Blockchain.RPCURL,
+		ChainID:                  orDefault(yml.Blockchain.ChainID, "11155111"),
+		Chain:                    orDefault(yml.Blockchain.Chain, "ethereum"),
+		RPCHeaders:               orDefault(formatRPCHeadersForEdit(yml.Blockchain.RPCHeaders), defaultRPCHeadersYAML()),
+		RPCAccessToken:           env["BLOCKCHAIN_RPC_ACCESS_TOKEN"],
+		IssuingAddress:           yml.Blockchain.IssuingAddress,
+		PrivateKeyHostPath:       orDefault(env["PRIVATE_KEY_HOST_PATH"], defaultPrivateKeyHostPath()),
 		AuthSecret:               orDefault(env["UNQ_AUTH_SECRET"], randomSecret()),
-		RevocationListCapacity:   orDefault(env["REVOCATION_LIST_CAPACITY"], "100000"),
-		RevocationBaseURL:        orDefault(env["REVOCATION_BASE_URL"], "https://localhost:8005/status/revocation"),
-		RevocationHostRemap:      orDefault(env["REVOCATION_HOST_REMAP"], "localhost:8005=unq-cert-issuer:8005"),
-		RevocationTimeoutSeconds: orDefault(env["REVOCATION_TIMEOUT_SECONDS"], "10"),
+		RevocationListCapacity:   orDefault(yml.Issuer.RevocationListCapacity, "100000"),
+		RevocationBaseURL:        orDefault(yml.Issuer.RevocationBaseURL, "https://localhost:8005/status/revocation"),
+		RevocationHostRemap:      orDefault(yml.Verifier.RevocationHostRemap, "localhost:8005=unq-cert-issuer:8005"),
+		RevocationTimeoutSeconds: orDefault(yml.Verifier.RevocationTimeoutSeconds, "10"),
 		MySQLRootPass:            env["MYSQL_ROOT_PASSWORD"],
-		MySQLDatabase:            orDefault(env["MYSQL_DATABASE"], "certdb"),
-		MySQLUser:                orDefault(env["MYSQL_USER"], "certuser"),
+		MySQLDatabase:            orDefault(yml.MySQL.DB, "certdb"),
+		MySQLUser:                orDefault(yml.MySQL.User, "certuser"),
 		MySQLPassword:            env["MYSQL_PASSWORD"],
 		RabbitUser:               orDefault(env["RABBITMQ_USER"], "guest"),
 		RabbitPassword:           orDefault(env["RABBITMQ_PASSWORD"], "guest"),
@@ -796,7 +806,7 @@ func validateConfigForSave(cfg Config) error {
 	if err := validateEthAddress(cfg.IssuingAddress); err != nil {
 		return fmt.Errorf("issuing address invalida: %w", err)
 	}
-	if strings.TrimSpace(cfg.PrivateKeyPath) == "" {
+	if strings.TrimSpace(cfg.PrivateKeyHostPath) == "" {
 		return fmt.Errorf("falta path de private key")
 	}
 	if len(strings.TrimSpace(cfg.AuthSecret)) < 32 {
@@ -814,9 +824,19 @@ func validateRPCHeaders(raw string) error {
 		return nil
 	}
 
-	var headers map[string]string
-	if err := json.Unmarshal([]byte(value), &headers); err != nil {
-		return fmt.Errorf("RPC headers debe ser un objeto JSON valido")
+	var headers []rpcHeaderConfig
+	if err := yaml.Unmarshal([]byte(value), &headers); err != nil {
+		return fmt.Errorf("RPC headers debe ser una lista YAML valida")
+	}
+	for _, h := range headers {
+		if strings.TrimSpace(h.Name) == "" {
+			return fmt.Errorf("RPC headers requiere name")
+		}
+		hasEnv := strings.TrimSpace(h.Env) != ""
+		hasValue := h.Value != nil
+		if hasEnv == hasValue {
+			return fmt.Errorf("RPC headers debe definir exactamente uno de env o value por header")
+		}
 	}
 
 	return nil
@@ -848,6 +868,108 @@ func readEnvFile() map[string]string {
 		result[key] = val
 	}
 	return result
+}
+
+func defaultPrivateKeyHostPath() string {
+	return projectPath("shared/private/pk_issuer.txt")
+}
+
+type stackConfig struct {
+	Blockchain struct {
+		RPCURL         string            `yaml:"rpc_url"`
+		ChainID        string            `yaml:"chain_id"`
+		Chain          string            `yaml:"chain"`
+		IssuingAddress string            `yaml:"issuing_address"`
+		RPCHeaders     []rpcHeaderConfig `yaml:"rpc_headers"`
+	} `yaml:"blockchain"`
+	Issuer struct {
+		RevocationListCapacity string `yaml:"revocation_list_capacity"`
+		RevocationBaseURL      string `yaml:"revocation_base_url"`
+	} `yaml:"issuer"`
+	Verifier struct {
+		RevocationHostRemap      string `yaml:"revocation_host_remap"`
+		RevocationTimeoutSeconds string `yaml:"revocation_timeout_seconds"`
+	} `yaml:"verifier"`
+	MySQL struct {
+		DB   string `yaml:"db"`
+		User string `yaml:"user"`
+	} `yaml:"mysql"`
+}
+
+type rpcHeaderConfig struct {
+	Name  string  `yaml:"name"`
+	Env   string  `yaml:"env,omitempty"`
+	Value *string `yaml:"value,omitempty"`
+}
+
+func readConfigFile() stackConfig {
+	var cfg stackConfig
+	data, err := os.ReadFile(projectPath("config.yml"))
+	if err != nil {
+		return cfg
+	}
+	_ = yaml.Unmarshal(data, &cfg)
+	return cfg
+}
+
+func defaultRPCHeadersYAML() string { return "[]" }
+
+func rpcHeadersForTemplate(cfg Config) string {
+	value := strings.TrimSpace(cfg.RPCHeaders)
+	if (value == "" || value == "[]") && strings.TrimSpace(cfg.RPCAccessToken) != "" {
+		return "- name: X-Access-Token\n  env: BLOCKCHAIN_RPC_ACCESS_TOKEN"
+	}
+	return orDefault(value, "[]")
+}
+
+func formatRPCHeadersForEdit(headers []rpcHeaderConfig) string {
+	if len(headers) == 0 {
+		return ""
+	}
+	parts := make([]string, 0, len(headers))
+	for _, h := range headers {
+		fields := []string{"name: " + yamlFlowString(h.Name)}
+		if strings.TrimSpace(h.Env) != "" {
+			fields = append(fields, "env: "+yamlFlowString(h.Env))
+		}
+		if h.Value != nil {
+			fields = append(fields, "value: "+yamlFlowString(*h.Value))
+		}
+		parts = append(parts, "{"+strings.Join(fields, ", ")+"}")
+	}
+	return "[" + strings.Join(parts, ", ") + "]"
+}
+
+func indentRPCHeaders(raw string) string {
+	value := normalizeRPCHeadersForTemplate(raw)
+	lines := strings.Split(value, "\n")
+	for i, line := range lines {
+		lines[i] = "    " + line
+	}
+	return strings.Join(lines, "\n")
+}
+
+func normalizeRPCHeadersForTemplate(raw string) string {
+	value := strings.TrimSpace(raw)
+	if value == "" {
+		return "[]"
+	}
+	var headers []rpcHeaderConfig
+	if err := yaml.Unmarshal([]byte(value), &headers); err != nil {
+		return value
+	}
+	if len(headers) == 0 {
+		return "[]"
+	}
+	data, err := yaml.Marshal(headers)
+	if err != nil {
+		return value
+	}
+	return strings.TrimSpace(string(data))
+}
+
+func yamlFlowString(value string) string {
+	return strconv.Quote(value)
 }
 
 func unquoteEnvValue(value string) string {
@@ -1014,27 +1136,33 @@ func allOutFiles(cfg Config) []outFile {
 	didDomain := cfg.didDomain()
 	hostRemap := deriveDIDHostRemap(didDomain)
 	return []outFile{
-		{dst: ".env", tmpl: ".env.template", mode: "full", vars: map[string]string{
+		{dst: "config.yml", tmpl: "config.yml.template", mode: "full", vars: map[string]string{
 			"{{BLOCKCHAIN_RPC_URL}}":         cfg.RPCURL,
 			"{{CHAIN_ID}}":                   cfg.ChainID,
-			"{{BLOCKCHAIN_RPC_HEADERS}}":     orDefault(cfg.RPCHeaders, "{}"),
-			"{{PRIVATE_KEY_PATH}}":           cfg.PrivateKeyPath,
-			"{{DID_DOMAIN}}":                 didDomain,
-			"{{DID_WEB_HOST_REMAP}}":         hostRemap,
-			"{{ISSUING_ADDRESS}}":            cfg.IssuingAddress,
 			"{{CHAIN}}":                      cfg.Chain,
-			"{{RABBITMQ_USER}}":              cfg.RabbitUser,
-			"{{RABBITMQ_PASSWORD}}":          cfg.RabbitPassword,
-			"{{MYSQL_ROOT_PASSWORD}}":        cfg.MySQLRootPass,
-			"{{MYSQL_DATABASE}}":             cfg.MySQLDatabase,
-			"{{MYSQL_USER}}":                 cfg.MySQLUser,
-			"{{MYSQL_PASSWORD}}":             cfg.MySQLPassword,
-			"{{UNQ_AUTH_SECRET}}":            cfg.AuthSecret,
+			"{{ISSUING_ADDRESS}}":            cfg.IssuingAddress,
+			"{{DID_DOMAIN}}":                 didDomain,
+			"{{VERIFIER_BASE_URL}}":          cfg.verifierBaseURL(),
 			"{{REVOCATION_LIST_CAPACITY}}":   cfg.RevocationListCapacity,
 			"{{REVOCATION_BASE_URL}}":        cfg.RevocationBaseURL,
-			"{{REVOCATION_HOST_REMAP}}":      cfg.RevocationHostRemap,
 			"{{REVOCATION_TIMEOUT_SECONDS}}": cfg.RevocationTimeoutSeconds,
-			"{{VERIFIER_BASE_URL}}":          cfg.verifierBaseURL(),
+			"{{REVOCATION_HOST_REMAP}}":      cfg.RevocationHostRemap,
+			"{{MYSQL_DATABASE}}":             cfg.MySQLDatabase,
+			"{{MYSQL_USER}}":                 cfg.MySQLUser,
+			"{{RPC_HEADERS_YAML}}":           indentRPCHeaders(rpcHeadersForTemplate(cfg)),
+		}},
+		{dst: ".env", tmpl: ".env.template", mode: "full", vars: map[string]string{
+			"{{BLOCKCHAIN_RPC_ACCESS_TOKEN}}": cfg.RPCAccessToken,
+			"{{PRIVATE_KEY_HOST_PATH}}":       cfg.PrivateKeyHostPath,
+			"{{DID_DOMAIN}}":                  didDomain,
+			"{{DID_WEB_HOST_REMAP}}":          hostRemap,
+			"{{RABBITMQ_USER}}":               cfg.RabbitUser,
+			"{{RABBITMQ_PASSWORD}}":           cfg.RabbitPassword,
+			"{{MYSQL_ROOT_PASSWORD}}":         cfg.MySQLRootPass,
+			"{{MYSQL_DATABASE}}":              cfg.MySQLDatabase,
+			"{{MYSQL_USER}}":                  cfg.MySQLUser,
+			"{{MYSQL_PASSWORD}}":              cfg.MySQLPassword,
+			"{{UNQ_AUTH_SECRET}}":             cfg.AuthSecret,
 		}},
 		{dst: "shared/did/did.json", tmpl: "shared/did/did.json.template", mode: "full", vars: map[string]string{
 			"{{DID_DOMAIN}}":   cfg.didDomain(),
@@ -1064,52 +1192,6 @@ func hydrateIdentityDefaults(cfg Config) Config {
 	return cfg
 }
 
-func envVarsForForm(k formKind, cfg Config) map[string]string {
-	switch k {
-	case formIdentity:
-		didDomain := cfg.didDomain()
-		return map[string]string{
-			"{{DID_DOMAIN}}":         didDomain,
-			"{{DID_WEB_HOST_REMAP}}": deriveDIDHostRemap(didDomain),
-			"{{VERIFIER_BASE_URL}}":  cfg.verifierBaseURL(),
-		}
-	case formEthereum:
-		return map[string]string{
-			"{{BLOCKCHAIN_RPC_URL}}":     cfg.RPCURL,
-			"{{CHAIN_ID}}":               cfg.ChainID,
-			"{{CHAIN}}":                  cfg.Chain,
-			"{{BLOCKCHAIN_RPC_HEADERS}}": orDefault(cfg.RPCHeaders, "{}"),
-			"{{ISSUING_ADDRESS}}":        cfg.IssuingAddress,
-			"{{PRIVATE_KEY_PATH}}":       cfg.PrivateKeyPath,
-		}
-	case formAuth:
-		return map[string]string{
-			"{{UNQ_AUTH_SECRET}}": cfg.AuthSecret,
-		}
-	case formRevocation:
-		return map[string]string{
-			"{{REVOCATION_LIST_CAPACITY}}":   cfg.RevocationListCapacity,
-			"{{REVOCATION_BASE_URL}}":        cfg.RevocationBaseURL,
-			"{{REVOCATION_HOST_REMAP}}":      cfg.RevocationHostRemap,
-			"{{REVOCATION_TIMEOUT_SECONDS}}": cfg.RevocationTimeoutSeconds,
-		}
-	case formMySQL:
-		return map[string]string{
-			"{{MYSQL_ROOT_PASSWORD}}": cfg.MySQLRootPass,
-			"{{MYSQL_DATABASE}}":      cfg.MySQLDatabase,
-			"{{MYSQL_USER}}":          cfg.MySQLUser,
-			"{{MYSQL_PASSWORD}}":      cfg.MySQLPassword,
-		}
-	case formRabbit:
-		return map[string]string{
-			"{{RABBITMQ_USER}}":     cfg.RabbitUser,
-			"{{RABBITMQ_PASSWORD}}": cfg.RabbitPassword,
-		}
-	default:
-		return map[string]string{}
-	}
-}
-
 func filesForForm(k formKind, cfg Config) ([]outFile, error) {
 	if k == formEthereum {
 		if err := validateRPCHeaders(cfg.RPCHeaders); err != nil {
@@ -1120,9 +1202,9 @@ func filesForForm(k formKind, cfg Config) ([]outFile, error) {
 	switch k {
 	case formIdentity:
 		// Guardado parcial de identidad: permite actualizar DID/perfil y .env derivado.
-		return []outFile{all[1], all[2], {dst: ".env", mode: "partial", vars: envVarsForForm(k, cfg)}}, nil
+		return []outFile{all[2], all[3], {dst: "config.yml", tmpl: "config.yml.template", mode: "full", vars: all[0].vars}, {dst: ".env", mode: "partial", vars: all[1].vars}}, nil
 	case formEthereum, formAuth, formMySQL, formRabbit, formRevocation:
-		return []outFile{{dst: ".env", mode: "partial", vars: envVarsForForm(k, cfg)}}, nil
+		return []outFile{{dst: "config.yml", tmpl: "config.yml.template", mode: "full", vars: all[0].vars}, {dst: ".env", mode: "partial", vars: all[1].vars}}, nil
 	default:
 		return all, nil
 	}
@@ -1145,26 +1227,17 @@ func generateSelectedFiles(files []outFile) error {
 
 func writeEnvPartial(vars map[string]string) error {
 	keyByPlaceholder := map[string]string{
-		"{{BLOCKCHAIN_RPC_URL}}":         "BLOCKCHAIN_RPC_URL",
-		"{{CHAIN_ID}}":                   "CHAIN_ID",
-		"{{BLOCKCHAIN_RPC_HEADERS}}":     "BLOCKCHAIN_RPC_HEADERS",
-		"{{PRIVATE_KEY_PATH}}":           "PRIVATE_KEY_PATH",
-		"{{DID_DOMAIN}}":                 "DID_DOMAIN",
-		"{{DID_WEB_HOST_REMAP}}":         "DID_WEB_HOST_REMAP",
-		"{{ISSUING_ADDRESS}}":            "ISSUING_ADDRESS",
-		"{{CHAIN}}":                      "CHAIN",
-		"{{RABBITMQ_USER}}":              "RABBITMQ_USER",
-		"{{RABBITMQ_PASSWORD}}":          "RABBITMQ_PASSWORD",
-		"{{MYSQL_ROOT_PASSWORD}}":        "MYSQL_ROOT_PASSWORD",
-		"{{MYSQL_DATABASE}}":             "MYSQL_DATABASE",
-		"{{MYSQL_USER}}":                 "MYSQL_USER",
-		"{{MYSQL_PASSWORD}}":             "MYSQL_PASSWORD",
-		"{{UNQ_AUTH_SECRET}}":            "UNQ_AUTH_SECRET",
-		"{{REVOCATION_LIST_CAPACITY}}":   "REVOCATION_LIST_CAPACITY",
-		"{{REVOCATION_BASE_URL}}":        "REVOCATION_BASE_URL",
-		"{{REVOCATION_HOST_REMAP}}":      "REVOCATION_HOST_REMAP",
-		"{{REVOCATION_TIMEOUT_SECONDS}}": "REVOCATION_TIMEOUT_SECONDS",
-		"{{VERIFIER_BASE_URL}}":          "VERIFIER_BASE_URL",
+		"{{BLOCKCHAIN_RPC_ACCESS_TOKEN}}": "BLOCKCHAIN_RPC_ACCESS_TOKEN",
+		"{{PRIVATE_KEY_HOST_PATH}}":       "PRIVATE_KEY_HOST_PATH",
+		"{{DID_DOMAIN}}":                  "DID_DOMAIN",
+		"{{DID_WEB_HOST_REMAP}}":          "DID_WEB_HOST_REMAP",
+		"{{RABBITMQ_USER}}":               "RABBITMQ_USER",
+		"{{RABBITMQ_PASSWORD}}":           "RABBITMQ_PASSWORD",
+		"{{MYSQL_ROOT_PASSWORD}}":         "MYSQL_ROOT_PASSWORD",
+		"{{MYSQL_DATABASE}}":              "MYSQL_DATABASE",
+		"{{MYSQL_USER}}":                  "MYSQL_USER",
+		"{{MYSQL_PASSWORD}}":              "MYSQL_PASSWORD",
+		"{{UNQ_AUTH_SECRET}}":             "UNQ_AUTH_SECRET",
 	}
 
 	updates := map[string]string{}

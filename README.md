@@ -104,34 +104,22 @@ El wizard genera estos archivos:
 ### Opción manual
 
 ```bash
+cp config.yml.template config.yml
 cp .env.sample .env
 cp shared/did/did.json.sample shared/did/did.json
 cp shared/did/issuer-profile.json.sample shared/did/issuer-profile.json
 # Editar los archivos con los valores del entorno
 ```
 
-Variables requeridas:
+Configuración requerida:
 
-| Variable | Descripción |
-|----------|-------------|
-| `BLOCKCHAIN_RPC_URL` | URL del nodo RPC |
-| `CHAIN_ID` | ID numérico de la red (p. ej. `11155111` para Sepolia, `99118822` para BFA testnet) |
-| `CHAIN` | Familia de red: `ethereum` (clásico, default) o `bfa` |
-| `ISSUER_ID` | DID del emisor (p. ej. `did:web:example.com`) |
-| `ISSUING_ADDRESS` | Dirección pública del emisor |
-| `VERIFICATION_METHOD` | DID del emisor + key fragment |
-| `PRIVATE_KEY_PATH` | Path al archivo con la clave privada hex |
-| `BLOCKCHAIN_RPC_HEADERS` | Headers HTTP adicionales para el RPC, como objeto JSON (p. ej. `{"X-Access-Token":"..."}` para BFA) |
-| `VERIFIER_BASE_URL` | URL pública del verificador detrás del microsite (p. ej. `https://microcredenciales.unq.edu.ar/verify`) |
-| `REVOCATION_LIST_CAPACITY` | Capacidad de cada lista de estado (`StatusList2021`) para revocación. |
-| `REVOCATION_BASE_URL` | URL pública base para publicar listas de revocación (p. ej. `https://localhost:8005/status/revocation`). |
-| `REVOCATION_HOST_REMAP` | Reescritura host:puerto para que el verifier consulte la lista desde Docker (formato `host:puerto=contenedor:puerto`). |
-| `REVOCATION_TIMEOUT_SECONDS` | Timeout HTTP del verifier al consultar la `statusListCredential`. |
-| `DID_WEB_ALLOWED_DOMAINS` | Dominios aceptados por el did-resolver para resolver `did:web`, separados por coma. Si se omite, acepta cualquier dominio. |
-| `DID_WEB_HOST_REMAP` | Reescritura de host para fetch interno del resolver (formato: `host:puerto=contenedor:puerto`). Necesario cuando el DID apunta a `localhost` y el resolver corre dentro de Docker. |
-| `RABBITMQ_USER` / `RABBITMQ_PASSWORD` | Credenciales de RabbitMQ |
-| `MYSQL_ROOT_PASSWORD` / `MYSQL_USER` / `MYSQL_PASSWORD` / `MYSQL_DATABASE` | Credenciales de MySQL |
-| `PRIVATE_KEY_PATH` | Path absoluto al archivo con la clave privada hex |
+| Archivo | Clave | Descripción |
+|---------|-------|-------------|
+| `config.yml` | `blockchain.rpc_url`, `chain`, `chain_id`, `issuing_address` | Red y anclaje blockchain |
+| `config.yml` | `blockchain.rpc_headers` | Lista YAML de headers; cada item usa exactamente uno de `env` o `value` |
+| `.env` | `PRIVATE_KEY_HOST_PATH` | Path local/host de la clave privada; compose lo monta read-only en `/workspace/unq-cert-issuer/pk_issuer.txt` |
+| `.env` | `BLOCKCHAIN_RPC_ACCESS_TOKEN`, passwords, `UNQ_AUTH_SECRET` | Secretos solamente |
+| `.env` | `DID_WEB_ALLOWED_DOMAINS`, `DID_WEB_HOST_REMAP` | Compatibilidad del DID resolver en esta migración parcial |
 
 ## Identidad del emisor (DID:web)
 
@@ -195,19 +183,22 @@ El sistema soporta dos estrategias de blockchain definidas por la variable `CHAI
 
 ### Cómo se selecciona
 
-Se configura desde `.env`:
+Se configura desde `config.yml`; los valores secretos de headers se resuelven desde `.env`:
 
-```env
-CHAIN=bfa                              # ethereum | bfa
-CHAIN_ID=99118822                      # 11155111 (Sepolia) | 99118822 (BFA testnet)
-BLOCKCHAIN_RPC_URL=http://host:8545    # URL del nodo
-BLOCKCHAIN_RPC_HEADERS='{"X-Access-Token":"..."}'
+```yaml
+blockchain:
+  chain: bfa
+  chain_id: 99118822
+  rpc_url: http://host:8545
+  rpc_headers:
+    - name: X-Access-Token
+      env: BLOCKCHAIN_RPC_ACCESS_TOKEN
 ```
 
 - `CHAIN` identifica la familia de red para metadata y validaciones.
 - `CHAIN_ID` se valida contra el `chainId` real del nodo al iniciar.
 - `BLOCKCHAIN_RPC_URL` define el nodo RPC a usar.
-- `BLOCKCHAIN_RPC_HEADERS` permite inyectar headers HTTP sin acoplar el código a una chain específica.
+- `rpc_headers` permite inyectar headers HTTP sin acoplar el código a una chain específica. Cada header debe declarar exactamente uno de `env` o `value`.
 
 ### BFA es POA Chain
 

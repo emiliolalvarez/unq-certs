@@ -1,4 +1,6 @@
 .env
+config.yml
+/shared/private/*
 /setup
 scripts/setup/go.sum
 shared/blockchain_certificates/*

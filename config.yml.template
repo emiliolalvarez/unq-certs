@@ -1,0 +1,45 @@
+# UNQ-CERT structural configuration
+# Non-secret values live here. Secrets stay in .env.
+
+blockchain:
+  rpc_url: "{{BLOCKCHAIN_RPC_URL}}"
+  chain: "{{CHAIN}}"
+  chain_id: {{CHAIN_ID}}
+  issuing_address: "{{ISSUING_ADDRESS}}"
+  verification_method: "did:web:{{DID_DOMAIN}}#key-1"
+  # RPC headers are structural declarations. Use env for secret values.
+  # BFA example:
+  #   - name: X-Access-Token
+  #     env: BLOCKCHAIN_RPC_ACCESS_TOKEN
+  # Non-secret fixed value example:
+  #   - name: X-Client
+  #     value: unq-cert
+  rpc_headers:
+{{RPC_HEADERS_YAML}}
+
+tools:
+  issuer_id: "did:web:{{DID_DOMAIN}}"
+
+issuer:
+  verifier_base_url: "{{VERIFIER_BASE_URL}}"
+  revocation_list_capacity: {{REVOCATION_LIST_CAPACITY}}
+  revocation_base_url: "{{REVOCATION_BASE_URL}}"
+
+verifier:
+  did_resolver_url: "https://unq-did-resolver:8080/1.0/identifiers"
+  microsite_base_url: "https://unq-cert-microsite:8007"
+  revocation_timeout_seconds: {{REVOCATION_TIMEOUT_SECONDS}}
+  revocation_host_remap: "{{REVOCATION_HOST_REMAP}}"
+
+auth:
+  host: "0.0.0.0"
+  port: 8010
+
+rabbitmq:
+  queue: "unsigned_certificates"
+
+mysql:
+  host: "unq-cert-mysql"
+  port: 3306
+  db: "{{MYSQL_DATABASE}}"
+  user: "{{MYSQL_USER}}"
