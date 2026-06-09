@@ -13,7 +13,7 @@ Servicio de emision y anclaje blockchain de certificados Blockcerts.
 
 ## Dependencias de infraestructura
 
-- RabbitMQ (cola `unsigned_certificates`)
+- RabbitMQ (cola principal `unsigned_certificates`; cola de cuarentena `unsigned_certificates_failed`)
 - MySQL
 - RPC Ethereum (Sepolia/BFA)
 
@@ -46,3 +46,14 @@ La clave privada no se configura en el YAML del servicio. Docker Compose monta e
 archivo local definido por `PRIVATE_KEY_HOST_PATH` en la ruta interna fija
 `/workspace/unq-cert-issuer/pk_issuer.txt`, que es la única ruta que lee el
 issuer.
+
+## Manejo de fallas RabbitMQ
+
+Cuando falla el pipeline de emisión de un batch, el issuer publica cada mensaje
+original en la cola de cuarentena derivada de la cola principal
+(`<rabbitmq.queue>_failed`, default `unsigned_certificates_failed`) agregando metadata `_failure` con motivo,
+timestamp, cola original y tamaño del batch. Luego confirma (`ack`) los mensajes
+originales para que no vuelvan automáticamente a `unsigned_certificates`.
+
+Los mensajes con JSON malformado se siguen descartando con `ack`: no hay cuerpo
+operativo confiable para reprocesar en cuarentena.

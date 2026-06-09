@@ -50,3 +50,27 @@ def test_private_key_path_is_fixed_container_path(monkeypatch: pytest.MonkeyPatc
     settings = IssuerSettings()
 
     assert settings.private_key_path == CONTAINER_PRIVATE_KEY_PATH
+
+
+def test_rabbitmq_failed_queue_is_derived_from_main_queue(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    config_path = tmp_path / "config.yml"
+    config_path.write_text(
+        "rabbitmq:\n  queue: custom_unsigned\n  failed_queue: ignored_custom_failed\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("UNQ_CONFIG_PATH", str(config_path))
+
+    settings = IssuerSettings()
+
+    assert settings.rabbitmq_queue == "custom_unsigned"
+    assert settings.rabbitmq_failed_queue == "custom_unsigned_failed"
+
+
+def test_rabbitmq_failed_queue_has_default(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    config_path = tmp_path / "config.yml"
+    config_path.write_text("{}\n", encoding="utf-8")
+    monkeypatch.setenv("UNQ_CONFIG_PATH", str(config_path))
+
+    settings = IssuerSettings()
+
+    assert settings.rabbitmq_failed_queue == "unsigned_certificates_failed"

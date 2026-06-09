@@ -474,7 +474,7 @@ func (m *model) commitInputs() {
 			m.cfg.RPCURL = val
 		case "Chain ID":
 			m.cfg.ChainID = val
-		case "Chain name", "Chain strategy":
+		case "Chain", "Chain name", "Chain strategy":
 			m.cfg.Chain = val
 		case "RPC access token (opcional)":
 			m.cfg.RPCAccessToken = val
@@ -697,7 +697,7 @@ func buildFields(cfg *Config, k formKind) []fieldDef {
 	ethereum := []fieldDef{
 		{label: "RPC URL", placeholder: "https://sepolia.infura.io/v3/<project-id> o http://bfa-node:8545", value: &cfg.RPCURL, required: true},
 		{label: "Chain ID", placeholder: "11155111", value: &cfg.ChainID},
-		{label: "Chain strategy", placeholder: "ethereum", value: &cfg.Chain},
+		{label: "Chain", placeholder: "ethereum", value: &cfg.Chain},
 		{label: "RPC headers YAML (multiples: flow style, ej: [{name: X-Access-Token, env: BLOCKCHAIN_RPC_ACCESS_TOKEN}, {name: X-Client, value: unq-cert}])", placeholder: "[{name: X-Access-Token, env: BLOCKCHAIN_RPC_ACCESS_TOKEN}]", value: &cfg.RPCHeaders},
 		{label: "RPC access token (opcional)", placeholder: "", value: &cfg.RPCAccessToken, secret: true},
 		{label: "Issuing address", placeholder: "0x...", value: &cfg.IssuingAddress, required: true, validator: validateEthAddress},

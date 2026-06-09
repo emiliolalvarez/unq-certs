@@ -118,6 +118,11 @@ class IssuerSettings(BaseSettings):
     # RabbitMQ consumer
     rabbitmq_url: str = ""
     rabbitmq_queue: str = "unsigned_certificates"
+
+    @property
+    def rabbitmq_failed_queue(self) -> str:
+        return f"{self.rabbitmq_queue}_failed"
+
     batch_size: int = 10
     batch_timeout: float = 30.0
 

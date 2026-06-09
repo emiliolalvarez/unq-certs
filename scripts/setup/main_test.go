@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -144,6 +145,16 @@ func TestAllOutFilesWritesMySQLDatabaseAndUserToConfigAndEnv(t *testing.T) {
 	}
 	if envVars["{{MYSQL_USER}}"] != "customuser" {
 		t.Fatalf("env MYSQL_USER = %q, want customuser", envVars["{{MYSQL_USER}}"])
+	}
+}
+
+func TestRabbitMQFormDoesNotExposeQueueNames(t *testing.T) {
+	cfg := Config{}
+	fields := buildFields(&cfg, formRabbit)
+	for _, field := range fields {
+		if strings.Contains(strings.ToLower(field.label), "queue") {
+			t.Fatalf("RabbitMQ form must not expose queue field, got label %q", field.label)
+		}
 	}
 }
 
