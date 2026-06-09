@@ -155,7 +155,6 @@ Cuando el microsite esté expuesto en un dominio real (p. ej. `microcredenciales
 2. Actualizar `config.yml` y `.env`:
    ```
    ISSUER_ID="did:web:microcredenciales.unq.edu.ar"
-   VERIFICATION_METHOD="did:web:microcredenciales.unq.edu.ar#key-1"
    ```
    ```yaml
    did_resolver:
