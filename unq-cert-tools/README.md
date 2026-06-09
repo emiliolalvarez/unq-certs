@@ -1,39 +1,23 @@
 # unq-cert-tools
 
-Servicio API para generar certificados unsigned Blockcerts v3 (W3C Verifiable Credentials v1.1).
+Servicio de **generación de certificados Blockcerts v3 unsigned** a partir de templates JSON con placeholders `*|PLACEHOLDER|*`. Los certificados se devuelven en la response (flujo sync) o se encolan en RabbitMQ para que `unq-cert-issuer` los firme y ancle en blockchain (flujo batch).
 
-En el flujo operativo del proyecto, los certificados unsigned se encolan en RabbitMQ para que `unq-cert-issuer` los procese; no se persisten como archivos físicos intermedios.
+## Stack
 
-## Uso rápido
+- Python 3.11+ · FastAPI · uvicorn (HTTPS con certs self-signed)
+- Pydantic v2 + pydantic-settings para configuración
+- `aio-pika` para RabbitMQ async
+- `jsonschema` para validación contra schema Blockcerts v3
+- `src/` layout, `pyproject.toml` hatchling
 
-### Con Docker Compose (desde la raíz del proyecto)
+## Endpoints
 
-```bash
-docker compose up unq-cert-tools
-```
+### `POST /v1/certificates/unsigned`
 
-El servicio estará disponible en `http://localhost:8004`.
-
-### Desarrollo local
-
-```bash
-cd unq-cert-tools
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-UNQ_ISSUER_ID="did:web:emiliolalvarez.github.io" uvicorn unq_cert_tools.main:app --reload
-```
-
-## API
-
-### POST /v1/certificates/unsigned
-
-Genera certificados unsigned a partir de un template JSON y una lista de recipients.
-
-`template` debe ser un objeto JSON completo. No acepta nombre de archivo/string.
+Genera un certificado unsigned. El `template` se envía como objeto JSON completo en el body (no es un nombre de archivo).
 
 ```bash
-curl -X POST http://localhost:8004/v1/certificates/unsigned \
+curl -X POST https://localhost:8004/v1/certificates/unsigned \
   -H "Content-Type: application/json" \
   -d '{
     "template": {
@@ -47,58 +31,78 @@ curl -X POST http://localhost:8004/v1/certificates/unsigned \
         "name": "*|RECIPIENT_NAME|*"
       }
     },
-    "recipients": [
-      {
-        "recipient_name": "Juan Pérez",
-        "pubkey": "ecdsa-koblitz-pubkey:msBCHdwaQ7N2ypBYupkp6uNxtr9Pg76imj",
-        "identity": "juan.perez@universidad.edu",
-        "final_grade": "9.5",
-        "alumni_of": "https://www.unq.edu.ar",
-        "degree_name": "Licenciado en Informática",
-        "display_content": "<div>...</div>"
-      }
-    ]
+    "recipients": [{
+      "recipient_name": "Juan Pérez",
+      "pubkey": "ecdsa-koblitz-pubkey:msBCHdwaQ7N2ypBYupkp6uNxtr9Pg76imj",
+      "identity": "juan@universidad.edu"
+    }]
   }'
 ```
 
 Parámetros query:
-- `?save=true` — escribe cada certificado como archivo JSON en el directorio de salida (modo de soporte/debug; no es el flujo operativo por defecto)
+- `?save=true` — persiste el certificado como archivo JSON en el directorio de salida (modo debug)
 
-### GET /v1/templates
+### `POST /v1/certificates/batch`
 
-Lista los templates disponibles. Flujo recomendado:
+Similar al anterior pero **encola** los certificados en RabbitMQ para que `unq-cert-issuer` los procese async. No guarda en disco.
 
-1. `GET /v1/templates` para obtener nombres.
-2. `GET /v1/templates/{name}` para recuperar el JSON del template elegido.
-3. `POST /v1/certificates/unsigned` enviando ese JSON en `template`.
+### `GET /v1/templates`
 
-### GET /v1/templates/{name}
+Lista los templates disponibles en el servidor.
 
-Obtiene un template específico.
+### `GET /v1/templates/{name}`
 
-### GET /health
+Obtiene el contenido JSON de un template específico, para luego enviarlo como `template` en los endpoints de generación.
 
-Health check.
+### `GET /health`
+
+Healthcheck del servicio.
+
+## Placeholders
+
+El template usa el formato `*|PLACEHOLDER|*` heredado de cert-tools. Los placeholders se reemplazan automáticamente:
+
+| Placeholder | Fuente | Ejemplo |
+|-------------|--------|---------|
+| `DATE` | Generado por el servicio | `2026-06-09T12:00:00Z` |
+| `CERTUID` | Generado por el servicio (uuid4) | `urn:uuid:a1b2c3d4-...` |
+| `ISSUER_ID` | Del settings (`config.yml`) | `did:web:example.com` |
+| `RECIPIENT_NAME`, `PUBKEY`, etc. | Del objeto `recipients` | Según datos enviados |
 
 ## Configuración
 
-La configuración se carga desde `config.yaml` y puede ser sobreescrita con variables de entorno con prefijo `UNQ_`:
+Lee de `config.yml` (vía `UNQ_CONFIG_PATH`):
+- `tools.issuer_id` — DID del emisor
+- `rabbitmq.url` — conexión RabbitMQ
+- `rabbitmq.queue` — cola para batch (default: `unsigned_certificates`)
 
-| Variable | Descripción | Default |
-|----------|-------------|---------|
-| `UNQ_ISSUER_ID` | DID del emisor | (requerido) |
-| `UNQ_TEMPLATES_DIR` | Directorio de templates | `templates` |
-| `UNQ_OUTPUT_DIR` | Directorio de salida para `?save=true` | `/workspace/unsigned_certificates` |
-| `UNQ_NONCE` | Valor de nonce | `sec:nonce` |
-| `UNQ_VALIDATE_CERTIFICATES` | Validar contra schema Blockcerts 3.0 | `true` |
+Variables de entorno (prefijo `UNQ_`):
+- `UNQ_RABBITMQ_URL` — URL AMQP con credenciales (no va en YAML)
+- `UNQ_TEMPLATES_DIR`, `UNQ_OUTPUT_DIR`, `UNQ_SCHEMA_PATH`, `UNQ_NONCE`, `UNQ_VALIDATE_CERTIFICATES`
 
-## Templates
-
-Los templates definen la estructura de los certificados. Ver `templates/academic-degree.json` como ejemplo.
+Precedencia: init > env > YAML > .env > file_secret
 
 ## Tests
 
 ```bash
-pip install -e ".[dev]"
-pytest tests/ -v
+docker run --rm -v "$PWD/unq-cert-tools:/app" -w /app python:3.11-slim bash -c \
+  "pip install -e '.[dev]' -q && python -m pytest tests/ -v"
 ```
+
+## Docker
+
+```bash
+docker compose build unq-cert-tools
+docker compose up unq-cert-tools
+```
+
+- Puerto: 8004 (HTTPS)
+- Base: `python:3.11-slim-bookworm` (multi-stage)
+- Volúmenes: `config.yml`, templates, `shared/certs`
+
+## Notas
+
+- El template lleva el `@context` final — el issuer NO lo modifica
+- Dos flujos de salida: HTTP response (sync) o RabbitMQ (async batch)
+- La validación contra schema Blockcerts v3 es configurable
+- FastAPI sirve `/docs` (OpenAPI) por defecto
