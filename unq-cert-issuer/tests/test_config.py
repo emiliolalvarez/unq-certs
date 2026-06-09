@@ -1,0 +1,52 @@
+import pytest
+
+from unq_cert_issuer.config import CONTAINER_PRIVATE_KEY_PATH, IssuerSettings, _resolve_rpc_headers
+
+
+def test_resolve_rpc_headers_rejects_dict_shape() -> None:
+    with pytest.raises(ValueError, match="rpc_headers must be a list"):
+        _resolve_rpc_headers({"X-Access-Token": "raw-token"})
+
+
+def test_resolve_rpc_headers_supports_env_entries(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("BLOCKCHAIN_RPC_ACCESS_TOKEN", "secret-token")
+
+    headers = _resolve_rpc_headers([
+        {"name": "X-Access-Token", "env": "BLOCKCHAIN_RPC_ACCESS_TOKEN"},
+    ])
+
+    assert headers == {"X-Access-Token": "secret-token"}
+
+
+def test_resolve_rpc_headers_supports_value_entries() -> None:
+    headers = _resolve_rpc_headers([
+        {"name": "X-Access-Token", "value": "fixed-token"},
+    ])
+
+    assert headers == {"X-Access-Token": "fixed-token"}
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"name": "X-Access-Token"},
+        {"name": "X-Access-Token", "env": "BLOCKCHAIN_RPC_ACCESS_TOKEN", "value": "fixed-token"},
+    ],
+)
+def test_resolve_rpc_headers_rejects_missing_or_ambiguous_secret_source(entry: dict[str, str]) -> None:
+    with pytest.raises(ValueError, match="exactly one of env or value"):
+        _resolve_rpc_headers([entry])
+
+
+def test_private_key_path_is_fixed_container_path(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    config_path = tmp_path / "config.yml"
+    config_path.write_text(
+        "issuer:\n  private_key_path: /user/configured/path.txt\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("UNQ_CONFIG_PATH", str(config_path))
+    monkeypatch.setenv("UNQ_ISSUER_PRIVATE_KEY_PATH", "/env/configured/path.txt")
+
+    settings = IssuerSettings()
+
+    assert settings.private_key_path == CONTAINER_PRIVATE_KEY_PATH

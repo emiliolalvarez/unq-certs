@@ -41,3 +41,8 @@ Variables de entorno relevantes:
 
 - `UNQ_ISSUER_REVOCATION_LIST_CAPACITY` (default `100000`)
 - `UNQ_ISSUER_REVOCATION_BASE_URL` (default `https://localhost:8005/status/revocation`)
+
+La clave privada no se configura en el YAML del servicio. Docker Compose monta el
+archivo local definido por `PRIVATE_KEY_HOST_PATH` en la ruta interna fija
+`/workspace/unq-cert-issuer/pk_issuer.txt`, que es la única ruta que lee el
+issuer.
