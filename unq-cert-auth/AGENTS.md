@@ -55,7 +55,18 @@
 
 ## Testing
 
-⚠️ **No tests.** This is the only service without a `tests/` directory.
+35 tests (pytest + httpx). Mock DB via `FakeCursor`/`FakeConn` — no MySQL needed.
+
+| Component | Tests |
+|-----------|-------|
+| Config (YAML + env) | 4 |
+| JWT (issue, decode, expired, malformed) | 5 |
+| Guards (`require_auth`, `require_admin`) | 3 |
+| Login / Logout | 4 |
+| `/v1/auth/me` | 3 |
+| User CRUD | 16 |
+
+Run: `pip install -e '.[dev]' && python -m pytest tests/ -v`
 
 ## Docker
 
@@ -78,4 +89,4 @@ python -c "import urllib.request; urllib.request.urlopen('http://localhost:8010/
 - Admin bootstrap CLI: `docker compose run --rm --build unq-cert-auth python -m unq_cert_auth.bootstrap_admin --username admin`. Prompts securely for password if omitted
 - `DELETE /v1/auth/users/{id}` rejects self-deletion (400)
 - The `users` table is auto-created on startup. No migrations
-- No tests — if adding, follow project conventions: pytest-asyncio, conftest.py
+- Tests use `FakeCursor.fetchone_results` queue for sequential mock calls (e.g. find_by_username → None, find_by_id → row)

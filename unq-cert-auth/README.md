@@ -61,7 +61,24 @@ El comando pedirá la password de forma segura si se omite el flag `--password`.
 
 ## Tests
 
-⚠️ **Este servicio no tiene tests actualmente.**
+35 tests con `pytest` + `httpx`. Cubren:
+
+| Componente | Tests |
+|-----------|-------|
+| Config (YAML + env) | 4 |
+| JWT (issue, decode, expired, malformed) | 5 |
+| Guards (require_auth, require_admin) | 3 |
+| Login / Logout | 4 |
+| /me (autenticado, no auth, usuario borrado) | 3 |
+| CRUD usuarios (crear, listar, eliminar, cambiar password) | 16 |
+
+La base de datos se mockea con `FakeCursor`/`FakeConn` — no necesita MySQL para correr.
+
+```bash
+# Desde la raíz del repo:
+docker run --rm -v "$PWD/unq-cert-auth:/app" -w /app python:3.11-slim \
+  bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"
+```
 
 ## Docker
 
