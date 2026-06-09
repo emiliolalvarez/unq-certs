@@ -31,6 +31,16 @@ verifier:
   revocation_timeout_seconds: {{REVOCATION_TIMEOUT_SECONDS}}
   revocation_host_remap: "{{REVOCATION_HOST_REMAP}}"
 
+did_resolver:
+  port: 8080
+  cert_path: "/certs/cert.pem"
+  key_path: "/certs/key.pem"
+  allowed_domains:
+    - "{{DID_DOMAIN}}"
+  host_remap:
+{{DID_HOST_REMAP_YAML}}
+  fetch_tls_reject_unauthorized: false
+
 auth:
   host: "0.0.0.0"
   port: 8010

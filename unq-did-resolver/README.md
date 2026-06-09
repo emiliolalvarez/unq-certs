@@ -6,13 +6,14 @@ Resolvedor `did:web` compatible con formato Universal Resolver.
 
 - Recibe DIDs `did:web:*` y resuelve el DID Document via HTTPS.
 - Lo utiliza `unq-cert-verifier` durante validacion de identidad del emisor.
-- Acepta restriccion de dominios permitidos mediante `DID_WEB_ALLOWED_DOMAINS`.
+- Lee su configuración estructural desde `did_resolver` en `config.yml`.
 
 ## Endpoint principal
 
 - `GET /1.0/identifiers/:did`
 
-## Variables relevantes
+## Configuración relevante
 
-- `DID_WEB_ALLOWED_DOMAINS`: dominios habilitados para resolver.
-- `DID_WEB_HOST_REMAP`: mapeo host publico -> host interno Docker cuando aplica.
+- `did_resolver.allowed_domains`: dominios habilitados para resolver. El match incluye puerto.
+- `did_resolver.host_remap`: lista `{from, to}` para mapear host publico -> host interno Docker cuando aplica.
+- `did_resolver.fetch_tls_reject_unauthorized`: usar `false` con certificados self-signed del stack local.

@@ -43,12 +43,9 @@ services:
       - "8003:8080"  # solo desarrollo; no exponer en producción
     environment:
       - NODE_ENV=production
-      - CERT_PATH=/certs/cert.pem
-      - KEY_PATH=/certs/key.pem
-      - DID_WEB_ALLOWED_DOMAINS=${DID_WEB_ALLOWED_DOMAINS:-}
-      - DID_WEB_HOST_REMAP=${DID_WEB_HOST_REMAP:-}
-      - NODE_TLS_REJECT_UNAUTHORIZED=0
+      - UNQ_CONFIG_PATH=/config/config.yml
     volumes:
+      - ./config.yml:/config/config.yml:ro
       - ./shared/certs:/certs:ro
 
   unq-cert-tools:

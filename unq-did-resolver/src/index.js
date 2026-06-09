@@ -1,35 +1,84 @@
 import express from 'express';
 import fs from 'fs';
 import https from 'https';
+import yaml from 'js-yaml';
 
 const app = express();
 
+function readStackConfig () {
+  const configPath = process.env.UNQ_CONFIG_PATH || '/config/config.yml';
+  try {
+    if (!fs.existsSync(configPath)) return {};
+    const raw = fs.readFileSync(configPath, 'utf8');
+    return yaml.load(raw) || {};
+  } catch (err) {
+    console.warn(`[resolver] Could not read config from ${configPath}: ${err.message}`);
+    return {};
+  }
+}
+
+function stringList (value) {
+  if (!Array.isArray(value)) return [];
+  return value.map(v => String(v).trim()).filter(Boolean);
+}
+
+function parseLegacyHostRemap (value) {
+  const result = {};
+  if (!value) return result;
+  for (const entry of value.split(',')) {
+    const [from, to] = entry.split('=');
+    if (from && to) result[from.trim()] = to.trim();
+  }
+  return result;
+}
+
+function parseYamlHostRemap (entries) {
+  const result = {};
+  if (!Array.isArray(entries)) return result;
+  for (const entry of entries) {
+    if (!entry || typeof entry !== 'object') continue;
+    const from = String(entry.from || '').trim();
+    const to = String(entry.to || '').trim();
+    if (from && to) result[from] = to;
+  }
+  return result;
+}
+
+const stackConfig = readStackConfig();
+const resolverConfig = stackConfig.did_resolver || {};
+
 // === HTTPS: leer cert y key ===
-const CERT_PATH = process.env.CERT_PATH || '/certs/cert.pem';
-const KEY_PATH = process.env.KEY_PATH || '/certs/key.pem';
+const CERT_PATH = resolverConfig.cert_path || process.env.CERT_PATH || '/certs/cert.pem';
+const KEY_PATH = resolverConfig.key_path || process.env.KEY_PATH || '/certs/key.pem';
 
 const key = fs.readFileSync(KEY_PATH);
 const cert = fs.readFileSync(CERT_PATH);
 
-const PORT = process.env.PORT || 8080;
+const PORT = resolverConfig.port || process.env.PORT || 8080;
+
+if (resolverConfig.fetch_tls_reject_unauthorized === false && process.env.NODE_TLS_REJECT_UNAUTHORIZED === undefined) {
+  process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+}
 
 // Optional host remap: "external:port=internal:port,..." (comma-separated).
 // Needed in Docker where localhost:8007 inside the container is the container
 // itself, not the microsite. Example: "localhost:8007=unq-cert-microsite:8007"
-const HOST_REMAP = {};
-if (process.env.DID_WEB_HOST_REMAP) {
-  for (const entry of process.env.DID_WEB_HOST_REMAP.split(',')) {
-    const [from, to] = entry.split('=');
-    if (from && to) HOST_REMAP[from.trim()] = to.trim();
-  }
+let HOST_REMAP = parseYamlHostRemap(resolverConfig.host_remap);
+if (Object.keys(HOST_REMAP).length === 0 && process.env.DID_WEB_HOST_REMAP) {
+  HOST_REMAP = parseLegacyHostRemap(process.env.DID_WEB_HOST_REMAP);
+}
+if (Object.keys(HOST_REMAP).length > 0) {
   console.log(`[resolver] Host remap: ${JSON.stringify(HOST_REMAP)}`);
 }
 
 // Optional domain allowlist: comma-separated list of permitted did:web domains.
 // If unset or empty, all did:web DIDs are accepted (open resolver).
-const ALLOWED_DOMAINS = process.env.DID_WEB_ALLOWED_DOMAINS
-  ? new Set(process.env.DID_WEB_ALLOWED_DOMAINS.split(',').map(d => d.trim()).filter(Boolean))
-  : null;
+const yamlAllowedDomains = stringList(resolverConfig.allowed_domains);
+const envAllowedDomains = process.env.DID_WEB_ALLOWED_DOMAINS
+  ? process.env.DID_WEB_ALLOWED_DOMAINS.split(',').map(d => d.trim()).filter(Boolean)
+  : [];
+const allowedDomainList = yamlAllowedDomains.length > 0 ? yamlAllowedDomains : envAllowedDomains;
+const ALLOWED_DOMAINS = allowedDomainList.length > 0 ? new Set(allowedDomainList) : null;
 
 if (ALLOWED_DOMAINS && ALLOWED_DOMAINS.size > 0) {
   console.log(`[resolver] Domain allowlist active: ${[...ALLOWED_DOMAINS].join(', ')}`);

@@ -117,9 +117,9 @@ Configuración requerida:
 |---------|-------|-------------|
 | `config.yml` | `blockchain.rpc_url`, `chain`, `chain_id`, `issuing_address` | Red y anclaje blockchain |
 | `config.yml` | `blockchain.rpc_headers` | Lista YAML de headers; cada item usa exactamente uno de `env` o `value` |
+| `config.yml` | `did_resolver.allowed_domains`, `host_remap` | Dominios DID permitidos y remap host público → host Docker |
 | `.env` | `PRIVATE_KEY_HOST_PATH` | Path local/host de la clave privada; compose lo monta read-only en `/workspace/unq-cert-issuer/pk_issuer.txt` |
 | `.env` | `BLOCKCHAIN_RPC_ACCESS_TOKEN`, passwords, `UNQ_AUTH_SECRET` | Secretos solamente |
-| `.env` | `DID_WEB_ALLOWED_DOMAINS`, `DID_WEB_HOST_REMAP` | Compatibilidad del DID resolver en esta migración parcial |
 
 ## Identidad del emisor (DID:web)
 
@@ -136,13 +136,15 @@ Estos archivos se montan como volumen en el microsite (`shared/did:/did-files:ro
 
 ### Configuración para desarrollo local
 
-Con `did:web:localhost:8007` el resolver busca `https://localhost:8007/.well-known/did.json`. Dentro de Docker, el resolver no puede alcanzar `localhost:8007` (que es el microsite) porque `localhost` dentro de un contenedor es el contenedor mismo. Por eso se usa `DID_WEB_HOST_REMAP`:
+Con `did:web:localhost:8007` el resolver busca `https://localhost:8007/.well-known/did.json`. Dentro de Docker, el resolver no puede alcanzar `localhost:8007` (que es el microsite) porque `localhost` dentro de un contenedor es el contenedor mismo. Por eso `config.yml` debe incluir el remap del resolver:
 
-```
-DID_WEB_ALLOWED_DOMAINS="localhost:8007"
-DID_WEB_HOST_REMAP="localhost:8007=unq-cert-microsite:8007"
-ISSUER_ID="did:web:localhost:8007"
-VERIFICATION_METHOD="did:web:localhost:8007#key-1"
+```yaml
+did_resolver:
+  allowed_domains:
+    - "localhost:8007"
+  host_remap:
+    - from: "localhost:8007"
+      to: "unq-cert-microsite:8007"
 ```
 
 ### Configuración para producción
@@ -150,13 +152,17 @@ VERIFICATION_METHOD="did:web:localhost:8007#key-1"
 Cuando el microsite esté expuesto en un dominio real (p. ej. `microcredenciales.unq.edu.ar`):
 
 1. Actualizar `shared/did/did.json` e `issuer-profile.json` con el dominio real.
-2. Actualizar `.env`:
+2. Actualizar `config.yml` y `.env`:
    ```
-   DID_WEB_ALLOWED_DOMAINS="microcredenciales.unq.edu.ar"
    ISSUER_ID="did:web:microcredenciales.unq.edu.ar"
    VERIFICATION_METHOD="did:web:microcredenciales.unq.edu.ar#key-1"
    ```
-3. Eliminar o dejar vacía la variable `DID_WEB_HOST_REMAP` (no es necesaria con un dominio real).
+   ```yaml
+   did_resolver:
+     allowed_domains:
+       - "microcredenciales.unq.edu.ar"
+     host_remap: []
+   ```
 
 ### Generar la clave publicKeyJwk
 

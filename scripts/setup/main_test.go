@@ -127,6 +127,36 @@ func TestAllOutFilesWritesPrivateKeyHostPathOnlyToEnv(t *testing.T) {
 	}
 }
 
+func TestAllOutFilesWritesLocalhostDIDResolverHostRemapToConfigOnly(t *testing.T) {
+	tmp := t.TempDir()
+	oldRoot := projectRoot
+	projectRoot = tmp
+	t.Cleanup(func() { projectRoot = oldRoot })
+
+	compose := []byte("services:\n  unq-cert-microsite:\n    ports:\n      - \"8007:8007\"\n")
+	if err := os.WriteFile(filepath.Join(tmp, "docker-compose.yml"), compose, 0o600); err != nil {
+		t.Fatalf("write docker-compose.yml: %v", err)
+	}
+
+	files := allOutFiles(Config{BaseDomain: "localhost", MicrositePort: "8007"})
+	configVars := files[0].vars
+	if got := configVars["{{DID_HOST_REMAP_YAML}}"]; got != "    - from: \"localhost:8007\"\n      to: \"unq-cert-microsite:8007\"" {
+		t.Fatalf("DID host remap YAML = %q", got)
+	}
+
+	envVars := files[1].vars
+	if _, ok := envVars["{{DID_WEB_HOST_REMAP}}"]; ok {
+		t.Fatal("env vars must not include legacy DID_WEB_HOST_REMAP placeholder")
+	}
+}
+
+func TestAllOutFilesWritesEmptyDIDResolverHostRemapForNonLocalDomain(t *testing.T) {
+	files := allOutFiles(Config{BaseDomain: "microcredenciales.unq.edu.ar"})
+	if got := files[0].vars["{{DID_HOST_REMAP_YAML}}"]; got != "    []" {
+		t.Fatalf("DID host remap YAML = %q, want empty list", got)
+	}
+}
+
 func TestAllOutFilesWritesMySQLDatabaseAndUserToConfigAndEnv(t *testing.T) {
 	cfg := Config{MySQLDatabase: "customdb", MySQLUser: "customuser"}
 	files := allOutFiles(cfg)

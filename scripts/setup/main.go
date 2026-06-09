@@ -1131,6 +1131,16 @@ func deriveDIDHostRemap(didDomain string) string {
 	return didDomain + "=" + microsite + ":8007"
 }
 
+func didHostRemapYAML(hostRemap string) string {
+	parts := strings.SplitN(strings.TrimSpace(hostRemap), "=", 2)
+	if len(parts) != 2 || strings.TrimSpace(parts[0]) == "" || strings.TrimSpace(parts[1]) == "" {
+		return "    []"
+	}
+	from := strconv.Quote(strings.TrimSpace(parts[0]))
+	to := strconv.Quote(strings.TrimSpace(parts[1]))
+	return "    - from: " + from + "\n      to: " + to
+}
+
 func allOutFiles(cfg Config) []outFile {
 	cfg = hydrateIdentityDefaults(cfg)
 	didDomain := cfg.didDomain()
@@ -1150,12 +1160,12 @@ func allOutFiles(cfg Config) []outFile {
 			"{{MYSQL_DATABASE}}":             cfg.MySQLDatabase,
 			"{{MYSQL_USER}}":                 cfg.MySQLUser,
 			"{{RPC_HEADERS_YAML}}":           indentRPCHeaders(rpcHeadersForTemplate(cfg)),
+			"{{DID_HOST_REMAP_YAML}}":        didHostRemapYAML(hostRemap),
 		}},
 		{dst: ".env", tmpl: ".env.template", mode: "full", vars: map[string]string{
 			"{{BLOCKCHAIN_RPC_ACCESS_TOKEN}}": cfg.RPCAccessToken,
 			"{{PRIVATE_KEY_HOST_PATH}}":       cfg.PrivateKeyHostPath,
 			"{{DID_DOMAIN}}":                  didDomain,
-			"{{DID_WEB_HOST_REMAP}}":          hostRemap,
 			"{{RABBITMQ_USER}}":               cfg.RabbitUser,
 			"{{RABBITMQ_PASSWORD}}":           cfg.RabbitPassword,
 			"{{MYSQL_ROOT_PASSWORD}}":         cfg.MySQLRootPass,
@@ -1230,7 +1240,6 @@ func writeEnvPartial(vars map[string]string) error {
 		"{{BLOCKCHAIN_RPC_ACCESS_TOKEN}}": "BLOCKCHAIN_RPC_ACCESS_TOKEN",
 		"{{PRIVATE_KEY_HOST_PATH}}":       "PRIVATE_KEY_HOST_PATH",
 		"{{DID_DOMAIN}}":                  "DID_DOMAIN",
-		"{{DID_WEB_HOST_REMAP}}":          "DID_WEB_HOST_REMAP",
 		"{{RABBITMQ_USER}}":               "RABBITMQ_USER",
 		"{{RABBITMQ_PASSWORD}}":           "RABBITMQ_PASSWORD",
 		"{{MYSQL_ROOT_PASSWORD}}":         "MYSQL_ROOT_PASSWORD",
