@@ -1,56 +1,56 @@
 # unq-cert-tools
 
-Generación de certificados Blockcerts v3 **unsigned** a partir de templates JSON con placeholders `*|PLACEHOLDER|*`.
+**Unsigned Blockcerts v3 certificate generation** from JSON templates with `*|PLACEHOLDER|*` merge tags.
 
 ## Stack
 
 - Python 3.11+, FastAPI, uvicorn (HTTPS)
-- Pydantic v2 + pydantic-settings para models y config
-- `aio-pika` para RabbitMQ async
-- `jsonschema` para validación contra schema Blockcerts v3
-- `pyproject.toml` con hatchling build system, `src/` layout
+- Pydantic v2 + pydantic-settings for models and config
+- `aio-pika` for async RabbitMQ
+- `jsonschema` for Blockcerts v3 schema validation
+- `pyproject.toml` hatchling build, `src/` layout
 
-## Puerto / Entrypoint
+## Port / Entrypoint
 
 - **Port**: 8004
 - **Entrypoint**: `src/unq_cert_tools/main.py` → `app:app`
 - **CMD**: `uvicorn unq_cert_tools.main:app --host 0.0.0.0 --port 8004 --ssl-keyfile /certs/key.pem --ssl-certfile /certs/cert.pem`
 
-## Archivos clave
+## Key Files
 
-| Archivo | Propósito |
-|---------|-----------|
-| `src/unq_cert_tools/main.py` | App factory, carga templates en startup, conecta RabbitMQ en lifespan |
-| `src/unq_cert_tools/config.py` | `Settings` vía pydantic-settings + YAML (`tools`, `rabbitmq` secciones) |
-| `src/unq_cert_tools/models.py` | Pydantic models para requests/responses |
+| File | Purpose |
+|------|---------|
+| `src/unq_cert_tools/main.py` | App factory, loads templates on startup, connects RabbitMQ in lifespan |
+| `src/unq_cert_tools/config.py` | `Settings` via pydantic-settings + YAML (`tools`, `rabbitmq` sections) |
+| `src/unq_cert_tools/models.py` | Pydantic models for requests/responses |
 | `src/unq_cert_tools/routes.py` | `POST /v1/certificates/unsigned`, `POST /v1/certificates/batch`, `GET /v1/templates`, `GET /health` |
-| `src/unq_cert_tools/template_engine.py` | Carga templates del FS, parsea placeholders `*|PLACEHOLDER|*` |
-| `src/unq_cert_tools/builder.py` | Deep copy + remplazo recursivo de placeholders. Genera CERTUID (uuid4), DATE (UTC ISO) |
-| `src/unq_cert_tools/validator.py` | Valida contra `schemas/blockcerts-v3.json`, con opción `ignore_proof=True` |
+| `src/unq_cert_tools/template_engine.py` | Loads templates from FS, parses `*|PLACEHOLDER|*` tags |
+| `src/unq_cert_tools/builder.py` | Deep copy + recursive placeholder replacement. Generates CERTUID (uuid4), DATE (UTC ISO) |
+| `src/unq_cert_tools/validator.py` | Validates against `schemas/blockcerts-v3.json` with `ignore_proof=True` support |
 
-## Configuración
+## Configuration
 
-Lee de `config.yml` (vía `UNQ_CONFIG_PATH`):
-- `tools.issuer_id` — DID del issuer
-- `rabbitmq.url` — conexión RabbitMQ
-- `rabbitmq.queue` — cola para batch (default: `unsigned_certificates`)
+Reads from `config.yml` (via `UNQ_CONFIG_PATH`):
+- `tools.issuer_id` — issuer DID
+- `rabbitmq.url` — RabbitMQ connection
+- `rabbitmq.queue` — queue name for batch (default: `unsigned_certificates`)
 
-Env vars (prefijo `UNQ_`):
-- `UNQ_RABBITMQ_URL` — URL AMQP (contiene credenciales, no va en YAML)
-- `UNQ_TEMPLATES_DIR`, `UNQ_OUTPUT_DIR`, `UNQ_SCHEMA_PATH`, `UNQ_NONCE`, `UNQ_VALIDATE_CERTIFICATES` — defaults bootstrapping, ver `config.py` para defaults exactos
+Env vars (prefix `UNQ_`):
+- `UNQ_RABBITMQ_URL` — AMQP URL (contains credentials, not in YAML)
+- `UNQ_TEMPLATES_DIR`, `UNQ_OUTPUT_DIR`, `UNQ_SCHEMA_PATH`, `UNQ_NONCE`, `UNQ_VALIDATE_CERTIFICATES` — bootstrapping defaults. See `config.py` for exact values
 
-Precedencia: init > env > YAML > .env > file_secret
+Precedence: init > env > YAML > .env > file_secret
 
-## Arquitectura / Decisiones
+## Architecture / Decisions
 
-- **Dos flujos**: `POST .../unsigned` devuelve el cert en la response (sync); `POST .../batch` encola en RabbitMQ para `unq-cert-issuer` (async)
-- **Placeholders `*|PLACEHOLDER|*`**: formato heredado de cert-tools. System placeholders auto-generados: `DATE`, `CERTUID`, `ISSUER_ID`; el resto vienen del recipient
-- **Template tiene el `@context` final**: el issuer NO lo modifica
+- **Two flows**: `POST .../unsigned` returns cert in response (sync); `POST .../batch` enqueues to RabbitMQ for `unq-cert-issuer` (async)
+- **Placeholders `*|PLACEHOLDER|*`**: inherited from original cert-tools. Auto-generated system placeholders: `DATE`, `CERTUID`, `ISSUER_ID`; others come from recipient
+- **Template carries final `@context`**: issuer does NOT modify it
 - **Recipient keys**: case-insensitive via `k.upper()`
 
-## Dependencias
+## Dependencies
 
-- **Internal**: `unq-cert-rabbitmq` (cola), `unq-cert-issuer` (consume batch)
+- **Internal**: `unq-cert-rabbitmq` (queue), `unq-cert-issuer` (consumes batch)
 - **External**: fastapi, uvicorn, pydantic, jsonschema, aio-pika, PyYAML
 
 ## Testing
@@ -60,23 +60,23 @@ docker run --rm -v "$PWD/unq-cert-tools:/app" -w /app python:3.11-slim bash -c \
   "pip install -e '.[dev]' -q && python -m pytest tests/ -v"
 ```
 
-Tests en `tests/`: `test_api.py`, `test_builder.py`, `test_template_engine.py`, `test_validator.py`.
+Tests in `tests/`: `test_api.py`, `test_builder.py`, `test_template_engine.py`, `test_validator.py`.
 Fixtures: `tests/fixtures/sample_request.json`, `sample_template.json`.
 
 ## Docker
 
 - `Dockerfile` — multi-stage (builder + runtime)
 - Base: `python:3.11-slim-bookworm`
-- Volúmenes: `config.yml:ro`, templates, `shared/certs:ro`
+- Volumes: `config.yml:ro`, templates, `shared/certs:ro`
 
 ## Healthcheck
 
 `GET /health` → `{"status": "ok"}`
 
-## No-obvio
+## Non-obvious
 
-- El template se envía como JSON inline en el body, no como nombre de archivo
-- `GET /v1/templates` existe como helper para que el frontend obtenga el JSON
-- El placeholder `ISSUER_ID` del template es el DID del issuer (ej: `did:web:...`)
-- FastAPI sirve `/docs` y `/openapi.json` por defecto (no deshabilitados)
-- Si RabbitMQ no está disponible, el servicio falla al arrancar (no hay reconexión lazy)
+- Template is sent as inline JSON in the request body, not a file name
+- `GET /v1/templates` exists as a helper so the frontend can fetch template JSON
+- The `ISSUER_ID` placeholder in templates is the issuer DID (e.g. `did:web:...`)
+- FastAPI serves `/docs` and `/openapi.json` by default (not disabled)
+- If RabbitMQ is unavailable, the service fails at startup (no lazy reconnect)
