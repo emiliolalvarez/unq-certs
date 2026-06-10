@@ -2,12 +2,15 @@ from __future__ import annotations
 
 import json as _json
 import re
+import smtplib
 import uuid
 from datetime import date as date_type
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response
+from pydantic import BaseModel, EmailStr
 
 _UID_RE = re.compile(
     r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
@@ -43,6 +46,7 @@ def _extract_uid_from_cert_body(body: dict) -> str | None:
     return _normalize_uuid_v4(raw_id)
 
 from .db.repositories.certificate_repository import CertificateFilters, CertificateRepository
+from .mailer import send_certificate_email
 from .microsite_models import (
     CertificateListResponse,
     CertificateSummaryDTO,
@@ -257,3 +261,57 @@ async def get_verify_url(cert_id: int, request: Request):
         uid = uid_from_body
     url = f"{settings.verifier_base_url}?uid={uid}"
     return VerifyUrlResponse(url=url)
+
+
+class SendEmailRequest(BaseModel):
+    email: EmailStr
+
+
+@router.post("/v1/microsite/certificates/{cert_id}/send-email")
+async def send_certificate_email_endpoint(cert_id: int, body: SendEmailRequest, request: Request):
+    settings = request.app.state.settings
+    if not settings.smtp_host:
+        raise HTTPException(status_code=503, detail="Email sending is not configured")
+
+    repo = CertificateRepository(request.app.state.conn_factory)
+    cert = repo.get_by_id(cert_id)
+    if cert is None:
+        raise HTTPException(status_code=404, detail="Certificate not found")
+
+    uid = cert.filename.replace(".json", "")
+    pdf_path = Path(settings.signed_certs_dir) / f"{uid}.pdf"
+    if not pdf_path.is_file():
+        raise HTTPException(status_code=404, detail="PDF not found")
+
+    cert_body = repo.get_body_by_id(cert_id)
+    if cert_body is None:
+        raise HTTPException(status_code=404, detail="Certificate body not found")
+
+    recipient_name = cert_body.get("credentialSubject", {}).get("name", "")
+    degree_name = cert_body.get("name", "")
+
+    verify_uid = _normalize_uuid_v4(uid)
+    if verify_uid is None:
+        verify_uid = _extract_uid_from_cert_body(cert_body)
+        if verify_uid is None:
+            raise HTTPException(
+                status_code=422,
+                detail="Certificate does not contain a valid UUID for verifier link",
+            )
+
+    verify_url = f"{settings.verifier_base_url}?uid={verify_uid}"
+
+    try:
+        await run_in_threadpool(
+            send_certificate_email,
+            settings=settings,
+            to_email=str(body.email),
+            recipient_name=recipient_name,
+            degree_name=degree_name,
+            pdf_path=pdf_path,
+            verify_url=verify_url,
+        )
+    except (smtplib.SMTPException, OSError):
+        raise HTTPException(status_code=502, detail="Could not send email")
+
+    return {"status": "ok", "sent_to": str(body.email)}

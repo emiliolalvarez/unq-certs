@@ -50,12 +50,20 @@ def _make_summary(
 def _make_settings(
     signed_certs_dir: str = "/tmp/test_certs",
     verifier_base_url: str = "https://localhost:8002/index.html",
+    smtp_host: str = "smtp.test.com",
 ) -> MagicMock:
     settings = MagicMock()
     settings.signed_certs_dir = signed_certs_dir
     settings.verifier_base_url = verifier_base_url
     settings.chain = "ethereum_sepolia"
     settings.chain_id = 11155111
+    settings.smtp_host = smtp_host
+    settings.smtp_port = 587
+    settings.smtp_use_tls = True
+    settings.smtp_from_address = "no-reply@unq.edu.ar"
+    settings.smtp_from_name = "Universidad Nacional de Quilmes"
+    settings.smtp_user = ""
+    settings.smtp_password = ""
     return settings
 
 
@@ -93,6 +101,18 @@ def _get(app: FastAPI, url: str, mock_repo: MagicMock | None = None, **params) -
             ):
                 return client.get(full_url)
         return client.get(full_url)
+
+
+def _post(app: FastAPI, url: str, json_body: dict, mock_repo: MagicMock | None = None) -> "TestClient":
+    """Helper: performs a POST request with optional CertificateRepository mock active."""
+    with TestClient(app) as client:
+        if mock_repo is not None:
+            with patch(
+                "unq_cert_issuer.microsite_routes.CertificateRepository",
+                return_value=mock_repo,
+            ):
+                return client.post(url, json=json_body)
+        return client.post(url, json=json_body)
 
 
 # ---------------------------------------------------------------------------
@@ -443,3 +463,147 @@ def test_get_cert_by_uid_path_traversal_blocked():
     app = _make_app(mock_repo)
     resp = _get(app, "/v1/microsite/certs/../../etc/passwd", mock_repo)
     assert resp.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# send-email tests
+# ---------------------------------------------------------------------------
+
+
+def test_send_email_200():
+    """POST /{id}/send-email -> 200, calls mailer with verify url and pdf path."""
+    summary = _make_summary(id=1)
+    summary.filename = f"{SAMPLE_UID}.json"
+    body = {
+        "credentialSubject": {"name": "Juan Perez"},
+        "name": "Licenciatura en Sistemas",
+    }
+
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = summary
+    mock_repo.get_body_by_id.return_value = body
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        pdf_path = Path(tmpdir) / f"{SAMPLE_UID}.pdf"
+        pdf_path.write_bytes(b"%PDF-1.4 dummy")
+
+        settings = _make_settings(signed_certs_dir=tmpdir, verifier_base_url="https://verifier.example.com/")
+        app = _make_app(mock_repo, settings=settings)
+
+        with patch("unq_cert_issuer.microsite_routes.send_certificate_email") as mock_send:
+            resp = _post(app, "/v1/microsite/certificates/1/send-email", {"email": "alumno@example.com"}, mock_repo)
+
+    assert resp.status_code == 200
+    assert resp.json() == {"status": "ok", "sent_to": "alumno@example.com"}
+
+    mock_send.assert_called_once()
+    call_kwargs = mock_send.call_args.kwargs
+    assert call_kwargs["to_email"] == "alumno@example.com"
+    assert call_kwargs["recipient_name"] == "Juan Perez"
+    assert call_kwargs["degree_name"] == "Licenciatura en Sistemas"
+    assert call_kwargs["pdf_path"] == pdf_path
+    assert call_kwargs["verify_url"] == f"https://verifier.example.com/?uid={SAMPLE_UID}"
+
+
+def test_send_email_404_when_cert_not_found():
+    """POST /{id}/send-email -> 404 when cert does not exist."""
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = None
+
+    app = _make_app(mock_repo)
+    resp = _post(app, "/v1/microsite/certificates/999/send-email", {"email": "alumno@example.com"}, mock_repo)
+
+    assert resp.status_code == 404
+
+
+def test_send_email_404_when_pdf_missing():
+    """POST /{id}/send-email -> 404 when PDF file does not exist on disk."""
+    summary = _make_summary(id=1)
+    summary.filename = f"{SAMPLE_UID}.json"
+
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = summary
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        settings = _make_settings(signed_certs_dir=tmpdir)
+        app = _make_app(mock_repo, settings=settings)
+
+        resp = _post(app, "/v1/microsite/certificates/1/send-email", {"email": "alumno@example.com"}, mock_repo)
+
+    assert resp.status_code == 404
+
+
+def test_send_email_503_when_smtp_not_configured():
+    """POST /{id}/send-email -> 503 when settings.smtp_host is empty."""
+    summary = _make_summary(id=1)
+    summary.filename = f"{SAMPLE_UID}.json"
+
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = summary
+
+    settings = _make_settings(smtp_host="")
+    app = _make_app(mock_repo, settings=settings)
+
+    resp = _post(app, "/v1/microsite/certificates/1/send-email", {"email": "alumno@example.com"}, mock_repo)
+
+    assert resp.status_code == 503
+
+
+def test_send_email_422_invalid_email():
+    """POST /{id}/send-email -> 422 when the email field is not a valid address."""
+    mock_repo = MagicMock()
+
+    app = _make_app(mock_repo)
+    resp = _post(app, "/v1/microsite/certificates/1/send-email", {"email": "not-an-email"}, mock_repo)
+
+    assert resp.status_code == 422
+
+
+def test_send_email_422_when_no_valid_uid_for_verify_link():
+    """POST /{id}/send-email -> 422 when neither filename nor body id contain a valid uuid v4."""
+    summary = _make_summary(id=1)
+    summary.filename = "cert_001.json"
+    body = {"credentialSubject": {"name": "Juan Perez"}, "name": "Licenciatura en Sistemas"}
+
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = summary
+    mock_repo.get_body_by_id.return_value = body
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        pdf_path = Path(tmpdir) / "cert_001.pdf"
+        pdf_path.write_bytes(b"%PDF-1.4 dummy")
+
+        settings = _make_settings(signed_certs_dir=tmpdir)
+        app = _make_app(mock_repo, settings=settings)
+
+        resp = _post(app, "/v1/microsite/certificates/1/send-email", {"email": "alumno@example.com"}, mock_repo)
+
+    assert resp.status_code == 422
+
+
+def test_send_email_502_when_smtp_send_fails():
+    """POST /{id}/send-email -> 502 when send_certificate_email raises an SMTP error."""
+    import smtplib
+
+    summary = _make_summary(id=1)
+    summary.filename = f"{SAMPLE_UID}.json"
+    body = {"credentialSubject": {"name": "Juan Perez"}, "name": "Licenciatura en Sistemas"}
+
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = summary
+    mock_repo.get_body_by_id.return_value = body
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        pdf_path = Path(tmpdir) / f"{SAMPLE_UID}.pdf"
+        pdf_path.write_bytes(b"%PDF-1.4 dummy")
+
+        settings = _make_settings(signed_certs_dir=tmpdir)
+        app = _make_app(mock_repo, settings=settings)
+
+        with patch(
+            "unq_cert_issuer.microsite_routes.send_certificate_email",
+            side_effect=smtplib.SMTPException("boom"),
+        ):
+            resp = _post(app, "/v1/microsite/certificates/1/send-email", {"email": "alumno@example.com"}, mock_repo)
+
+    assert resp.status_code == 502
