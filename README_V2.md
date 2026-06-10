@@ -378,7 +378,7 @@ blockchain:
 
 #### Configuración DID
 
-La identidad descentralizada del emisor se configura mediante dos archivos en `shared/did/`:
+La identidad descentralizada del emisor se configura mediante dos archivos en `shared/did/` ([ver documento dedicado](docs/did-document-and-profile.md)):
 
 **did.json** — Documento DID `did:web`. Define la clave pública del emisor y el endpoint del issuer profile. Se sirve en `https://<domain>/.well-known/did.json`:
 
