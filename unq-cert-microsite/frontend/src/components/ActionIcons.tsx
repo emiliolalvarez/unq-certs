@@ -1,5 +1,5 @@
 import { CSSProperties, useState } from 'react'
-import { fetchVerifyUrl, revokeCertificate } from '../api/certificates'
+import { fetchVerifyUrl, revokeCertificate, sendCertificateEmail } from '../api/certificates'
 
 interface ActionIconsProps {
   certId: number
@@ -48,6 +48,7 @@ const disabledBtnStyle: CSSProperties = {
 export default function ActionIcons({ certId, uid, status, disabled, onRevoked }: ActionIconsProps) {
   const [verifying, setVerifying] = useState(false)
   const [revoking, setRevoking] = useState(false)
+  const [sendingEmail, setSendingEmail] = useState(false)
 
   const handleVerify = async () => {
     setVerifying(true)
@@ -102,6 +103,25 @@ export default function ActionIcons({ certId, uid, status, disabled, onRevoked }
     )
   }
 
+  const handleSendEmail = async () => {
+    if (sendingEmail) return
+    const email = window.prompt('Ingresá el email del destinatario:')
+    if (!email) return
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      alert('Email inválido')
+      return
+    }
+    setSendingEmail(true)
+    try {
+      await sendCertificateEmail(certId, email)
+      alert(`Certificado enviado a ${email}`)
+    } catch (err) {
+      alert(`No se pudo enviar el email: ${String(err)}`)
+    } finally {
+      setSendingEmail(false)
+    }
+  }
+
   return (
     <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
       {/* Download JSON */}
@@ -152,6 +172,16 @@ export default function ActionIcons({ certId, uid, status, disabled, onRevoked }
         aria-label="Revocar certificado"
       >
         <span aria-hidden>{revoking ? '⏳' : '🚫'}</span>
+      </button>
+
+      <button
+        onClick={handleSendEmail}
+        disabled={sendingEmail}
+        title="Enviar por email"
+        style={sendingEmail ? disabledBtnStyle : iconBtnStyle}
+        aria-label="Enviar por email"
+      >
+        <span aria-hidden>{sendingEmail ? '⏳' : '✉️'}</span>
       </button>
     </div>
   )
