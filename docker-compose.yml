@@ -84,6 +84,8 @@ services:
       BLOCKCHAIN_RPC_ACCESS_TOKEN: "${BLOCKCHAIN_RPC_ACCESS_TOKEN:-}"
       UNQ_ISSUER_RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@unq-cert-rabbitmq:5672/"
       UNQ_ISSUER_MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
+      UNQ_ISSUER_SMTP_USER: "${SMTP_USER:-}"
+      UNQ_ISSUER_SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
     volumes:
       - ./config.yml:/config/config.yml:ro
       - ./shared/blockchain_certificates:/workspace/blockchain_certificates
