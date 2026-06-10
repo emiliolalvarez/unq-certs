@@ -1,647 +1,876 @@
-# UNQ-Cert: Certificados Académicos en Blockchain
+# UNQ-Cert
 
-Sistema de emisión y verificación de certificados académicos digitales anclados en blockchain (Ethereum), desarrollado por la Universidad Nacional de Quilmes.
+[![Stack](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://python.org)
+[![Stack](https://img.shields.io/badge/Node-18-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Stack](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![License](https://img.shields.io/badge/License-UNQ-blue)]()
 
-Implementación limpia del ecosistema [Blockcerts](https://www.blockcerts.org/) v3, compatible con [W3C Verifiable Credentials v1.1](https://www.w3.org/TR/vc-data-model/).
+---
 
-## Servicios
+## Índice
 
-| Servicio | Puerto | Descripción |
-|----------|--------|-------------|
-| **unq-cert-microsite** | 8007 (HTTPS) | SPA React: carga de CSV, listado de certificados, explorador de transacciones EVM |
-| **unq-cert-auth** | 8010 (HTTP interno) | Autenticación del microsite (login, sesión JWT en cookie, gestión de usuarios) |
-| **unq-cert-tools** | 8004 (HTTPS) | Genera certificados unsigned a partir de templates con placeholders |
-| **unq-cert-issuer** | 8005 (HTTPS) | Firma certificados y los ancla en Ethereum o BFA |
-| **unq-cert-verifier** | 8006 (HTTPS) | Verifica certificados (Ethereum + BFA) con 15 pasos + UI con diploma |
-| **unq-did-resolver** | 8003 (HTTPS) | Resuelve identidades DID:web |
-| **unq-cert-rabbitmq** | 5672 / 15672 | Cola de mensajes (cert-tools → cert-issuer) |
-| **unq-cert-mysql** | 3306 | Persistencia de certificados emitidos y usuarios del microsite/auth |
+- [Introducción](#introducción)
+- [Requerimientos](#requerimientos)
+- [Arquitectura](#arquitectura)
+  - [Gráfico de conexiones](#gráfico-de-conexiones)
+  - [Tabla de servicios](#tabla-de-servicios)
+  - [unq-cert-microsite](#unq-cert-microsite)
+  - [unq-cert-auth](#unq-cert-auth)
+  - [unq-cert-tools](#unq-cert-tools)
+  - [unq-cert-issuer](#unq-cert-issuer)
+  - [unq-cert-rabbitmq](#unq-cert-rabbitmq)
+  - [unq-cert-verifier](#unq-cert-verifier)
+  - [unq-did-resolver](#unq-did-resolver)
+- [Instalación](#instalación)
+  - [Requisitos](#requisitos)
+  - [Configuración](#configuración)
+    - [Herramientas previas](#herramientas-previas)
+    - [.env (secrets y variables de entorno)](#env-secrets-y-variables-de-entorno)
+    - [config.yml (configuración estructural)](#configyml-configuración-estructural)
+    - [Configuración DID](#configuración-did)
+  - [Wizard setup](#wizard-setup)
+- [API Definition](#api-definition)
+  - [unq-did-resolver (8003)](#unq-did-resolver-8003)
+  - [unq-cert-tools (8004)](#unq-cert-tools-8004)
+  - [unq-cert-issuer (8005)](#unq-cert-issuer-8005)
+  - [unq-cert-verifier (8006)](#unq-cert-verifier-8006)
+  - [unq-cert-auth (8010)](#unq-cert-auth-8010)
+  - [unq-cert-microsite (8007)](#unq-cert-microsite-8007)
+- [Diagramas de flujo de ejecución](#diagramas-de-flujo-de-ejecución)
+  - [Unsigned Certificate](#unsigned-certificate)
+  - [Issuer](#issuer)
+  - [Revocation](#revocation)
+  - [Verification](#verification)
+- [Testing](#testing)
+- [Stack tecnológico](#stack-tecnológico)
+  - [Dependency freeze](#dependency-freeze)
+
+---
+
+## Introducción
+
+**UNQ-Cert** es un sistema de emisión, verificación y gestión de **credenciales académicas en blockchain** (Blockcerts v3) desarrollado por la Universidad Nacional de Quilmes. Permite generar certificados digitales firmados criptográficamente, anclarlos en redes Ethereum/BFA, y revocarlos de ser necesario.
+
+El stack corre 100% en Docker Compose y expone un microsite como punto de entrada HTTPS.
+
+---
+
+## Requerimientos
+
+El sistema cubre el ciclo de vida completo de una credencial Blockcerts v3:
+
+| Requerimiento | Descripción                                                              |
+|---|--------------------------------------------------------------------------|
+| **Emisión** | Generar certificados unsigned basados en templates + placeholders        |
+| **Firma blockchain** | Firmar, anclar en blockchain (Ethereum / BFA), generar pruebas Merkle    |
+| **Verificación** | Validar firma, cadena de anclaje, DID, estado de revocación, fechas      |
+| **Revocación** | Marcar certificados como revocados mediante StatusList2021               |
+| **Microsite** | Portal web SPA con panel de administración y explorador de transacciones |
+| **DID:web** | Resolución de identidad descentralizada mediante did:web                 |
+| **Autenticación** | Login JWT, roles admin/usuario, authentication request                   |
+
+---
 
 ## Arquitectura
 
+### Gráfico de conexiones
+
 ```
-Browser
-  │
-  ▼
-┌──────────────────────┐
-│  unq-cert-microsite  │ :8007  (nginx + React SPA)
-│  /upload  /certs     │
-└──────┬───────────────┘
-       │  auth_request /internal/auth/me
-       │  proxy /v1/auth/*
-       │  proxy /v1/templates, /v1/certificates/batch
-       │  proxy /v1/microsite/*
-       │  proxy /verify/*, /v1/cert/*, /v1/verify*
-       │  proxy /static/* (assets del verifier)
-       │
-       ├───────────────┬──────────────────────────────────┐
-       ▼               ▼                                  ▼
-┌─────────────────┐  ┌─────────────────┐       ┌─────────────────┐
-│  unq-cert-auth  │  │ unq-cert-tools  │       │ unq-cert-issuer │
-│     :8010       │  │     :8004       │       │     :8005       │
-└─────────────────┘  └────────┬────────┘       └────────┬────────┘
-                              │ unsigned certs          │ signed certs + tx hash
-                              │ (RabbitMQ)              │
-                              ▼                         ▼
-                         ┌───────────────────┐    ┌───────────────────┐   ┌──────────────────┐
-                         │ unq-cert-rabbitmq │    │ unq-cert-verifier │   │ unq-did-resolver │
-                         │       :5672       │    │      :8006        │──►│      :8003       │
-                         └───────────────────┘    └───────────────────┘   └──────────────────┘
-```
+  Browser
+     │
+     ▼ (HTTPS :8007)
+  ┌─────────────────────────────────────────────────────────┐
+  │                    unq-cert-microsite                   │
+  │  nginx:alpine (runtime) + React SPA (build stage)       │
+  │                                                         │
+  │  ┌─────────────────────────────────────┐                │
+  │  │  auth_request /internal/auth/me     │──→ unq-cert-auth:8010 (HTTP)
+  │  └─────────────────────────────────────┘    Valida cookie JWT
+  │                                                         │
+  │  ┌─────────────────────────────────────┐                │
+  │  │  /v1/auth/*                         │──→ unq-cert-auth:8010
+  │  ├─────────────────────────────────────┤                │
+  │  │  /v1/templates                      │──→ unq-cert-tools:8004 (HTTPS)
+  │  │  /v1/certificates/batch             │                │
+  │  ├─────────────────────────────────────┤                │
+  │  │  /v1/certificates/{id}/revoke       │──→ unq-cert-issuer:8005 (HTTPS)
+  │  │  /v1/microsite/*                    │                │
+  │  ├─────────────────────────────────────┤                │
+  │  │  /v1/verify, /v1/verify-encoded     │──→ unq-cert-verifier:8006 (HTTPS)
+  │  │  /v1/cert/{uid}                     │                │
+  │  │  /static/*                          │                │
+  │  ├─────────────────────────────────────┤                │
+  │  │  /.well-known/did.json              │  Archivos locales (shared/did/)
+  │  │  /issuer-profile.json               │                │
+  │  └─────────────────────────────────────┘                │
+  └─────────────────────────────────────────────────────────┘
+           │                                        │
+           ▼                                        ▼
+  ┌─────────────────────────────────┐       ┌───────────────────┐
+  │  RabbitMQ                       │       │  MySQL :3306      │
+  │  :5672                          │       │  ┌────────────┐   │
+  │                                 │       │  │ users      │   │
+  │  unsigned_certificates          │       │  │ issued_    │   │
+  │  unsigned_certificates_failed   │       │  │ certs      │   │
+  │                                 │       │  │ status_    │   │
+  │                                 │   ┌───│  │ lists      │   │
+  └──────┬──────────────────────────┘   │   └───────────────────┘
+         │                      │       │
+         ▼                      ▼       ▼
+  ┌──────────────────────────────────────────┐
+  │           unq-cert-issuer                │
+  │  Pipeline: Canonicalize → Hash → Merkle  │
+  │  → EnsureBalance → CreateTx → SignTx     │
+  │  → Broadcast → WaitConfirm → Proofs      │
+  │  → Attach → Save → PDF                   │
+  └────────────────┬─────────────────────────┘
+                   │
+                   ▼
+          Blockchain RPC (Ethereum / BFA)
 
-El microsite actúa como proxy inverso: el browser habla con un solo origen (8007) y nunca necesita CORS (Cross-Origin Resource Sharing).
-
-## Autenticación del microsite (`unq-cert-auth`)
-
-`unq-cert-auth` es el servicio de autenticación/autorización del panel del microsite.
-
-- Expone endpoints de auth bajo `/v1/auth/*` (login, logout, usuario actual, listado/alta/baja de usuarios, cambio de contraseña).
-- Emite una cookie de sesión JWT (`unq_session`, `HttpOnly`, `Secure`) al hacer login.
-- El `nginx` del microsite protege rutas privadas con `auth_request /internal/auth/me` y redirige a `/login` cuando no hay sesión válida.
-- La primera cuenta creada se fuerza como admin para bootstrap; luego solo admin puede gestionar usuarios.
-- La persistencia de usuarios está en MySQL (tabla `users`), compartiendo la misma base del stack.
-
-## Requisitos
-
-- Docker y Docker Compose
-- Go 1.23+ (para compilar y correr el setup wizard localmente)
-- Cuenta Ethereum con fondos en la red objetivo (para firmar transacciones)
-- Clave privada del emisor (archivo hex, sin `0x`)
-- API key del nodo RPC (p. ej. Infura)
-- API key del explorador de blockchain (p. ej. Etherscan)
-
-> Si no se tiene Go instalado, se puede compilar el setup wizard con Docker usando `./build-setup.sh --docker`.
-
-## Configuración
-
-Para configurar la aplicación se deben definir:
-
-- Variables de entorno en `.env`.
-- Identidad DID en `shared/did/did.json`.
-- Perfil del emisor en `shared/did/issuer-profile.json`.
-
-Se puede hacer de forma manual copiando los archivos base, pero se recomienda usar el setup wizard.
-
-### Opción recomendada: setup wizard
-
-```bash
-# Opción A: compilar con Go local
-./build-setup.sh
-
-# Opción B: compilar con Docker (sin Go local)
-./build-setup.sh --docker
-
-# Ejecutar wizard desde la raíz del repo
-./setup
+  unq-cert-verifier ──→ unq-did-resolver:8080 (resolución DID)
+                   ──→ blockchain RPC (fetch transaction)
+                   ──→ unq-cert-issuer (status list)
 ```
 
-El wizard genera estos archivos:
+### Tabla de servicios
 
-- `.env`
-- `shared/did/did.json`
-- `shared/did/issuer-profile.json`
+| Servicio | Imagen/Puerto | Lenguaje | TLS | Descripción |
+|---|---|---|---|---|
+| `unq-cert-microsite` | build `:8007` | nginx + React SPA | ✅ Sí | Portal web, proxy inverso, auth_request |
+| `unq-cert-auth` | build `:8010` (int) | Python FastAPI | ❌ No | Autenticación JWT, CRUD usuarios |
+| `unq-cert-tools` | build `:8004` | Python FastAPI | ✅ Sí | Generación de certificados unsigned |
+| `unq-cert-issuer` | build `:8005` | Python FastAPI | ✅ Sí | Firma blockchain, pipeline emisión |
+| `unq-cert-verifier` | build `:8006` | Python FastAPI | ✅ Sí | Verificación en 15 pasos |
+| `unq-did-resolver` | build `:8003` | Node Express | ✅ Sí | Resolución did:web |
+| `unq-cert-mysql` | `mysql:8.0.36` `:3306` | — | ❌ No | Base de datos |
+| `unq-cert-rabbitmq` | `rabbitmq:3-mgmt` `:5672`/`:15672` | — | ❌ No | Cola de mensajes |
 
-### Opción manual
+> **Nota**: `unq-cert-auth` corre en HTTP plano intencionalmente. nginx termina TLS y se comunica con auth por la red interna de Docker.
 
-```bash
-cp config.yml.template config.yml
-cp .env.sample .env
-cp shared/did/did.json.sample shared/did/did.json
-cp shared/did/issuer-profile.json.sample shared/did/issuer-profile.json
-# Editar los archivos con los valores del entorno
+### unq-cert-microsite
+
+**Rol**: Punto de entrada HTTPS del sistema. Sirve el frontend React SPA y enruta requests a los servicios backend.
+
+**Puerto**: 8007 (HTTPS)
+
+**Arquitectura**:
+- Build stage: `node:20-alpine` compila el SPA React
+- Runtime: `nginx:alpine` con configuración de proxy inverso
+- Terminación TLS con certificado propio en `shared/certs/`
+- `auth_request` protege rutas administrativas contra `unq-cert-auth`
+
+**Volúmenes**:
+- `shared/certs:ro` — TLS certs
+- `shared/did:/did-files:ro` — did.json + issuer-profile.json
+
+**Autorización**: Las rutas privadas requieren cookie `unq_session` válida. Las rutas públicas (`/verify`, `/.well-known/*`, `/login`, `/v1/cert/*`) son accesibles sin autenticación.
+
+### unq-cert-auth
+
+**Rol**: Autenticación y autorización. Login JWT, sesión en cookie httponly, CRUD de usuarios.
+
+**Puerto**: 8010 (HTTP — solo red interna, no expuesto)
+
+**Arquitectura**:
+- JWT HS256, 12h TTL, cookie `unq_session` (httponly, secure, samesite=lax)
+- Payload: `sub` (user id), `username`, `is_admin`
+- Primer usuario registrado es admin automático (si no hay usuarios en DB)
+- Admin bootstrap CLI: `python -m unq_cert_auth.bootstrap_admin`
+
+**Dependencias**: MySQL (`users` table auto-creada), config.yml
+
+**Endpoints**: 8 rutas REST (`/health`, `/v1/auth/*`)
+
+### unq-cert-tools
+
+**Rol**: Generación de certificados unsigned. Carga templates del disco, reemplaza placeholders, valida contra schema Blockcerts v3.
+
+**Puerto**: 8004 (HTTPS)
+
+**Arquitectura**:
+- Templates con placeholders `*|PLACEHOLDER|*` (formato cert-tools original)
+- Deep copy + reemplazo recursivo
+- Validación contra schema JSON Blockcerts v3
+- Sincrónico: respuesta directa con certificado generado
+- Asincrónico: genera y publica a RabbitMQ
+
+**Dependencias**: RabbitMQ, templates/ (filesystem), schemas/ (filesystem)
+
+> 📖 Para entender la estructura completa de un certificado Blockcerts v3 — incluyendo versiones, `@context`, `proof`, `credentialStatus`, JSON Schema de validación, y el formato de `proofValue` — ver [`docs/blockcerts-document-structure.md`](docs/blockcerts-document-structure.md).
+
+### unq-cert-issuer
+
+**Rol**: Pipeline de emisión blockchain. Toma certificados unsigned, los firma, ancla en blockchain, genera pruebas Merkle, persiste resultados, y gestiona revocación mediante StatusList2021.
+
+**Puerto**: 8005 (HTTPS)
+
+**Arquitectura**:
+- Pipeline de **acciones secuenciales** con `PipelineContext` compartido
+- Consumer async de RabbitMQ (procesa batches de 10 mensajes / 30s timeout)
+- Inline MerkleTree (~100 LOC, SHA-256, basado en Tierion/pymerkletools)
+- Proofs en formato CBOR + base58btc multibase
+
+**Pipeline**:
+```
+Canonicalize (URDNA2015)
+  → Hash (SHA-256)
+    → BuildMerkleTree
+      → EnsureBalance
+        → CreateTx (self-send 0 ETH + merkle root)
+          → SignTx
+            → Broadcast
+              → WaitConfirm
+                → GenerateProofs
+                  → AttachProofs
+                    → PersistToDb
+                      → SaveCertificates
+                        → GeneratePdf (QR + diploma)
 ```
 
-Configuración requerida:
+**Dependencias**: RabbitMQ, MySQL, blockchain RPC, wkhtmltopdf (PDF), shared/blockchain_certificates/
 
-| Archivo | Clave | Descripción |
-|---------|-------|-------------|
-| `config.yml` | `blockchain.rpc_url`, `chain`, `chain_id`, `issuing_address` | Red y anclaje blockchain |
-| `config.yml` | `blockchain.rpc_headers` | Lista YAML de headers; cada item usa exactamente uno de `env` o `value` |
-| `config.yml` | `did_resolver.allowed_domains`, `host_remap` | Dominios DID permitidos y remap host público → host Docker |
-| `.env` | `PRIVATE_KEY_HOST_PATH` | Path local/host de la clave privada; compose lo monta read-only en `/workspace/unq-cert-issuer/pk_issuer.txt` |
-| `.env` | `BLOCKCHAIN_RPC_ACCESS_TOKEN`, passwords, `UNQ_AUTH_SECRET` | Secretos solamente |
+### unq-cert-rabbitmq
 
-## Identidad del emisor (DID:web)
+**Rol**: Cola de mensajes para comunicación asíncrona entre tools e issuer.
 
-El sistema usa `did:web` como mecanismo de identidad del emisor. Los archivos que materializan esa identidad se sirven directamente desde el microsite (nginx), sin depender de servicios externos.
+**Puerto**: 5672 (AMQP), 15672 (management UI)
 
-### Archivos
+**Arquitectura**:
+- Cola `unsigned_certificates` para mensajes de entrada sin firmar
+- Cola `unsigned_certificates_failed` para mensajes fallidos durante el procesamiento por parte de **unq-cert-issuer**
 
-| Archivo | Ruta en nginx | Descripción |
-|---------|---------------|-------------|
-| `shared/did/did.json` | `/.well-known/did.json` | Documento DID con clave pública (JWK) |
-| `shared/did/issuer-profile.json` | `/issuer-profile.json` | Perfil del emisor (nombre, logo, etc.) |
+### unq-cert-verifier
 
-Estos archivos se montan como volumen en el microsite (`shared/did:/did-files:ro`), por lo que se pueden actualizar sin rebuild.
+**Rol**: Verificación de certificados Blockcerts v3 mediante la implementacion de un pipeline de pasos secuenciales.
 
-### Configuración para desarrollo local
+**Puerto**: 8006 (HTTPS)
 
-Con `did:web:localhost:8007` el resolver busca `https://localhost:8007/.well-known/did.json`. Dentro de Docker, el resolver no puede alcanzar `localhost:8007` (que es el microsite) porque `localhost` dentro de un contenedor es el contenedor mismo. Por eso `config.yml` debe incluir el remap del resolver:
+**Arquitectura**:
+- Motor de verificación con **dependencias entre pasos**
+- **NO short-circuit**: pasos con dependencias cumplidas corren incluso si pasos anteriores fallaron
+- Pasos dependientes de un paso fallido se marcan `SKIP` (no `FAIL`)
+- UI HTML con Jinja2 (drag-and-drop + visualización paso a paso)
+- No usa `web3.py` — usa `httpx` para JSON-RPC directo
+- Soporta `publicKeyJwk` y `ecdsa-koblitz-pubkey` como formatos de clave
 
-```yaml
-did_resolver:
-  allowed_domains:
-    - "localhost:8007"
-  host_remap:
-    - from: "localhost:8007"
-      to: "unq-cert-microsite:8007"
-```
+**15 pasos**:
 
-### Configuración para producción
+| Paso | Depende de | Descripción |
+|---|---|---|
+| s01 Parse | — | Parsear certificado, validar proofPurpose |
+| s02 Decode proof | s01 | Decodificar proofValue (CBOR + base58btc) |
+| s03 Compute local hash | s01 | URDNA2015 + SHA-256 del documento sin proof |
+| s04 Compare hashes | s02, s03 | Comparar hash local vs. decoded targetHash |
+| s05 Verify Merkle proof | s02, s04 | Verificar Merkle Root con proof path |
+| s06 Fetch transaction | s02 | Obtener transacción desde blockchain RPC |
+| s07 Verify on-chain anchor | s05, s06 | Verificar que merkleRoot está en la tx |
+| s08 Resolve DID | s01 | Resolver did:web via DID resolver |
+| s09 Extract public key | s08 | Extraer publicKeyJwk del DID document |
+| s10 Derive ETH address | s09 | Derivar dirección Ethereum desde public key |
+| s11 Compare issuer address | s07, s10 | Comparar issuer address vs. tx from |
+| s12 Check revocation | s08 | Descargar StatusList2021, validar firma, leer bit |
+| s13 Check expiration | s01 | Validar expirationDate |
+| s14 Verify validity start | s01 | Validar issuanceDate no es futura |
+| s15 Verify VM validity | s08, s09 | Validar verificationMethod activo |
 
-Cuando el microsite esté expuesto en un dominio real (p. ej. `microcredenciales.unq.edu.ar`):
+**Dependencias**: DID resolver, microsite (fetch certs), blockchain RPC
 
-1. Actualizar `shared/did/did.json` e `issuer-profile.json` con el dominio real.
-2. Actualizar `config.yml` y `.env`:
-   ```
-   ISSUER_ID="did:web:microcredenciales.unq.edu.ar"
-   ```
-   ```yaml
-   did_resolver:
-     allowed_domains:
-       - "microcredenciales.unq.edu.ar"
-     host_remap: []
-   ```
+### unq-did-resolver
 
-### Generar la clave publicKeyJwk
+**Rol**: Resolución de identificadores descentralizados `did:web`. Convierte un DID en un documento DID JSON-LD.
 
-El `did.json` requiere la clave pública del emisor en formato JWK (EC K-256 / secp256k1). Se deriva directamente de la clave privada que ya se usa para firmar transacciones (`pk_issuer.txt`).
+**Puerto**: 8003 (HTTPS)
 
-Usar el script ya incluido en `tools/`:
+**Arquitectura**:
+- Node.js Express, formato Universal Resolver API (`/1.0/identifiers/:did`)
+- Lee config.yml (sección `did_resolver`) — YAML-first, sin fallbacks a env
+- Validación de dominios permitidos via `allowed_domains`
+- Remapeo de hosts via `host_remap` (útil para desarrollo con localhost)
+
+**Dependencias**: config.yml, shared/certs/
+
+---
+
+## Instalación
+
+### Requisitos
+
+- **Docker** 24+ con Docker Compose v2
+- **Git** (para clonar el repo)
+- **Go** 1.23+ (solo para compilar el setup wizard desde fuente)
+- **Clave privada Ethereum** para firmar transacciones
+- **Conexión RPC** a red Ethereum/BFA (puede ser local, testnet o mainnet)
+- **OpenSSL** (para generar certificados TLS self-signed si no existen)
+
+### Configuración
+
+#### Herramientas previas
+
+Antes de configurar el sistema, puede ser útil contar con estas herramientas Node.js en `tools/`:
 
 ```bash
 cd tools
 npm install
-node publicKeyJwk.js --pk "$(cat /ruta/a/pk_issuer.txt)"
 ```
 
-La salida es el objeto JWK público (`kty`, `crv`, `x`, `y`) para copiar en `shared/did/did.json`.
+**publicKeyJwk.js** — Deriva el objeto JWK público desde una private key hex:
 
-## Soporte multi-blockchain (Ethereum + BFA)
+```bash
+node publicKeyJwk.js --pk "$(cat ../shared/private/pk_issuer.txt)"
+# Salida: { "kty": "EC", "crv": "K-256", "x": "…", "y": "…" }
+```
 
-El sistema soporta dos estrategias de blockchain definidas por la variable `CHAIN`:
+**decodeProofValue.js** — Decodifica el proofValue de un certificado firmado (útil para debugging):
 
-| Familia | `CHAIN` | Redes | RPC |
-|------------|---------|-------|-----|
-| Ethereum clásico | `ethereum` | Sepolia (testnet), Ethereum mainnet | JSON-RPC estándar |
-| BFA (Blockchain Federal Argentina) | `bfa` | BFA testnet, BFA mainnet | JSON-RPC estándar con headers configurables |
+```bash
+node decodeProofValue.js certificado.json
+# Salida: CBOR decodificado con merkleRoot, targetHash, anchors, path
+```
 
-### Cómo se selecciona
+#### .env (secrets y variables de entorno)
 
-Se configura desde `config.yml`; los valores secretos de headers se resuelven desde `.env`:
+El archivo `.env` contiene exclusivamente **valores secretos o de entorno local**. Se genera automáticamente con el wizard setup o puede crearse manualmente siguiendo `.env.sample`:
+
+| Variable | Propósito | Ejemplo |
+|---|---|---|
+| `BLOCKCHAIN_RPC_ACCESS_TOKEN` | Token de acceso RPC (BFA) | `bfa_testnet_token_abc123` |
+| `PRIVATE_KEY_HOST_PATH` | Path local al archivo de clave privada | `./shared/private/pk_issuer.txt` |
+| `DID_DOMAIN` | Dominio público base para did:web | `localhost:8007` |
+| `ISSUER_ID` | DID completo del issuer | `did:web:localhost:8007` |
+| `RABBITMQ_USER` | Usuario RabbitMQ | `unq` |
+| `RABBITMQ_PASSWORD` | Password RabbitMQ | `unq_password` |
+| `UNQ_AUTH_SECRET` | Secreto HMAC para JWT (min 32 caracteres) | `c4a1f2b3e5d67890...` |
+| `MYSQL_ROOT_PASSWORD` | Password root MySQL | `root_password` |
+| `MYSQL_DATABASE` | Nombre de base de datos | `unq_certificates` |
+| `MYSQL_USER` | Usuario MySQL no-root | `unq` |
+| `MYSQL_PASSWORD` | Password MySQL no-root | `unq_password` |
+
+> **Solo valores secretos** van en `.env`. Configuración estructural (puertos, hosts, cadenas) va en `config.yml`.
+
+#### config.yml (configuración estructural)
+
+El archivo `config.yml` contiene configuración **no secreta** del sistema. Se monta como volumen read-only en todos los servicios. Se genera automáticamente con el wizard.
+
+Secciones:
+
+| Sección | Claves principales | Propósito |
+|---|---|---|
+| `blockchain` | `rpc_url`, `chain`, `chain_id`, `issuing_address`, `verification_method`, `rpc_headers[]` | Configuración de red blockchain |
+| `tools` | `issuer_id` | DID del issuer usado en generación |
+| `issuer` | `verifier_base_url`, `revocation_list_capacity`, `revocation_base_url` | Parámetros de emisión |
+| `verifier` | `did_resolver_url`, `microsite_base_url`, `revocation_timeout_seconds`, `revocation_host_remap` | Parámetros de verificación |
+| `did_resolver` | `port`, `cert_path`, `key_path`, `allowed_domains[]`, `host_remap[]`, `fetch_tls_reject_unauthorized` | Configuración del DID resolver |
+| `auth` | `host`, `port` | Configuración del servicio de autenticación |
+| `rabbitmq` | `queue` | Nombre de la cola de certificados |
+| `mysql` | `host`, `port`, `db`, `user` | Configuración de MySQL (password por env) |
+
+Los valores secretos dentro de `rpc_headers` usan `env:` en lugar de `value:` y se resuelven desde variables de entorno en tiempo de ejecución.
+
+Ejemplo de `rpc_headers`:
 
 ```yaml
 blockchain:
-  chain: bfa
-  chain_id: 99118822
-  rpc_url: http://host:8545
   rpc_headers:
     - name: X-Access-Token
       env: BLOCKCHAIN_RPC_ACCESS_TOKEN
 ```
 
-- `CHAIN` identifica la familia de red para metadata y validaciones.
-- `CHAIN_ID` se valida contra el `chainId` real del nodo al iniciar.
-- `BLOCKCHAIN_RPC_URL` define el nodo RPC a usar.
-- `rpc_headers` permite inyectar headers HTTP sin acoplar el código a una chain específica. Cada header debe declarar exactamente uno de `env` o `value`.
+#### Configuración DID
 
-### BFA es POA Chain
+La identidad descentralizada del emisor se configura mediante dos archivos en `shared/did/` ([ver documento dedicado](docs/did-document-and-profile.md)):
 
-BFA es EVM-compatible y usa los mismos mensajes JSON-RPC que Ethereum/Sepolia. La diferencia práctica es el transporte/autenticación (`X-Access-Token`) y que BFA usa **Proof of Authority**.
-
-**Proof of Authority (POA)** es un mecanismo de consenso donde los bloques los producen validadores autorizados previamente, en lugar de mineros que compiten por resolver trabajo computacional. Por eso es común en redes permisionadas o consorciadas: la seguridad depende de la identidad y reputación de esos validadores, no de Proof of Work.
-
-En chains POA, el campo `extraData` de cada bloque puede tener más de 32 bytes (en BFA vimos 97 bytes). `web3.py` valida ese campo con las reglas de Ethereum y, sin adaptación, rechaza esos bloques con `ExtraDataLengthError`.
-
-`ExtraDataToPOAMiddleware` es un middleware provisto por `web3.py`; no es lógica propia del proyecto. Nosotros solo lo activamos en `EthereumConnector`:
-
-```python
-self.w3.middleware_onion.inject(ExtraDataToPOAMiddleware, layer=0)
-```
-
-El middleware **ExtraDataToPOAMiddleware** no cambia los RPC enviados al nodo ni distingue cadenas por configuración (es decir, ethereum o BFA). Intercepta la respuesta de métodos como `eth_getBlockByNumber` / `eth_getBlockByHash`; su efecto queda supeditado al formato/largo del `extraData` recibido y normaliza ese campo antes de que `web3.py` procese el bloque.
-
-Sin este middleware, operaciones como `w3.eth.get_block()` pueden fallar y el explorador local termina sin datos de bloque como `timestamp`.
-
-### Verifier: validación de `anchor_chain_id`
-
-El verifier contrasta el `CHAIN_ID` configurado contra el `chainId` anclado en la transacción on-chain antes de fetch y antes de verificar el anchor. Si no coinciden, el paso falla inmediatamente:
-
-```
-Step 06: Fetch transaction → FAIL: anchor chain_id 99118822
-         does not match configured chain_id 11155111
-```
-
-Esto previene usar una transacción de una red distinta a la configurada (ej: pasar una tx de BFA mainnet como si fuera de testnet).
-
-## Explorador de transacciones local
-
-El sistema incluye un explorador de transacciones EVM local, reemplazando a Etherscan como destino principal para visualizar transacciones.
-
-### Backend
-
-`GET /v1/microsite/transactions/{tx_hash}` devuelve detalle normalizado de la transacción, receipt y bloque:
+**did.json** — Documento DID `did:web`. Define la clave pública del emisor y el endpoint del issuer profile. Se sirve en `https://<domain>/.well-known/did.json`:
 
 ```json
 {
-  "hash": "0x7b01f8...",
-  "status": "success",
-  "block_number": 38621502,
-  "confirmations": 529,
-  "timestamp": 1780716693,
-  "from_address": "0x6CC5...",
-  "fee_wei": "23176000000000",
-  "chain": "bfa",
-  "chain_id": 99118822
+  "@context": [
+    "https://www.w3.org/ns/did/v1",
+    "https://w3id.org/security/suites/jws-2020/v1"
+  ],
+  "id": "did:web:localhost:8007",
+  "verificationMethod": [{
+    "id": "did:web:localhost:8007#key-1",
+    "type": "JsonWebKey2020",
+    "controller": "did:web:localhost:8007",
+    "publicKeyJwk": {
+      "kty": "EC",
+      "crv": "K-256",
+      "x": "…",
+      "y": "…"
+    }
+  }],
+  "authentication": ["did:web:localhost:8007#key-1"],
+  "assertionMethod": ["did:web:localhost:8007#key-1"],
+  "service": [
+    {
+      "id": "#issuer-profile",
+      "type": "IssuerProfile",
+      "serviceEndpoint": "https://localhost:8007/issuer-profile.json"
+    }
+  ]
 }
 ```
 
-- Acepta `tx_hash` con o sin prefijo `0x`.
-- Valores wei/gas viajan como **strings** (no números) para evitar pérdida de precisión al serializar `BigInt` en JavaScript.
-- Si el receipt no tiene `effectiveGasPrice` (transacciones legacy), calcula la tarifa con `gasPrice`.
-
-### Frontend
-
-- Ruta pública: `/transactions/:txHash`.
-- Vista tipo Etherscan: hash, estado, bloque, confirmaciones, timestamp, origen/destino, valor, gas, tarifa, input data.
-- `TxLink` en el listado de certificados apunta a esta ruta local en lugar del explorador externo.
-- Funciona para cualquier EVM chain (Ethereum, BFA, etc.) sin cambios.
-
-## Generar certificado TLS (self-signed)
-
-Este certificado self-signed es solo para entorno de desarrollo/local. Generarlo una sola vez:
-
-```bash
-mkdir -p shared/certs
-openssl req -x509 -newkey rsa:2048 \
-  -keyout shared/certs/key.pem \
-  -out shared/certs/cert.pem \
-  -days 365 -nodes -subj "/CN=localhost"
-```
-
-Para producción, usar certificados válidos del dominio público que vayas a exponer (por ejemplo, `microcredenciales.unq.edu.ar`) y montarlos en `shared/certs/`.
-
-## Levantar servicios
-
-```bash
-docker compose up -d
-```
-
-Verificar que estén corriendo:
-```bash
-curl -sk https://localhost:8007/          # microsite
-curl -sk https://localhost:8004/health    # cert-tools
-curl -sk https://localhost:8005/health    # cert-issuer
-curl -sk https://localhost:8006/health    # cert-verifier
-```
-
-## Crear usuario inicial (admin) del microsite
-
-Crear el primer usuario administrador del panel:
-
-```bash
-docker compose run --rm --build unq-cert-auth python -m unq_cert_auth.bootstrap_admin --username admin
-```
-
-Opcionalmente, se puede pasar password por argumento:
-
-```bash
-docker compose run --rm --build unq-cert-auth python -m unq_cert_auth.bootstrap_admin --username admin --password "tu-password-segura"
-```
-
-Notas:
-- Si no se pasa `--password`, el script solicita password y confirmación por prompt seguro.
-- Si el usuario ya existe, el script no lo sobreescribe y termina sin cambios.
-
-## Ejemplo: flujo completo
-
-> Los ejemplos por `curl` a puertos `8003/8004/8005/8006` se aplican al levantar el stack sin override de puertos de producción. Si se levanta con `-f docker-compose.prod.yml`, esos puertos quedan internos y el entrypoint público es el microsite (`8007` o dominio en `443` vía reverse proxy).
-
-### 1. Cargar destinatarios (UI)
-
-Abrir `https://localhost:8007/upload`, seleccionar un template y cargar un CSV con los destinatarios.
-
-### 2. Generar un certificado unsigned (API)
-
-```bash
-curl -sk -X POST https://localhost:8004/v1/certificates/batch \
-  -H "Content-Type: application/json" \
-  -d '{
-    "template": {
-      "@context": ["https://www.w3.org/2018/credentials/v1", "https://w3id.org/blockcerts/v3.1"],
-      "type": ["VerifiableCredential", "BlockcertsCredential"],
-      "issuer": "did:web:example.com",
-      "issuanceDate": "*|DATE|*",
-      "id": "urn:uuid:*|CERTUID|*",
-      "credentialSubject": {
-        "id": "ecdsa-koblitz-pubkey:*|PUBKEY|*",
-        "name": "*|RECIPIENT_NAME|*"
-      }
-    },
-    "recipients": [{
-      "recipient_name": "Juan Pérez",
-      "pubkey": "msBCHdwaQ7N2ypBYupkp6uNxtr9Pg76imj",
-      "identity": "juan.perez@unq.edu.ar",
-      "final_grade": "9.5",
-      "alumni_of": "https://www.unq.edu.ar",
-      "degree_name": "Licenciado en Informática",
-      "display_content": "<div><h1>UNQ</h1><p>Certificado de título</p></div>"
-    }]
-  }' | python3 -m json.tool
-```
-
-### 3. Firmar y anclar en blockchain
-
-El issuer consume automáticamente los certificados de la cola RabbitMQ y los procesa en lotes. También se puede firmar directamente vía API:
-
-```bash
-curl -sk -X POST https://localhost:8005/v1/certificates/sign \
-  -H "Content-Type: application/json" \
-  -d '{
-    "certificates": [ <JSON del unsigned cert> ]
-  }' | python3 -m json.tool
-```
-
-La respuesta incluye:
-- `tx_hash`: hash de la transacción en blockchain
-- `merkle_root`: raíz del Merkle tree
-- `certificates[].certificate`: el certificado firmado con proof
-
-El cert firmado se guarda en `shared/blockchain_certificates/<uuid>.json`.
-
-### 4. Verificar el certificado
-
-**Opción A: Via UI web**
-
-Abrir `https://localhost:8006` y arrastrar el archivo JSON del cert firmado.
-
-El verifier valida automáticamente el `chainId` de la transacción contra el configurado en `.env` (protección contra mezclar redes).
-
-**Opción B: Via QR (generado en el PDF)**
-
-Los PDFs contienen un QR que apunta a:
-```
-https://<dominio-microsite>/verify?uid=<uuid-del-certificado>
-```
-
-El verificador resuelve el UUID a través del microsite y lanza la verificación automáticamente.
-
-**Opción C: Via API**
-
-```bash
-curl -sk -X POST https://localhost:8006/v1/verify \
-  -H "Content-Type: application/json" \
-  -d '{ "certificate": <JSON del signed cert> }' | python3 -m json.tool
-```
-
-### 5. Ver certificados emitidos
-
-Abrir `https://localhost:8007/certificates`. Permite paginar, filtrar por nombre/fecha/merkle root, descargar JSON o PDF, y copiar el link de verificación.
-
-## Revocación de certificados (implementación actual)
-
-El sistema usa una implementación estricta basada en `StatusList2021` firmada.
-
-### Relación con Blockcerts
-
-Blockcerts aporta el estándar, el modelo de datos y librerías de verificación, pero no entrega un backend universal de revocación listo para usar en cualquier despliegue.
-
-En la práctica, cada implementación (como este proyecto) debe construir su propio flujo operativo de revocación: persistencia, endpoints, publicación de estado y validación en su verifier.
-
-### Qué queda on-chain y qué off-chain
-
-- **On-chain**: el anclaje del certificado emitido (Merkle root + tx hash).
-- **Off-chain**: el estado de revocación, publicado como `StatusList2021Credential` firmada por el issuer.
-
-Importante: la lista de revocación **no** se ancla en blockchain en la implementación actual. La confianza del estado de revocación se apoya en la firma criptográfica de la status list y en la resolución DID del issuer.
-
-### Flujo de revocación
-
-1. Al emitir, el issuer reserva un `statusListIndex` en una lista activa.
-2. El certificado firmado incluye `credentialStatus` con:
-   - `type: StatusList2021Entry`
-   - `statusPurpose: revocation`
-   - `statusListIndex`
-   - `statusListCredential` (URL de la lista)
-3. Al revocar (`POST /v1/certificates/{certificate_id}/revoke`), se marca el índice en DB como revocado.
-   - `certificate_id` es el ID numérico interno de `issued_certificates` (no el UUID del VC).
-4. `GET /status/revocation/{list_number}` devuelve una `StatusList2021Credential` firmada (no un payload ad-hoc).
-5. El verifier (Step 13) descarga esa credential, valida estructura+firma DI y decide revocación leyendo el bit del `statusListIndex`.
-
-### Qué valida criptográficamente el verifier
-
-- Verifica que `proofValue` de la `StatusList2021Credential` corresponde al `verificationMethod` del DID del issuer.
-- La firma cubre el contenido firmado de la credential (incluyendo `credentialSubject.encodedList`), por lo que cualquier alteración invalida la verificación.
-- Si un certificado está revocado (`bit=1`), se falla temprano el paso de revocación y se evitan verificaciones costosas innecesarias.
-
-En resumen: hoy la revocación es **off-chain firmada** (DID + DI), no **on-chain anclada**.
-
-### Diagrama completo del flujo de revocación
-
-```text
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ 1) Emisión (issuer)                                                          │
-│                                                                              │
-│  unq-cert-issuer                                                             │
-│   ├─ reserva slot en status list (status_lists + certificate_status_entries) │
-│   ├─ inserta credentialStatus en el VC unsigned:                             │
-│   │    - statusListCredential = https://.../status/revocation/{list}         │
-│   │    - statusListIndex = N                                                 │
-│   ├─ firma/ancla certificado (merkle root on-chain)                          │
-│   └─ guarda cert firmado en DB + storage                                     │
-└──────────────────────────────────────────────────────────────────────────────┘
-
-                (click en "Revocar" en microsite)
-
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ 2) Acción de revocación (UI -> API)                                          │
-│                                                                              │
-│  Browser (microsite)                                                         │
-│   └─ POST /v1/certificates/{certificate_id}/revoke                           │
-│        └─ nginx microsite (proxy)                                            │
-│             └─ unq-cert-issuer                                               │
-│                  ├─ UPDATE certificate_status_entries.status_id = 1          │
-│                  ├─ set revoked_at / revoked_reason                          │
-│                  └─ incrementa status_lists.version                          │
-└──────────────────────────────────────────────────────────────────────────────┘
-
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ 3) Publicación de status list (issuer)                                       │
-│                                                                              │
-│  Verifier pide: GET /status/revocation/{list_number}                         │
-│   └─ unq-cert-issuer construye StatusList2021Credential                      │
-│       ├─ arma encodedList (bitset comprimido; bit=1 => revocado)             │
-│       ├─ incluye credentialSubject + metadata                                │
-│       ├─ firma credential (DataIntegrityProof.proofValue)                    │
-│       └─ responde JSON firmado                                               │
-└──────────────────────────────────────────────────────────────────────────────┘
-
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ 4) Verificación (verifier backend)                                           │
-│                                                                              │
-│  unq-cert-verifier (Step revocation, gate temprano)                          │
-│   ├─ resuelve DID del issuer                                                 │
-│   ├─ descarga statusListCredential                                           │
-│   ├─ valida estructura StatusList2021Credential                              │
-│   ├─ valida proofValue contra verificationMethod del DID                     │
-│   ├─ decodifica encodedList                                                  │
-│   ├─ lee bit en statusListIndex                                              │
-│   │    ├─ bit=1 -> FAIL: Certificate is revoked                              │
-│   │    └─ bit=0 -> PASS                                                      │
-│   └─ si FAIL, el resto de chequeos dependientes se omiten (SKIP)             │
-└──────────────────────────────────────────────────────────────────────────────┘
-
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ 5) Propiedades de confianza                                                  │
-│                                                                              │
-│  - Emisión del certificado: evidencia on-chain (anclaje Merkle).             │
-│  - Estado de revocación: evidencia off-chain firmada (DID + DI).             │
-│  - La status list NO tiene anclaje blockchain en esta versión.               │
-└──────────────────────────────────────────────────────────────────────────────┘
-```
-
-### Endpoints clave
-
-- `POST https://<issuer>/v1/certificates/{certificate_id}/revoke`
-- `GET  https://<issuer>/status/revocation/{list_number}`
-
-### Ejemplo de URLs (dev local)
-
-- Lista 1: `https://localhost:8005/status/revocation/1`
-- Entrada dentro de la lista: `https://localhost:8005/status/revocation/1#<statusListIndex>`
-
-> Nota: la URL con `#<statusListIndex>` es un identificador de entrada, no un endpoint HTTP separado.
-
-## Migraciones de base de datos (issuer)
-
-El servicio `unq-cert-issuer` usa migraciones SQL versionadas para inicializar/actualizar su esquema MySQL.
-
-### Cómo funcionan
-
-- Las migraciones viven en `unq-cert-issuer/src/unq_cert_issuer/db/migrations.py`.
-- Cada migración tiene un `version` (por ejemplo `0001_...`, `0002_...`) y una lista de sentencias SQL.
-- Al iniciar `unq-cert-issuer`, se ejecuta `init_db(...)`, que llama a `run_migrations(...)`.
-- `run_migrations(...)` crea (si no existe) la tabla `schema_migrations`, aplica solo versiones pendientes y registra cada versión aplicada.
-
-Esto hace el proceso idempotente: reiniciar el servicio no re-aplica migraciones ya registradas.
-
-### Ejecución normal (automática)
-
-No hay que correr nada manualmente en el flujo estándar. Con levantar/recrear el issuer alcanza:
-
-```bash
-docker compose up -d --build unq-cert-issuer
-```
-
-### Ejecución manual (si hace falta)
-
-Si necesitás forzar la ejecución de migraciones manualmente (por ejemplo, debugging en entorno dev), podés invocar `init_db` dentro del contenedor del issuer:
-
-```bash
-docker compose run --rm unq-cert-issuer python -c "from unq_cert_issuer.config import IssuerSettings; from unq_cert_issuer.db import init_db; s=IssuerSettings(); init_db(host=s.mysql_host, port=s.mysql_port, db=s.mysql_db, user=s.mysql_user, password=s.mysql_password)"
-```
-
-### Verificar estado de migraciones
-
-Para inspeccionar versiones aplicadas:
-
-```bash
-docker compose exec unq-cert-mysql \
-  mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" -D"$MYSQL_DATABASE" \
-  -e "SELECT version, applied_at FROM schema_migrations ORDER BY version;"
-```
-
-### Notas operativas
-
-- Si una migración falla antes de registrar su versión, quedará pendiente y se reintentará en el próximo arranque.
-- Evitar editar una migración ya aplicada en ambientes compartidos; crear una nueva versión (`0004_...`, `0005_...`) para cambios de esquema.
-
-## Templates
-
-Los templates definen la estructura del certificado usando placeholders `*|CAMPO|*`:
+**issuer-profile.json** — Perfil del emisor en formato OpenBadges/Blockcerts. Se sirve en `https://<domain>/issuer-profile.json`:
 
 ```json
 {
-  "@context": ["https://www.w3.org/2018/credentials/v1", "..."],
-  "type": ["VerifiableCredential", "BlockcertsCredential"],
-  "issuer": "did:web:example.com",
-  "issuanceDate": "*|DATE|*",
-  "id": "urn:uuid:*|CERTUID|*",
-  "credentialSubject": {
-    "id": "ecdsa-koblitz-pubkey:*|PUBKEY|*",
-    "name": "*|RECIPIENT_NAME|*"
-  }
+  "@context": [
+    "https://w3id.org/openbadges/v2",
+    "https://w3id.org/blockcerts/v3"
+  ],
+  "type": "Profile",
+  "id": "https://localhost:8007/issuer-profile.json",
+  "name": "Universidad Nacional de Quilmes",
+  "url": "https://localhost:8007",
+  "email": "certs@unq.edu.ar",
+  "image": "data:image/png;base64,…"
 }
 ```
 
-`*|DATE|*`, `*|CERTUID|*` e `*|ISSUER_ID|*` se generan automáticamente (el último desde la variable de entorno `ISSUER_ID`). Los demás se toman del CSV o del payload JSON.
+**Funcionamiento**:
+1. El DID document se sirve en una URL controlada por el emisor (`did:web:localhost:8007` → `https://localhost:8007/.well-known/did.json`)
+2. El verifier resuelve el DID via `unq-did-resolver`, obtiene el DID document
+3. Del DID document extrae `verificationMethod` → `publicKeyJwk`
+4. Deriva la dirección Ethereum desde esa clave
+5. Compara contra el `from` de la transacción blockchain
+6. El issuer profile se referencia desde el DID document y provee metadatos de la institución
 
-Ver `unq-cert-tools/templates/academic-degree.json` como ejemplo.
+Las templates (`did.json.template`, `issuer-profile.json.template`) usan placeholders `{{DID_DOMAIN}}`, `{{PUBLIC_KEY_X}}`, `{{PUBLIC_KEY_Y}}`, `{{ISSUER_NAME}}`, etc. El wizard setup los reemplaza automáticamente.
 
-## Pipeline de verificación (15 pasos)
+### Wizard setup
 
-| # | Paso | Grupo |
-|---|------|-------|
-| 1 | Parse certificate + assert proof purpose | Proof |
-| 2 | Decode proofValue (base58btc + CBOR) | Proof |
-| 3 | Compute local hash (URDNA2015 + SHA-256) | Proof |
-| 4 | Compare hashes | Proof |
-| 5 | Verify Merkle proof | Proof |
-| 6 | Fetch transaction (RPC con headers configurables) | Proof |
-| 7 | Verify on-chain anchor | Proof |
-| 8 | Resolve DID + fetch issuer profile | Identity |
-| 9 | Extract public key (JWK o koblitz) | Identity |
-| 10 | Derive Ethereum address | Identity |
-| 11 | Compare issuer address | Identity |
-| 12 | Ensure verification method validity | Identity |
-| 13 | Check revocation | Status |
-| 14 | Verify validity start date | Status |
-| 15 | Check expiration | Status |
-
-## Tests
-
-Los servicios requieren Python 3.11. Si el entorno local tiene una versión anterior, correr los tests con un contenedor temporal:
+El proyecto incluye un asistente de configuración interactivo (TUI) compilado en Go con Bubble Tea:
 
 ```bash
-# unq-cert-tools (36 tests)
-docker run --rm -v "$PWD/unq-cert-tools:/app" -w /app python:3.11-slim \
-  bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"
+# Compilar (requiere Go 1.23+)
+./build-setup.sh
 
-# unq-cert-issuer (79 tests)
-docker run --rm -v "$PWD/unq-cert-issuer:/app" -w /app python:3.11-slim \
-  bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"
-
-# unq-cert-verifier (49 tests)
-docker run --rm -v "$PWD/unq-cert-verifier:/app" -w /app python:3.11-slim \
-  bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"
+# Ejecutar
+./setup
 ```
 
-> El test `test_health_connected` del issuer requiere MySQL corriendo y falla en entornos aislados — es esperado.
+**Menú principal**:
+1. **Full setup** (recomendado) — Configura todo el sistema paso a paso
+2. Configurar identidad DID
+3. Configurar red Ethereum/BFA
+4. Configurar auth
+5. Configurar MySQL
+6. Configurar RabbitMQ
+7. Configurar revocación
+8. Salir
 
-## Dependencias congeladas
+El wizard genera automáticamente:
+- `config.yml` — desde `config.yml.template` con valores ingresados
+- `.env` — desde `.env.template` con valores ingresados
+- `shared/did/did.json` — desde `did.json.template`
+- `shared/did/issuer-profile.json` — desde `issuer-profile.json.template`
 
-Cada servicio tiene un `requirements.lock` con versiones exactas para builds reproducibles.
+**Validaciones incluidas**:
+- Dirección ETH: formato `0x` + 40 caracteres hex
+- Auth secret: mínimo 32 caracteres
+- RPC headers YAML: verifica que su sintaxis sea válida antes de persistir la configuración
 
-Para actualizar:
+Para build multi-arquitectura (Docker):
+
 ```bash
-cd <servicio>
-pip install -e ".[dev]"
-pip freeze > requirements.lock
+./build-setup.sh --docker
 ```
 
-Hacer esto solo cuando cambian dependencias del servicio (altas, bajas o upgrades en `pyproject.toml`) y se quiere dejar reproducible la versión exacta que se va a buildar en Docker/CI.
+---
+
+## API Definition
+
+### unq-did-resolver (8003)
+
+Resolución de identificadores descentralizados `did:web`.
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| `GET` | `/` | 🔓 Público | Healthcheck: `"DID Web Resolver OK (HTTPS)"` |
+| `GET` | `/1.0/identifiers/:did` | 🔓 Público | Resuelve `did:web` a DID document (formato Universal Resolver) |
+
+### unq-cert-tools (8004)
+
+Generación de certificados unsigned.
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| `GET` | `/health` | 🔓 Público | Healthcheck |
+| `GET` | `/v1/templates` | 🔒 Interno | Listar templates disponibles |
+| `GET` | `/v1/templates/{name}` | 🔒 Interno | Obtener template por nombre |
+| `POST` | `/v1/certificates/unsigned` | 🔒 Interno | Generar certificado unsigned (sync, respuesta directa) |
+| `POST` | `/v1/certificates/batch` | 🔒 Interno | Generar + encolar a RabbitMQ (async) |
+
+### unq-cert-issuer (8005)
+
+Firma blockchain y gestión de certificados emitidos.
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| `GET` | `/health` | 🔓 Público | Healthcheck (incluye `chain_connected`, `chain_id`) |
+| `POST` | `/v1/certificates/sign` | 🔒 Interno | Firmar y anclar certificados en blockchain |
+| `POST` | `/v1/certificates/{certificate_id}/revoke` | 🔒 Interno | Revocar certificado emitido |
+| `GET` | `/status/revocation/{list_number}` | 🔓 Público | Obtener StatusList2021Credential firmada |
+| `GET` | `/v1/microsite/certificates` | 🔓 Público | Listar certificados (paginado, filtros) |
+| `GET` | `/v1/microsite/transactions/{tx_hash}` | 🔓 Público | Detalle de transacción |
+| `GET` | `/v1/microsite/certs/{uid}` | 🔓 Público | Obtener certificado JSON por UUID |
+| `GET` | `/v1/microsite/certificates/{cert_id}/json` | 🔓 Público | Descargar JSON del certificado |
+| `GET` | `/v1/microsite/certificates/{cert_id}/pdf` | 🔓 Público | Descargar PDF del certificado |
+| `GET` | `/v1/microsite/certificates/{cert_id}/verify-url` | 🔓 Público | Obtener URL de verificación |
+
+### unq-cert-verifier (8006)
+
+Verificación de certificados Blockcerts v3.
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| `GET` | `/health` | 🔓 Público | Healthcheck |
+| `GET` | `/` | 🔓 Público | UI principal (Jinja2 HTML, drag-and-drop) |
+| `POST` | `/v1/verify` | 🔓 Público | Verificar certificado (JSON en body) |
+| `POST` | `/v1/verify-encoded` | 🔓 Público | Verificar desde base64url+zlib comprimido |
+| `GET` | `/v1/cert/{uid}` | 🔓 Público | Fetch de certificado por UUID (proxy al microsite) |
+
+### unq-cert-auth (8010)
+
+Autenticación y gestión de usuarios.
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| `GET` | `/health` | 🔓 Público | Healthcheck |
+| `POST` | `/v1/auth/login` | 🔓 Público | Login: username/password → setea cookie `unq_session` |
+| `POST` | `/v1/auth/logout` | 🔓 Público | Logout: elimina cookie |
+| `GET` | `/v1/auth/me` | 🔓 Público | Usuario actual (usado por nginx auth_request) |
+| `GET` | `/v1/auth/users` | 🔒 Admin | Lista de usuarios |
+| `POST` | `/v1/auth/users` | 🔒 Admin¹ | Crear usuario |
+| `DELETE` | `/v1/auth/users/{user_id}` | 🔒 Admin | Eliminar usuario |
+| `PATCH` | `/v1/auth/users/{user_id}/password` | 🔒 Self/Admin | Actualizar password |
+
+> ¹ El primer usuario registrado (cuando no hay usuarios en DB) no requiere auth y se crea como admin automáticamente.
+
+### unq-cert-microsite (8007)
+
+El microsite NO expone endpoints propios. nginx actúa como proxy inverso y gateway de autenticación. Los accesos listados abajo son desde la perspectiva del Browser:
+
+| Ruta | Proxy a | Auth |
+|---|---|---|
+| `/.well-known/did.json` | Archivo local (`/did-files/did.json`) | ❌ No |
+| `/issuer-profile.json` | Archivo local (`/did-files/issuer-profile.json`) | ❌ No |
+| `/v1/auth/*` | `unq-cert-auth:8010` | ❌ No |
+| `/v1/templates` | `unq-cert-tools:8004` | ✅ Sí |
+| `/v1/certificates/batch` | `unq-cert-tools:8004` | ✅ Sí |
+| `/v1/certificates/{id}/revoke` | `unq-cert-issuer:8005` | ✅ Sí |
+| `/v1/microsite/certificates` | `unq-cert-issuer:8005` | ❌ No |
+| `/v1/microsite/transactions/{hash}` | `unq-cert-issuer:8005` | ❌ No |
+| `/v1/microsite/certs/{uid}` | `unq-cert-issuer:8005` | ❌ No |
+| `/verify` | `unq-cert-verifier:8006` | ❌ No |
+| `/v1/verify` | `unq-cert-verifier:8006` | ❌ No |
+| `/v1/verify-encoded` | `unq-cert-verifier:8006` | ❌ No |
+| `/v1/cert/{uid}` | `unq-cert-verifier:8006` | ❌ No |
+| `/static/*` | `unq-cert-verifier:8006` | ❌ No |
+| `/login` | SPA (`index.html`) | ❌ No |
+| `/transactions/{hash}` | SPA (`index.html`) | ❌ No |
+| `/` (SPA fallback) | `index.html` | ✅ Sí |
+
+> **Leyenda**: 🔓 Público = accesible sin autenticación. 🔒 Interno = accesible solo desde la red interna de Docker. 🔒 Admin = requiere rol admin. 🔒 Self/Admin = admin o propio usuario.
+
+Swagger de cada servicio Python disponible en `http://<service>:<port>/docs` (acceso interno).
+
+---
+
+## Diagramas de flujo de ejecución
+
+### Unsigned Certificate
+
+```
+Browser / API Client
+       │
+       ▼
+  POST /v1/certificates/unsigned  o  POST /v1/certificates/batch
+       │
+       ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │                   unq-cert-tools                        │
+  │                                                         │
+  │  1. Recibe template_name + recipients (CSV o JSON)      │
+  │  2. Carga template desde filesystem                     │
+  │  3. Por cada recipient:                                 │
+  │     a. Deep copy del template                           │
+  │     b. Reemplazo recursivo de *|PLACEHOLDER|*           │
+  │     c. Asigna id único (UUID)                           │
+  │     d. Asigna issuer.id                                 │
+  │     e. asigna issuanceDate                              │
+  │  4. Valida cada certificado contra schema Blockcerts v3 │
+  │                                                         │
+  │  ┌─ Sync ─────────────────────┐  ┌─ Async ───────────┐ │
+  │  │  Retorna array de certs    │  │  Publica cada cert │ │
+  │  │  en response body          │  │  a RabbitMQ        │ │
+  │  └────────────────────────────┘  │  Retorna {id,      │ │
+  │                                  │  queued: true}     │ │
+  │                                  └────────────────────┘ │
+  └─────────────────────────────────────────────────────────┘
+```
+
+**Output**: Certificado Blockcerts v3 sin proof, listo para firmar.
+
+### Issuer
+
+```
+  RabbitMQ (cola: unsigned_certificates)
+       │
+       ▼
+  ┌──────────────────────────────────────────────────────────┐
+  │  unq-cert-issuer (consumer async, batch 10 / 30s)        │
+  │                                                          │
+  │  Pipeline por certificado:                               │
+  │                                                          │
+  │  1. Canonicalize: URDNA2015 del documento sin proof      │
+  │  2. Hash: SHA-256 del N-Quads canonicalizado             │
+  │  3. BuildMerkleTree: SHA-256 del batch completo          │
+  │  4. EnsureBalance: saldo suficiente en issuing address   │
+  │  5. CreateTx: transacción self-send 0 ETH + merkle root  │
+  │  6. SignTx: firma con private key del issuer             │
+  │  7. Broadcast: envía tx a blockchain RPC                 │
+  │  8. WaitConfirm: espera confirmación (polling)           │
+  │  9. GenerateProofs: CBOR con integer keys → base58btc    │
+  │     {0: merkleRoot, 1: targetHash, 2: anchors, 3: path} │
+  │  10. AttachProofs: inserta proof en cada certificado     │
+  │  11. PersistToDb: INSERT en issued_certificates          │
+  │  12. SaveCertificates: JSON a shared/blockchain_certs/   │
+  │  13. GeneratePdf: QR + diploma visual                    │
+  │                                                          │
+  │  Si falla → publica a cola _failed, ack original         │
+  └──────────────────────────────────────────────────────────┘
+       │
+       ▼
+  Blockchain (tx on-chain) + shared/blockchain_certificates/ + MySQL
+```
+
+**Output**: Certificado firmado con `proof.proofValue`, `credentialStatus` (StatusList2021Entry), y PDF.
+
+### Revocation
+
+```
+  Admin → POST /v1/certificates/{cert_id}/revoke
+       │
+       ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │               unq-cert-issuer                           │
+  │                                                         │
+  │  1. Busca certificado por id en MySQL                   │
+  │  2. Obtiene statusListIndex del certificado             │
+  │  3. Marca bit en MySQL (UPDATE status_lists SET ...)    │
+  │     Usa SELECT FOR UPDATE para concurrencia             │
+  │  4. Retorna 204 No Content                              │
+  │                                                         │
+  │  La StatusList2021Credential se regenera bajo demanda:  │
+  │                                                         │
+  │  GET /status/revocation/{list_number}                   │
+  │    → Lee bitset desde MySQL                             │
+  │    → Construye StatusList2021Credential                 │
+  │    → Firma con DataIntegrityProof (DID + DI)            │
+  │    → Retorna credential firmada                         │
+  └─────────────────────────────────────────────────────────┘
+       │
+       ▼
+  MySQL (status_lists actualizada) + StatusList2021Credential firmada
+
+  Verifier (s12):
+    → Descarga status list desde URL en credentialStatus
+    → Valida firma DI de la status list
+    → Decodifica bitset (base64url)
+    → Lee bit en statusListIndex
+    → Si bit=1 → REVOKED
+
+> 📖 Para entender el estándar StatusList2021, el formato del bitmap, la firma ECDSA con `ethereum-personal-sign-2023`, y el flujo completo de revocación, ver [`docs/status-list-2021.md`](docs/status-list-2021.md).
+```
+
+### Verification
+
+```
+  Browser → upload cert JSON (drag-and-drop) o uid parameter
+       │
+       ▼
+  ┌─────────────────────────────────────────────────────────────┐
+  │                 unq-cert-verifier                           │
+  │                                                             │
+  │  VerificationRunner con 15 pasos y dependencias:            │
+  │                                                             │
+  │  ┌───────┐                                                  │
+  │  │ s01   │ ← Parse certificate                              │
+  │  │ PARSE │    (proofPurpose, @context, format check)        │
+  │  └───┬───┘                                                  │
+  │      │                                                      │
+  │      ├──────────────────┬──────────────────────┐            │
+  │      ▼                  ▼                      ▼            │
+  │  ┌───────┐         ┌───────┐             ┌───────┐         │
+  │  │ s02   │         │ s08   │             │ s13   │         │
+  │  │DECODE │         │RESOLVE│             │EXPIR. │         │
+  │  │ proof │         │ DID   │             │CHECK  │         │
+  │  └───┬───┘         └───┬───┘             └───────┘         │
+  │      │                 │                                     │
+  │      ▼                 ├──────────┐      ┌───────┐          │
+  │  ┌───────┐             ▼          ▼      │ s14   │          │
+  │  │ s03   │         ┌───────┐ ┌───────┐   │VALID. │          │
+  │  │COMPUTE│         │ s09   │ │ s12   │   │START  │          │
+  │  │HASH   │         │EXTRACT│ │REVOC. │   └───────┘          │
+  │  └───┬───┘         │PUBKEY │ └───────┘                      │
+  │      │             └───┬───┘                                 │
+  │      ▼                 ▼                                     │
+  │  ┌───────┐         ┌───────┐                                │
+  │  │ s04   │         │ s10   │                                │
+  │  │COMPARE│         │DERIVE │                                │
+  │  │HASHES │         │ADDRESS│                                │
+  │  └───┬───┘         └───┬───┘                                │
+  │      │                 │                                     │
+  │      ▼                 │                                     │
+  │  ┌───────┐             │                                     │
+  │  │ s05   │             │                                     │
+  │  │MERKLE │             │                                     │
+  │  │PROOF  │             │                                     │
+  │  └───┬───┘             │                                     │
+  │      │                 │                                     │
+  │      ▼                 │                                     │
+  │  ┌───────┐             │                                     │
+  │  │ s06   │             │                                     │
+  │  │FETCH  │             │                                     │
+  │  │TX     │             │                                     │
+  │  └───┬───┘             │                                     │
+  │      │                 │                                     │
+  │      ▼                 ▼                                     │
+  │  ┌───────┐         ┌───────┐                                │
+  │  │ s07   │         │ s11   │                                │
+  │  │ON-    │         │COMPARE│                                │
+  │  │CHAIN  │         │ADDRESS│                                │
+  │  └───────┘         └───┬───┘                                │
+  │                        │                                     │
+  │                        ▼                                     │
+  │                    ┌───────┐                                 │
+  │                    │ s15   │                                 │
+  │                    │VM     │                                 │
+  │                    │VALID. │                                 │
+  │                    └───────┘                                 │
+  │                                                              │
+  │  Resultado: Dict[step_id, StepResult]                        │
+  │  - StepStatus: PASS / FAIL / SKIP                            │
+  │  - SKIP solo si dependencia FAIL                             │
+  │  - Todos los pasos posibles corren (no short-circuit)        │
+  └──────────────────────────────────────────────────────────────┘
+       │
+       ▼
+  UI HTML con 15 steps visualizados (verde/rojo/gris) + diploma view
+```
+
+---
+
+## Testing
+
+| Servicio | Tests | Comando |
+|---|---|---|
+| `unq-cert-tools` | 36 tests (4 archivos) | `docker run --rm -v "$PWD/unq-cert-tools:/app" -w /app python:3.11-slim bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"` |
+| `unq-cert-issuer` | 79 tests (19 archivos) | `docker run --rm -v "$PWD/unq-cert-issuer:/app" -w /app python:3.11-slim bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"` |
+| `unq-cert-verifier` | 49 tests (4 archivos) | `docker run --rm -v "$PWD/unq-cert-verifier:/app" -w /app python:3.11-slim bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"` |
+| `unq-cert-auth` | 35 tests (2 archivos) | `docker run --rm -v "$PWD/unq-cert-auth:/app" -w /app python:3.11-slim bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"` |
+| `unq-did-resolver` | Sin tests formales | `node --check src/index.js` |
+| `scripts/setup` | Tests Go | `go test ./scripts/setup/...` |
+
+Detalle por servicio:
+
+**unq-cert-auth** — Mock DB con `FakeCursor`/`FakeConn`, no necesita MySQL:
+- Config (YAML + env): 4 tests
+- JWT (issue, decode, expired, malformed): 5 tests
+- Guards (`require_auth`, `require_admin`): 3 tests
+- Login/Logout: 4 tests
+- `/v1/auth/me`: 3 tests
+- User CRUD: 16 tests
+
+**unq-cert-tools**:
+- Test API (routes, validación, batch)
+- Test builder (deep copy, placeholder replacement)
+- Test template engine (carga, parseo)
+- Test validator (schema Blockcerts v3)
+
+**unq-cert-issuer**:
+- Test pipeline completo
+- Test acciones individuales
+- Test consumer RabbitMQ
+- Test MerkleTree
+- Test revocation status list
+- Test config
+
+**unq-cert-verifier**:
+- Test 15 pasos individuales
+- Test proof decoder
+- Test config
+- Test verifier runner (dependencias, skip)
+
+---
 
 ## Stack tecnológico
 
-- **Python 3.11** + FastAPI + uvicorn
-- **Pydantic** para modelos y configuración
-- **pyld** para canonicalización JSON-LD (URDNA2015)
-- **web3.py** para interacción con Ethereum (solo en issuer)
-- **httpx** para HTTP async (verifier)
-- **cbor2 + base58** para encoding/decoding de proofs
-- **eth-keys** para derivación de direcciones Ethereum
-- **React + TypeScript + Vite** para el frontend del microsite
-- **nginx** como reverse proxy en el microsite
-- **RabbitMQ** para la cola cert-tools → cert-issuer
-- **MySQL 8** para persistencia de certificados emitidos
-- **Docker** multi-stage builds con python:3.11-slim-bookworm
+### Python (servicios principales)
+
+| Componente | Tecnología | Versión |
+|---|---|---|
+| Lenguaje | Python | 3.11+ |
+| Framework web | FastAPI | 0.115+ |
+| ASGI Server | uvicorn | — |
+| Validation | Pydantic v2 | 2.x |
+| Config | pydantic-settings + PyYAML | — |
+| DB (issuer, auth) | pymysql | — |
+| Blockchain | web3.py (issuer) / httpx (verifier) | 7.x |
+| Async messaging | aio-pika (RabbitMQ) | — |
+| Serde | cbor2, base58 | — |
+| RDF canonicalization | pyld (URDNA2015) | — |
+| Hashing | eth-hash[pycryptodome], cryptography | — |
+| Auth | PyJWT, passlib[bcrypt], bcrypt | — |
+| PDF | wkhtmltopdf (sistema) + qrcode[pil] | — |
+| Testing | pytest, pytest-asyncio, httpx | — |
+
+### Node.js
+
+| Componente | Tecnología | Versión |
+|---|---|---|
+| DID resolver | Express | 4.19+ |
+| Config | js-yaml | 4.1+ |
+| Tools | Node.js | 18 |
+| Tools deps | elliptic, bs58, cbor, yargs | — |
+
+### Infraestructura
+
+| Componente | Tecnología |
+|---|---|
+| Contenedores | Docker + Docker Compose v2 |
+| Base image Python | `python:3.11-slim-bookworm` |
+| Base image Node | `node:18-alpine` |
+| Base image nginx | `nginx:alpine` |
+| Base image Go (setup) | `golang:1.23-alpine` |
+| Message broker | RabbitMQ 3 (management) |
+| Database | MySQL 8.0.36 |
+| Frontend | React SPA (build-time Node 20) |
+| TLS | Self-signed certs en `shared/certs/` |
+| TUI Setup | Bubble Tea (Go) |
+
+### Dependency freeze
+
+Los servicios Python declaran dependencias en `pyproject.toml` y congelan en `requirements.lock` (issuer, tools, verifier) o resuelven frescas (auth).
+
+Para generar/actualizar un lock:
+
+```bash
+cd <service>
+pip-compile pyproject.toml -o requirements.lock
+```
+
+Para instalar desde lock (producción):
+
+```bash
+pip install -r requirements.lock
+```
+
+Para desarrollo:
+
+```bash
+pip install -e '.[dev]'
+```
