@@ -26,7 +26,6 @@
   - [Propiedades requeridas](#propiedades-requeridas)
   - [Validación de tipos](#validación-de-tipos)
   - [Ejemplo de validación fallida](#ejemplo-de-validación-fallida)
-- [Flujo de transformación del documento](#flujo-de-transformación-del-documento)
 - [Formato de la firma (proofValue)](#formato-de-la-firma-proofvalue)
   - [Estructura CBOR](#estructura-cbor)
   - [Campos del map CBOR](#campos-del-map-cbor)
@@ -198,7 +197,7 @@ Los campos académicos son **variables según el template**. El template define 
 
 ### credentialStatus
 
-Aparece **solo en certificados emitidos** (no en templates). Indica el estado de revocación mediante el estándar W3C StatusList2021.
+Aparece **solo en certificados emitidos** (no en templates). Indica el estado de revocación mediante el estándar W3C StatusList2021 ([ver documento dedicado](status-list-2021.md)).
 
 ```json
 "credentialStatus": {

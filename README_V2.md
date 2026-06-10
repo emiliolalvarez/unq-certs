@@ -201,7 +201,7 @@ El sistema cubre el ciclo de vida completo de una credencial Blockcerts v3:
 
 ### unq-cert-issuer
 
-**Rol**: Pipeline de emisión blockchain. Toma certificados unsigned, los firma, ancla en blockchain, genera pruebas Merkle, persiste resultados.
+**Rol**: Pipeline de emisión blockchain. Toma certificados unsigned, los firma, ancla en blockchain, genera pruebas Merkle, persiste resultados, y gestiona revocación mediante StatusList2021.
 
 **Puerto**: 8005 (HTTPS)
 
@@ -682,6 +682,8 @@ Browser / API Client
     → Decodifica bitset (base64url)
     → Lee bit en statusListIndex
     → Si bit=1 → REVOKED
+
+> 📖 Para entender el estándar StatusList2021, el formato del bitmap, la firma ECDSA con `ethereum-personal-sign-2023`, y el flujo completo de revocación, ver [`docs/status-list-2021.md`](docs/status-list-2021.md).
 ```
 
 ### Verification
