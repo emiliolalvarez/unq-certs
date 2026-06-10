@@ -46,20 +46,22 @@ El proyecto UNQ-Cert implementa **Blockcerts v3** según la especificación del 
 | Formato de prueba | `DataIntegrityProof` con cryptosuite `merkle-proof-2019` |
 | JSON Schema | Draft-07, archivo local: `unq-cert-tools/schemas/blockcerts-v3.json` |
 
-La diferencia entre `v3` y `v3.1` es menor: `v3.1` actualiza referencias de contexto JSON-LD. Ambos son válidos y el sistema soporta ambos.
+La diferencia entre `v3` y `v3.1` es menor: `v3.1` actualiza referencias de contexto JSON-LD. Ambos son válidos y el sistema los soporta.
 
 ---
 
 ## Estructura general
 
-Un certificado Blockcerts v3 es un objeto JSON-LD con las siguientes secciones principales:
+Un certificado Blockcerts v3 es un objeto **JSON-LD** (JSON for Linked Data) con las siguientes secciones principales:
+
+> **¿Qué es JSON-LD?** Es una forma de escribir JSON que le da significado semántico a los datos vinculándolos a vocabularios estandarizados (como Schema.org o W3C). Mientras que el JSON tradicional solo define estructura (`{"name": "Juan"}`), JSON-LD define **qué significa** cada campo vinculándolo a una URL. Por ejemplo, cuando el `@context` mapea `name` a `https://schema.org/name`, cualquier sistema que entienda JSON-LD sabe que `name` es el nombre de una persona, no una marca o un producto. Esto permite que verificadores de distintas instituciones interpreten el mismo certificado de manera unívoca, sin acuerdos previos de formato. El `@context` es el corazón de JSON-LD: es el diccionario que traduce las claves cortas del JSON a definiciones universales.
 
 ```
 ┌─────────────────────────────────────────┐
 │  @context     ← JSON-LD context(s)      │  ← Define el vocabulario
 ├─────────────────────────────────────────┤
 │  type         ← VerifiableCredential,   │  ← Tipo semántico
-│                  BlockcertsCredential    │
+│                  BlockcertsCredential   │
 ├─────────────────────────────────────────┤
 │  id           ← urn:uuid:...            │  ← Identificador único
 ├─────────────────────────────────────────┤
@@ -67,15 +69,15 @@ Un certificado Blockcerts v3 es un objeto JSON-LD con las siguientes secciones p
 ├─────────────────────────────────────────┤
 │  issuanceDate ← ISO 8601 timestamp      │  ← Fecha de emisión
 ├─────────────────────────────────────────┤
-│  credentialSubject                       │  ← Datos del receptor
+│  credentialSubject                      │  ← Datos del receptor
 │  ├─ id         ← ecdsa-koblitz-pubkey:  │    ← Clave pública del receptor
 │  ├─ name       ← nombre del receptor    │
 │  ├─ ...        ← campos académicos      │    ← Campos variables según template
-│  └─ ...                                  │
+│  └─ ...                                 │
 ├─────────────────────────────────────────┤
-│  credentialStatus (solo emitido)         │  ← Estado de revocación
+│  credentialStatus (solo emitido)        │  ← Estado de revocación
 ├─────────────────────────────────────────┤
-│  proof (solo emitido)                    │  ← Prueba criptográfica
+│  proof (solo emitido)                   │  ← Prueba criptográfica
 │  ├─ type: DataIntegrityProof            │
 │  ├─ cryptosuite: merkle-proof-2019      │
 │  ├─ proofPurpose: assertionMethod       │
@@ -379,42 +381,6 @@ Errores que produciría:
 - 'nonce' is a required property
 - 'proof' is a required property
 - 'issuanceDate' is not of type 'string' (cuando el valor no es string)
-```
-
----
-
-## Flujo de transformación del documento
-
-```
-Template (con placeholders *|...|*)
-    │
-    ▼
-[ unq-cert-tools - builder.py ]
-    │  - Deep copy del template
-    │  - Reemplazo recursivo de placeholders
-    │  - Generación de UUID, fecha, issuer DID
-    │  - Validación contra schema (ignore_proof=True)
-    ▼
-Certificado unsigned (JSON sin proof, sin credentialStatus)
-    │
-    ▼
-[ unq-cert-issuer - Pipeline ]
-    │  1. Canonicalize (URDNA2015, sin proof)
-    │  2. Hash (SHA-256)
-    │  3. BuildMerkleTree (batch de certs)
-    │  4. CreateTx + Broadcast (anchor en blockchain)
-    │  5. GenerateProofs (Merkle proof → CBOR → base58btc)
-    │  6. AttachProofs (inserta proof en certificado)
-    │  7. PersistToDb (guarda en MySQL con statusListIndex)
-    ▼
-Certificado firmado (con proof + credentialStatus)
-    │
-    ▼
-[ unq-cert-verifier ]
-    │  - 15 pasos de verificación
-    │  - Valida firma, DID, blockchain, revocación, fechas
-    ▼
-Resultado: PASS / FAIL por paso
 ```
 
 ---
