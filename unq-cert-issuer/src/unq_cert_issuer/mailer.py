@@ -1,0 +1,54 @@
+from __future__ import annotations
+
+import smtplib
+from email.message import EmailMessage
+from email.utils import formataddr
+from pathlib import Path
+
+from .config import IssuerSettings
+
+
+def send_certificate_email(
+    settings: IssuerSettings,
+    to_email: str,
+    recipient_name: str,
+    degree_name: str,
+    pdf_path: Path,
+    verify_url: str,
+) -> None:
+    msg = EmailMessage()
+    msg["Subject"] = f"Tu certificado: {degree_name}" if degree_name else "Tu certificado"
+    msg["From"] = formataddr((settings.smtp_from_name, settings.smtp_from_address))
+    msg["To"] = to_email
+
+    greeting = f"Hola {recipient_name}," if recipient_name else "Hola,"
+    intro = (
+        f"Adjuntamos tu certificado: {degree_name}."
+        if degree_name
+        else "Adjuntamos tu certificado."
+    )
+    body = "\n".join(
+        [
+            greeting,
+            "",
+            intro,
+            "",
+            "Podes verificar su autenticidad en el siguiente enlace:",
+            verify_url,
+        ]
+    )
+    msg.set_content(body)
+
+    msg.add_attachment(
+        pdf_path.read_bytes(),
+        maintype="application",
+        subtype="pdf",
+        filename=pdf_path.name,
+    )
+
+    with smtplib.SMTP(settings.smtp_host, settings.smtp_port) as smtp:
+        if settings.smtp_use_tls:
+            smtp.starttls()
+        if settings.smtp_user:
+            smtp.login(settings.smtp_user, settings.smtp_password)
+        smtp.send_message(msg)
