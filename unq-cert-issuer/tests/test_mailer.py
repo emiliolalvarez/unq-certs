@@ -102,3 +102,27 @@ def test_send_certificate_email_logs_in_when_credentials_set(tmp_path: Path) -> 
         )
 
     smtp_instance.login.assert_called_once_with("smtp-user", "smtp-pass")
+
+
+def test_send_certificate_email_sanitizes_degree_name_with_crlf(tmp_path: Path) -> None:
+    pdf_path = tmp_path / "abc-123.pdf"
+    pdf_path.write_bytes(b"%PDF-1.4 dummy")
+    settings = _make_settings()
+
+    smtp_cls, smtp_instance = _mock_smtp()
+
+    with patch("unq_cert_issuer.mailer.smtplib.SMTP", smtp_cls):
+        send_certificate_email(
+            settings=settings,
+            to_email="alumno@example.com",
+            recipient_name="Juan Perez",
+            degree_name="Licenciatura\r\nBcc: evil@example.com",
+            pdf_path=pdf_path,
+            verify_url="https://localhost:8007/verify?uid=abc-123",
+        )
+
+    sent_msg = smtp_instance.send_message.call_args[0][0]
+    subject = sent_msg["Subject"]
+    assert "\r" not in subject
+    assert "\n" not in subject
+    assert "Licenciatura" in subject

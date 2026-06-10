@@ -8,6 +8,11 @@ from pathlib import Path
 from .config import IssuerSettings
 
 
+def _sanitize_header_value(value: str) -> str:
+    """Strip CR/LF characters so the value is safe to use in an email header."""
+    return value.replace("\r\n", " ").replace("\r", " ").replace("\n", " ").strip()
+
+
 def send_certificate_email(
     settings: IssuerSettings,
     to_email: str,
@@ -16,6 +21,8 @@ def send_certificate_email(
     pdf_path: Path,
     verify_url: str,
 ) -> None:
+    degree_name = _sanitize_header_value(degree_name)
+
     msg = EmailMessage()
     msg["Subject"] = f"Tu certificado: {degree_name}" if degree_name else "Tu certificado"
     msg["From"] = formataddr((settings.smtp_from_name, settings.smtp_from_address))
