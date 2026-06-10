@@ -25,6 +25,13 @@ issuer:
   revocation_list_capacity: {{REVOCATION_LIST_CAPACITY}}
   revocation_base_url: "{{REVOCATION_BASE_URL}}"
 
+email:
+  smtp_host: ""
+  smtp_port: 587
+  smtp_use_tls: true
+  from_address: "no-reply@unq.edu.ar"
+  from_name: "Universidad Nacional de Quilmes"
+
 verifier:
   did_resolver_url: "https://unq-did-resolver:8080/1.0/identifiers"
   microsite_base_url: "https://unq-cert-microsite:8007"
