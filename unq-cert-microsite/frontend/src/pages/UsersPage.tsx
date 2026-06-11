@@ -50,6 +50,9 @@ export default function UsersPage() {
   }
 
   async function onDelete(userId: number) {
+    if (!window.confirm('¿Estás seguro de eliminar este usuario?')) {
+      return
+    }
     try {
       await deleteUser(userId)
       await refreshUsers()
