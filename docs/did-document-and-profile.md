@@ -325,7 +325,7 @@ GET https://localhost:8007/.well-known/did.json
 │  ▼ (s10) Derive ETH address → 0xAbc...
 │  ▼ (s11) Compare with tx.from → match?
 │
-├─ ▼ (s15) Verify VM in assertionMethod → PASS
+├─ ▼ (s15) Verify verification method in assertionMethod → PASS
 │
 └─ ▼ (s08, non-critical) Fetch Issuer Profile
    GET https://localhost:8007/issuer-profile.json
