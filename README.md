@@ -24,7 +24,7 @@
 - [Instalación](#instalación)
   - [Requisitos](#requisitos)
   - [Configuración](#configuración)
-    - [Herramientas previas](#herramientas-previas)
+    - [Herramientas útiles](#herramientas-previas)
     - [.env (secrets y variables de entorno)](#env-secrets-y-variables-de-entorno)
     - [config.yml (configuración estructural)](#configyml-configuración-estructural)
     - [Configuración DID](#configuración-did)
@@ -305,7 +305,7 @@ Canonicalize (URDNA2015)
 
 ### Configuración
 
-#### Herramientas previas
+#### Herramientas útiles
 
 Antes de configurar el sistema, puede ser útil contar con estas herramientas Node.js en `tools/`:
 
