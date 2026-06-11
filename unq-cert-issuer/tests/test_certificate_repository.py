@@ -28,6 +28,7 @@ def _make_row(
     merkle_root: str | None = "0xabc",
     tx_hash: str | None = "0xdef",
     chain_type: str = "ethereum_sepolia",
+    chain_id: int | None = 11155111,
     filename: str = "cert.json",
 ) -> dict:
     return {
@@ -36,6 +37,7 @@ def _make_row(
         "merkle_root": merkle_root,
         "tx_hash": tx_hash,
         "chain_type": chain_type,
+        "chain_id": chain_id,
         "filename": filename,
         "recipient_name": recipient_name,
     }
@@ -130,6 +132,40 @@ def test_list_page_exactly_limit_rows_no_next_cursor():
     assert page.next_cursor is None
 
 
+def test_list_page_selects_chain_id():
+    """list_page() SQL SELECT includes ic.chain_id column."""
+    conn_factory, cur = _make_conn_factory([])
+    repo = CertificateRepository(conn_factory=conn_factory)
+
+    repo.list_page(limit=10)
+
+    sql_str: str = cur.execute.call_args[0][0]
+    assert "ic.chain_id" in sql_str
+
+
+def test_list_page_returns_chain_id():
+    """list_page() maps chain_id from DB row to CertificateSummary.chain_id."""
+    row = _make_row(id=1, chain_id=99118822)
+    conn_factory, cur = _make_conn_factory([row])
+    repo = CertificateRepository(conn_factory=conn_factory)
+
+    page = repo.list_page(limit=10)
+
+    assert len(page.items) == 1
+    assert page.items[0].chain_id == 99118822
+
+
+def test_list_page_chain_id_can_be_none():
+    """list_page() handles NULL chain_id for legacy certificates."""
+    row = _make_row(id=1, chain_id=None)
+    conn_factory, cur = _make_conn_factory([row])
+    repo = CertificateRepository(conn_factory=conn_factory)
+
+    page = repo.list_page(limit=10)
+
+    assert page.items[0].chain_id is None
+
+
 def test_list_page_empty_result():
     """Empty DB table → items=[], next_cursor=None."""
     conn_factory, _ = _make_conn_factory([])
@@ -152,6 +188,7 @@ def test_insert_executes_correct_sql():
     merkle_root = "0x111"
     tx_hash = "0x222"
     chain_type = "ethereum_mainnet"
+    chain_id = 99118822
     filename = "bob_cert.json"
 
     cur = MagicMock()
@@ -168,6 +205,7 @@ def test_insert_executes_correct_sql():
         merkle_root=merkle_root,
         tx_hash=tx_hash,
         chain_type=chain_type,
+        chain_id=chain_id,
         filename=filename,
     )
 
@@ -176,12 +214,37 @@ def test_insert_executes_correct_sql():
     params: tuple = execute_args[0][1]
 
     assert "INSERT INTO issued_certificates" in sql_str
+    assert "chain_id" in sql_str
     assert params[0] == json.dumps(body)
     assert params[1] == merkle_root
     assert params[2] == tx_hash
     assert params[3] == chain_type
-    assert params[4] == filename
+    assert params[4] == chain_id  # non-None chain_id
+    assert params[5] == filename
     conn.commit.assert_called_once()
+
+
+def test_insert_defaults_chain_id_to_none():
+    """insert() defaults chain_id to None when not provided."""
+    cur = MagicMock()
+    conn = MagicMock()
+    conn.__enter__ = MagicMock(return_value=conn)
+    conn.__exit__ = MagicMock(return_value=False)
+    conn.cursor.return_value.__enter__ = MagicMock(return_value=cur)
+    conn.cursor.return_value.__exit__ = MagicMock(return_value=False)
+    conn_factory = MagicMock(return_value=conn)
+
+    repo = CertificateRepository(conn_factory=conn_factory)
+    repo.insert(
+        body={},
+        merkle_root="0x",
+        tx_hash="0x",
+        chain_type="test",
+        filename="test.json",
+    )
+
+    params: tuple = cur.execute.call_args[0][1]
+    assert params[4] is None  # chain_id defaults to None
 
 
 # ---------------------------------------------------------------------------

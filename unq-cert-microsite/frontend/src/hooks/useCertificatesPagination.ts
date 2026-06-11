@@ -4,6 +4,8 @@ import { fetchCertificates } from '../api/certificates'
 
 interface UseCertificatesPaginationReturn {
   items: CertificateSummary[]
+  currentChain: string
+  currentChainId: number
   loading: boolean
   error: string | null
   hasNext: boolean
@@ -21,6 +23,8 @@ export function useCertificatesPagination(
   const [pageIndex, setPageIndex] = useState(0)
   const [nextCursor, setNextCursor] = useState<number | null>(null)
   const [items, setItems] = useState<CertificateSummary[]>([])
+  const [currentChain, setCurrentChain] = useState('')
+  const [currentChainId, setCurrentChainId] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -37,6 +41,8 @@ export function useCertificatesPagination(
     try {
       const data = await fetchCertificates(pageSize, cursor, filters)
       setItems(data.items)
+      setCurrentChain(data.current_chain)
+      setCurrentChainId(data.current_chain_id)
       setNextCursor(data.next_cursor)
       setError(null)
     } catch (err) {
@@ -68,6 +74,8 @@ export function useCertificatesPagination(
 
   return {
     items,
+    currentChain,
+    currentChainId,
     loading,
     error,
     hasNext: nextCursor !== null && !loading,

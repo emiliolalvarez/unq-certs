@@ -24,6 +24,7 @@ def insert_certificate(
     tx_hash: str | None,
     chain_type: str,
     filename: str,
+    chain_id: int | None = None,
     ) -> int:
     """Backward-compatible shim: delegates to CertificateRepository.insert()."""
     repo = CertificateRepository(conn_factory=_get_conn)
@@ -33,6 +34,7 @@ def insert_certificate(
         tx_hash=tx_hash,
         chain_type=chain_type,
         filename=filename,
+        chain_id=chain_id,
     )
 
 

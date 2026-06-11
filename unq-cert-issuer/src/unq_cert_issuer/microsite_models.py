@@ -12,6 +12,7 @@ class CertificateSummaryDTO(BaseModel):
     tx_hash: str | None
     tx_hash_short: str | None       # "0x1a2b...3c4d" o None
     chain_type: str
+    chain_id: int | None = None
     filename: str
     recipient_name: str             # "" si no existe
     status: str
@@ -21,6 +22,8 @@ class CertificateListResponse(BaseModel):
     items: list[CertificateSummaryDTO]
     next_cursor: int | None
     limit: int
+    current_chain: str  # cadena configurada actualmente, para UI
+    current_chain_id: int
 
 
 class VerifyUrlResponse(BaseModel):

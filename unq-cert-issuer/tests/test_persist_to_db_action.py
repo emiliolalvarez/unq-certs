@@ -15,6 +15,7 @@ def test_persist_to_db_binds_reserved_slot() -> None:
     )
     settings = MagicMock()
     settings.chain = "ethereum_sepolia"
+    settings.chain_id = 11155111
     ctx = PipelineContext(certificates=[cert], config=settings, merkle_root_hex="0xaaa", tx_hash="0xbbb")
 
     with (
@@ -27,7 +28,14 @@ def test_persist_to_db_binds_reserved_slot() -> None:
         result = PersistToDbAction().execute(ctx)
 
     assert result.errors == []
-    insert_mock.assert_called_once()
+    insert_mock.assert_called_once_with(
+        body=cert.signed_certificate,
+        merkle_root="0xaaa",
+        tx_hash="0xbbb",
+        chain_type=settings.chain,
+        chain_id=11155111,
+        filename="abc-123.json",
+    )
     bind_mock.assert_called_once_with(entry_id=77, certificate_id=42)
     release_mock.assert_not_called()
     repo.update_body_by_id.assert_called_once()
@@ -42,6 +50,7 @@ def test_persist_to_db_appends_error_when_insert_fails() -> None:
     )
     settings = MagicMock()
     settings.chain = "ethereum_sepolia"
+    settings.chain_id = 11155111
     ctx = PipelineContext(certificates=[cert], config=settings)
 
     with (

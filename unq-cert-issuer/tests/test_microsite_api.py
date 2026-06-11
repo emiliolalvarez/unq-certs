@@ -32,6 +32,7 @@ def _make_summary(
     merkle_root: str | None = LONG_MERKLE,
     tx_hash: str | None = LONG_TX,
     recipient_name: str = "Juan Perez",
+    chain_id: int | None = 11155111,
     created_at: datetime | None = None,
 ) -> CertificateSummary:
     return CertificateSummary(
@@ -40,6 +41,7 @@ def _make_summary(
         merkle_root=merkle_root,
         tx_hash=tx_hash,
         chain_type="ethereum_sepolia",
+        chain_id=chain_id,
         filename="cert_001.json",
         recipient_name=recipient_name,
     )
@@ -52,6 +54,8 @@ def _make_settings(
     settings = MagicMock()
     settings.signed_certs_dir = signed_certs_dir
     settings.verifier_base_url = verifier_base_url
+    settings.chain = "ethereum_sepolia"
+    settings.chain_id = 11155111
     return settings
 
 
@@ -127,6 +131,49 @@ def test_list_with_items_short_hash_format():
     # tx_hash_short: same pattern
     assert item["tx_hash_short"] == f"{LONG_TX[:6]}...{LONG_TX[-4:]}"
     assert item["status"] == "active"
+
+
+def test_list_response_includes_chain_id_per_item():
+    """Cada item en la lista incluye chain_id (puede ser null)."""
+    summary = _make_summary(chain_id=99118822)
+    mock_repo = MagicMock()
+    mock_repo.list_page.return_value = CertificatePage(items=[summary], next_cursor=None)
+
+    app = _make_app(mock_repo)
+    resp = _get(app, "/v1/microsite/certificates", mock_repo)
+
+    assert resp.status_code == 200
+    item = resp.json()["items"][0]
+    assert item["chain_id"] == 99118822
+
+
+def test_list_response_includes_chain_id_null_for_legacy():
+    """Items sin chain_id (certificados viejos) devuelven null."""
+    summary = _make_summary(chain_id=None)
+    mock_repo = MagicMock()
+    mock_repo.list_page.return_value = CertificatePage(items=[summary], next_cursor=None)
+
+    app = _make_app(mock_repo)
+    resp = _get(app, "/v1/microsite/certificates", mock_repo)
+
+    assert resp.status_code == 200
+    item = resp.json()["items"][0]
+    assert item["chain_id"] is None
+
+
+def test_list_response_includes_current_chain_id():
+    """El response del listado incluye current_chain_id desde settings."""
+    mock_repo = MagicMock()
+    mock_repo.list_page.return_value = CertificatePage(items=[], next_cursor=None)
+
+    settings = _make_settings()
+    settings.chain_id = 11155111
+    app = _make_app(mock_repo, settings=settings)
+    resp = _get(app, "/v1/microsite/certificates", mock_repo)
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["current_chain_id"] == 11155111
 
 
 def test_limit_zero_returns_422():

@@ -26,6 +26,7 @@ class PersistToDbAction:
                     merkle_root=context.merkle_root_hex,
                     tx_hash=context.tx_hash,
                     chain_type=context.config.chain,
+                    chain_id=context.config.chain_id,
                     filename=filename,
                 )
                 if cert_data.revocation_entry_id is not None:

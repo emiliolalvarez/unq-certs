@@ -8,6 +8,7 @@ export interface CertificateSummary {
   tx_hash: string | null
   tx_hash_short: string | null
   chain_type: string
+  chain_id: number | null
   filename: string
   recipient_name: string
   status: 'active' | 'revoked' | string
@@ -17,6 +18,8 @@ export interface CertificateListResponse {
   items: CertificateSummary[]
   next_cursor: number | null
   limit: number
+  current_chain: string
+  current_chain_id: number
 }
 
 export interface TransactionDetail {

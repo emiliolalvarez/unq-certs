@@ -38,12 +38,13 @@ def _insert_raw(
     tx_hash: str | None,
     chain_type: str,
     filename: str,
+    chain_id: int | None = None,
 ) -> None:
     sql = """
-    INSERT INTO issued_certificates (body, merkle_root, tx_hash, chain_type, filename)
-    VALUES (%s, %s, %s, %s, %s)
+    INSERT INTO issued_certificates (body, merkle_root, tx_hash, chain_type, chain_id, filename)
+    VALUES (%s, %s, %s, %s, %s, %s)
     """
     with _get_conn() as conn:
         with conn.cursor() as cur:
-            cur.execute(sql, (json.dumps(body), merkle_root, tx_hash, chain_type, filename))
+            cur.execute(sql, (json.dumps(body), merkle_root, tx_hash, chain_type, chain_id, filename))
         conn.commit()

@@ -6,6 +6,7 @@ import ActionIcons from './ActionIcons'
 
 interface CertificatesTableProps {
   items: CertificateSummary[]
+  currentChainId: number
   loading: boolean
   onRevoked?: () => void
 }
@@ -35,7 +36,7 @@ function statusLabel(status: string): string {
   return 'Activo'
 }
 
-export default function CertificatesTable({ items, loading, onRevoked }: CertificatesTableProps) {
+export default function CertificatesTable({ items, currentChainId, loading, onRevoked }: CertificatesTableProps) {
   return (
     <div style={{ opacity: loading ? 0.5 : 1, transition: 'opacity 0.2s' }}>
       <table style={tableStyle}>
@@ -59,8 +60,10 @@ export default function CertificatesTable({ items, loading, onRevoked }: Certifi
               </td>
             </tr>
           ) : (
-            items.map((cert) => (
-              <tr key={cert.id}>
+            items.map((cert) => {
+              const isOtherChain = cert.chain_id !== currentChainId
+              return (
+              <tr key={cert.id} style={isOtherChain ? { opacity: 0.45, background: '#f5f5f5' } : undefined}>
                 <td style={tdRightStyle}>{cert.id}</td>
                 <td style={tdStyle}>{cert.recipient_name || '—'}</td>
                 <td style={tdStyle}>{formatDate(cert.created_at)}</td>
@@ -70,11 +73,15 @@ export default function CertificatesTable({ items, loading, onRevoked }: Certifi
                 <td style={tdStyle}>
                   <TxLink txHash={cert.tx_hash} short={cert.tx_hash_short} />
                 </td>
-                <td style={tdStyle}>{cert.chain_type}</td>
+                <td style={{ ...tdStyle, fontStyle: isOtherChain ? 'italic' : 'normal', color: isOtherChain ? '#999' : 'inherit' }}>
+                  {cert.chain_type}
+                </td>
                 <td style={tdStyle}>{statusLabel(cert.status)}</td>
-                <td style={tdStyle}><ActionIcons certId={cert.id} uid={cert.uid} status={cert.status} onRevoked={onRevoked} /></td>
+                <td style={tdStyle}>
+                  <ActionIcons certId={cert.id} uid={cert.uid} status={cert.status} disabled={isOtherChain} onRevoked={onRevoked} />
+                </td>
               </tr>
-            ))
+            )})
           )}
         </tbody>
       </table>

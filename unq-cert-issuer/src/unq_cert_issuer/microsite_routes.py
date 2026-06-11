@@ -147,6 +147,7 @@ async def list_certificates(
             tx_hash=item.tx_hash,
             tx_hash_short=short_hash(item.tx_hash),
             chain_type=item.chain_type,
+            chain_id=item.chain_id,
             filename=item.filename,
             recipient_name=item.recipient_name,
             status=item.status_code,
@@ -158,6 +159,8 @@ async def list_certificates(
         items=dtos,
         next_cursor=page.next_cursor,
         limit=limit,
+        current_chain=settings.chain,
+        current_chain_id=settings.chain_id,
     )
 
 

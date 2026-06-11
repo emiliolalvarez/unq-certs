@@ -94,6 +94,12 @@ MIGRATIONS: tuple[Migration, ...] = (
             """,
         ),
     ),
+    (
+        "0004_add_chain_id",
+        (
+            "ALTER TABLE issued_certificates ADD COLUMN chain_id INT NULL AFTER chain_type",
+        ),
+    ),
 )
 
 

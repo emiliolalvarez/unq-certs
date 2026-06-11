@@ -29,6 +29,7 @@ class CertificateSummary:
     chain_type: str
     filename: str
     recipient_name: str  # "" if not present in JSON
+    chain_id: int | None = None
     status_code: str = "active"
 
 
@@ -73,6 +74,7 @@ class CertificateRepository:
             ic.merkle_root,
             ic.tx_hash,
             ic.chain_type,
+            ic.chain_id,
             ic.filename,
             COALESCE(JSON_UNQUOTE(JSON_EXTRACT(ic.body, '$.credentialSubject.name')), '') AS recipient_name,
             COALESCE(csc.code, 'active') AS status_code
@@ -107,6 +109,7 @@ class CertificateRepository:
             ic.merkle_root,
             ic.tx_hash,
             ic.chain_type,
+            ic.chain_id,
             ic.filename,
             COALESCE(JSON_UNQUOTE(JSON_EXTRACT(ic.body, '$.credentialSubject.name')), '') AS recipient_name,
             COALESCE(csc.code, 'active') AS status_code
@@ -158,16 +161,17 @@ class CertificateRepository:
         tx_hash: str | None,
         chain_type: str,
         filename: str,
+        chain_id: int | None = None,
     ) -> int:
         sql = """
-        INSERT INTO issued_certificates (body, merkle_root, tx_hash, chain_type, filename)
-        VALUES (%s, %s, %s, %s, %s)
+        INSERT INTO issued_certificates (body, merkle_root, tx_hash, chain_type, chain_id, filename)
+        VALUES (%s, %s, %s, %s, %s, %s)
         """
         with self._conn_factory() as conn:
             with conn.cursor() as cur:
                 cur.execute(
                     sql,
-                    (json.dumps(body), merkle_root, tx_hash, chain_type, filename),
+                    (json.dumps(body), merkle_root, tx_hash, chain_type, chain_id, filename),
                 )
                 cert_id = int(cur.lastrowid)
             conn.commit()
@@ -188,6 +192,7 @@ class CertificateRepository:
             merkle_root=row.get("merkle_root"),
             tx_hash=row.get("tx_hash"),
             chain_type=row["chain_type"],
+            chain_id=row.get("chain_id"),
             filename=row["filename"],
             recipient_name=row.get("recipient_name") or "",
             status_code=row.get("status_code") or "active",
