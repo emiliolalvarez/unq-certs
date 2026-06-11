@@ -29,6 +29,14 @@
     - [config.yml (configuración estructural)](#configyml-configuración-estructural)
     - [Configuración DID](#configuración-did)
   - [Wizard setup](#wizard-setup)
+- [Migraciones](#migraciones)
+  - [Base de datos (issuer)](#base-de-datos-issuer)
+  - [Base de datos (auth)](#base-de-datos-auth)
+  - [Configuración (env → YAML)](#configuración-env--yaml)
+  - [Container naming](#container-naming)
+  - [Legacy env fallbacks](#legacy-env-fallbacks)
+  - [Formato de proof](#formato-de-proof)
+  - [Blockcerts @context (v3 → v3.1)](#blockcerts-context-v3--v31)
 - [API Definition](#api-definition)
   - [unq-did-resolver (8003)](#unq-did-resolver-8003)
   - [unq-cert-tools (8004)](#unq-cert-tools-8004)
@@ -477,6 +485,145 @@ Para build multi-arquitectura (Docker):
 ```bash
 ./build-setup.sh --docker
 ```
+
+---
+
+## Migraciones
+
+El proyecto maneja migraciones en varios planos: esquema de base de datos, estructura de configuración, y estándares Blockcerts.
+
+### Base de datos (issuer)
+
+El issuer (`unq-cert-issuer`) usa un **sistema de migraciones progresivas** con tracking en tabla `schema_migrations`:
+
+```sql
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    version     VARCHAR(128) PRIMARY KEY,
+    applied_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+Las migraciones se definen en `db/migrations.py` y se ejecutan en orden al iniciar el servicio. Cada migración tiene un nombre tipo `0001_issued_certificates` y solo se aplica si no existe en `schema_migrations`.
+
+| Migración | Descripción |
+|---|---|
+| `0001_issued_certificates` | Crea tabla `issued_certificates` con columnas: id, body (JSON), merkle_root, tx_hash, chain_type, filename, created_at |
+| `0002_revocation_status` | Crea tablas de revocación: `credential_status_catalog`, `status_lists`, `certificate_status_entries` con claves foráneas |
+| `0003_revocation_certificate_id_nullable` | Hace `certificate_id` nullable en `certificate_status_entries` |
+
+```python
+# Extracto simplificado de db/migrations.py
+def run_migrations(conn_factory):
+    with conn_factory() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT version FROM schema_migrations")
+            applied = {row["version"] for row in cur.fetchall()}
+
+            for version, statements in MIGRATIONS:
+                if version in applied:
+                    continue                # ya aplicada, skip
+                for statement in statements:
+                    cur.execute(statement)   # ejecuta DDL/DML
+                cur.execute(
+                    "INSERT INTO schema_migrations (version) VALUES (%s)",
+                    (version,)
+                )
+        conn.commit()
+```
+
+> **Importante**: Las migraciones son acumulativas e inmutables. No se eliminan ni modifican migraciones ya aplicadas. Para cambios futuros se agrega una nueva entry en `MIGRATIONS`.
+
+### Base de datos (auth)
+
+El servicio `unq-cert-auth` **no tiene sistema de migraciones**. La tabla `users` se crea con `CREATE TABLE IF NOT EXISTS` al iniciar el servicio:
+
+```python
+# Extracto de db.py
+def _create_users_table() -> None:
+    ddl = """
+    CREATE TABLE IF NOT EXISTS users (
+        id            INT AUTO_INCREMENT PRIMARY KEY,
+        username      VARCHAR(64) NOT NULL UNIQUE,
+        password_hash VARCHAR(255) NOT NULL,
+        is_admin      BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at    DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+    """
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(ddl)
+        conn.commit()
+```
+
+No hay un historial de cambios de esquema porque auth se agregó en una fase posterior del proyecto, cuando la estructura ya estaba definida. Si en el futuro se necesitan cambios en la tabla `users`, se recomienda adoptar el mismo sistema de `schema_migrations` que usa el issuer.
+
+### Configuración (env → YAML)
+
+El proyecto migró progresivamente de configuración basada exclusivamente en variables de entorno a un modelo híbrido: **YAML para configuración estructural, `.env` solo para secrets**.
+
+| Fase | Cambio | Servicios afectados |
+|---|---|---|
+| 1 | Se agregó `config.yml` con secciones `blockchain`, `tools`, `issuer`, `verifier`, `rabbitmq`, `mysql`, `did_resolver` | tools, issuer, verifier, auth, did-resolver |
+| 2 | Se movieron puertos, hosts, nombres de cola, cadenas y metadata de red de `.env` a `config.yml` | tools, issuer, verifier |
+| 3 | Se migró `unq-did-resolver` (Node) a YAML-first con fallback legacy temporal | did-resolver |
+| 4 | Se eliminaron todos los fallbacks legacy a env vars del DID resolver | did-resolver |
+
+**Estado actual** — Qué va dónde:
+
+| Tipo | Ejemplos | Archivo |
+|---|---|---|
+| Secrets | RPC token, passwords, auth secret, private key path | `.env` |
+| Estructural | Puertos, hosts, chain_id, nombres de cola, verification_method | `config.yml` |
+| Híbrido | RPC headers con `value:` o `env:` según el caso | `config.yml` (el valor secreto se resuelve desde env en runtime) |
+
+### Container naming
+
+Los nombres de contenedor en `docker-compose.yml` se migraron de variables de entorno a valores fijos:
+
+```yaml
+# Antes (env var lookup)
+container_name: ${UNQ_CERT_TOOLS_CONTAINER_NAME:-unq-cert-tools}
+
+# Después (hardcoded)
+container_name: unq-cert-tools
+```
+
+**Motivo**: Los nombres eran siempre los mismos valores formulaicos (`unq-cert-<servicio>`). Las variables de entorno agregaban complejidad sin beneficio real. Esto también simplificó el wizard setup al eliminar 8 entradas del template.
+
+### Legacy env fallbacks
+
+El `unq-did-resolver` (Node) tenía múltiples fallbacks a `process.env` que se eliminaron progresivamente:
+
+| Variable eliminada | Reemplazo |
+|---|---|
+| `CERT_PATH` / `KEY_PATH` | `config.yml → did_resolver.cert_path / key_path` |
+| `PORT` | `config.yml → did_resolver.port` |
+| `DID_WEB_HOST_REMAP` | `config.yml → did_resolver.host_remap[]` |
+| `DID_WEB_ALLOWED_DOMAINS` | `config.yml → did_resolver.allowed_domains[]` |
+| `VERIFICATION_METHOD` | No se usaba (eliminado de templates y README) |
+
+El orden de resolución actual es: `config.yml` → defaults hardcodeados (sin fallback a env).
+
+### Formato de proof
+
+El formato del proof en el certificado evolucionó con el estándar Blockcerts:
+
+| Aspecto | Antes | Ahora |
+|---|---|---|
+| `proof.type` | `MerkleProof2019` | `DataIntegrityProof` |
+| `cryptosuite` | `merkle-proof-2019` (sin cambio) | `merkle-proof-2019` |
+| `@context` blockcerts | `https://w3id.org/blockcerts/v3` | `https://w3id.org/blockcerts/v3.1` |
+| `@context` security | `https://w3id.org/security/v2` | `https://w3id.org/security/data-integrity/v2` |
+
+El cambio de `MerkleProof2019` a `DataIntegrityProof` refleja la adopción del estándar W3C Data Integrity por parte de Blockcerts. El `cryptosuite` se mantuvo igual porque `merkle-proof-2019` se define en el mismo estándar.
+
+**El template lleva el `@context` final** — el issuer NO lo modifica al firmar, lo que significa que el template debe estar actualizado al estándar deseado antes de generar certificados.
+
+### Blockcerts @context (v3 → v3.1)
+
+La URL del contexto Blockcerts se actualizó de `v3` a `v3.1`. La diferencia es menor: `v3.1` actualiza el `@context` de seguridad de `https://w3id.org/security/v2` a `https://w3id.org/security/data-integrity/v2` para alinearse con el estándar Data Integrity del W3C.
+
+Ambos contextos son válidos. El sistema soporta certificados con `v3` o `v3.1` — el verifier no rechaza ninguno.
 
 ---
 
