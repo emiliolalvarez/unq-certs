@@ -486,6 +486,58 @@ Para build multi-arquitectura (Docker):
 ./build-setup.sh --docker
 ```
 
+### Creación del usuario admin inicial
+
+El sistema de autenticación necesita al menos un usuario administrador para acceder al panel del microsite. Hay dos formas de crearlo:
+
+#### Opción 1: Bootstrap CLI (recomendada)
+
+El servicio `unq-cert-auth` incluye un script CLI que crea el admin inicial solicitando la contraseña de forma segura:
+
+```bash
+# Desde el host, con docker compose:
+docker compose run --rm --build unq-cert-auth \
+  python -m unq_cert_auth.bootstrap_admin --username admin
+```
+
+El script pedirá la contraseña de forma interactiva (oculta) y pedirá confirmación. También puede pasarse con `--password`:
+
+```bash
+docker compose run --rm --build unq-cert-auth \
+  python -m unq_cert_auth.bootstrap_admin --username admin --password "MiPassSegura"
+```
+
+**Validaciones del script**:
+- Username no vacío
+- Password mínimo 8 caracteres
+- Si el usuario ya existe, informa el rol actual y no hace cambios
+
+#### Opción 2: Primer registro por API (sin auth)
+
+Si no hay ningún usuario en la base de datos, el primer `POST /v1/auth/users` se crea automáticamente como administrador **sin requerir autenticación**:
+
+```bash
+curl -k -X POST https://localhost:8007/v1/auth/users \
+  -H "Content-Type: application/json" \
+  -d '{"username": "admin", "password": "MiPassSegura"}'
+```
+
+> ⚠️ Esta opción solo funciona cuando la tabla `users` está vacía. Una vez creado el primer usuario, todos los siguientes requieren cookie de admin.
+
+**Verificar que el admin funciona**:
+
+```bash
+# Login
+curl -k -X POST https://localhost:8007/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username": "admin", "password": "MiPassSegura"}' \
+  -c cookies.txt
+
+# Verificar que es admin
+curl -k https://localhost:8007/v1/auth/me -b cookies.txt
+# → {"id": 1, "username": "admin", "is_admin": true}
+```
+
 ---
 
 ## Migraciones
