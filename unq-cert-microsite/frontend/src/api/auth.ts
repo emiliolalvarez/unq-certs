@@ -77,8 +77,8 @@ export async function updateUserPassword(id: number, password: string): Promise<
 }
 
 export interface EmailSettings {
-  from_address: string | null
-  from_name: string | null
+  smtp_user: string | null
+  smtp_password_set: boolean
 }
 
 export async function getEmailSettings(): Promise<EmailSettings> {
@@ -89,7 +89,7 @@ export async function getEmailSettings(): Promise<EmailSettings> {
   return res.json() as Promise<EmailSettings>
 }
 
-export async function updateEmailSettings(input: { from_address: string; from_name: string }): Promise<EmailSettings> {
+export async function updateEmailSettings(input: { smtp_user: string; smtp_password: string }): Promise<EmailSettings> {
   const res = await fetch('/v1/auth/settings/email', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
