@@ -25,7 +25,7 @@ def send_certificate_email(
 
     msg = EmailMessage()
     msg["Subject"] = f"Tu certificado: {degree_name}" if degree_name else "Tu certificado"
-    msg["From"] = formataddr((settings.smtp_from_name, settings.smtp_from_address))
+    msg["From"] = formataddr((_sanitize_header_value(settings.smtp_from_name), settings.smtp_from_address))
     msg["To"] = to_email
 
     greeting = f"Hola {recipient_name}," if recipient_name else "Hola,"

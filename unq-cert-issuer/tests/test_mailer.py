@@ -126,3 +126,27 @@ def test_send_certificate_email_sanitizes_degree_name_with_crlf(tmp_path: Path) 
     assert "\r" not in subject
     assert "\n" not in subject
     assert "Licenciatura" in subject
+
+
+def test_send_certificate_email_sanitizes_from_name_with_crlf(tmp_path: Path) -> None:
+    pdf_path = tmp_path / "abc-123.pdf"
+    pdf_path.write_bytes(b"%PDF-1.4 dummy")
+    settings = _make_settings(smtp_from_name="UNQ\r\nBcc: evil@example.com")
+
+    smtp_cls, smtp_instance = _mock_smtp()
+
+    with patch("unq_cert_issuer.mailer.smtplib.SMTP", smtp_cls):
+        send_certificate_email(
+            settings=settings,
+            to_email="alumno@example.com",
+            recipient_name="Juan Perez",
+            degree_name="Licenciatura en Sistemas",
+            pdf_path=pdf_path,
+            verify_url="https://localhost:8007/verify?uid=abc-123",
+        )
+
+    sent_msg = smtp_instance.send_message.call_args[0][0]
+    from_header = sent_msg["From"]
+    assert "\r" not in from_header
+    assert "\n" not in from_header
+    assert "UNQ" in from_header
