@@ -12,8 +12,9 @@ export default function UsersPage() {
   const [password, setPassword] = useState('')
   const [isAdmin, setIsAdmin] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [fromAddress, setFromAddress] = useState('')
-  const [fromName, setFromName] = useState('')
+  const [smtpUser, setSmtpUser] = useState('')
+  const [smtpPassword, setSmtpPassword] = useState('')
+  const [smtpPasswordSet, setSmtpPasswordSet] = useState(false)
   const [emailSettingsError, setEmailSettingsError] = useState<string | null>(null)
   const [emailSettingsSaved, setEmailSettingsSaved] = useState(false)
   const [savingEmailSettings, setSavingEmailSettings] = useState(false)
@@ -36,8 +37,8 @@ export default function UsersPage() {
     async function loadEmailSettings() {
       try {
         const data = await getEmailSettings()
-        setFromAddress(data.from_address ?? '')
-        setFromName(data.from_name ?? '')
+        setSmtpUser(data.smtp_user ?? '')
+        setSmtpPasswordSet(data.smtp_password_set)
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Error'
         setEmailSettingsError(message)
@@ -74,9 +75,10 @@ export default function UsersPage() {
     setEmailSettingsSaved(false)
     setSavingEmailSettings(true)
     try {
-      const data = await updateEmailSettings({ from_address: fromAddress, from_name: fromName })
-      setFromAddress(data.from_address ?? '')
-      setFromName(data.from_name ?? '')
+      const data = await updateEmailSettings({ smtp_user: smtpUser, smtp_password: smtpPassword })
+      setSmtpUser(data.smtp_user ?? '')
+      setSmtpPasswordSet(data.smtp_password_set)
+      setSmtpPassword('')
       setEmailSettingsSaved(true)
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Error'
@@ -123,17 +125,18 @@ export default function UsersPage() {
       <form onSubmit={onSubmitEmailSettings} className={styles.form}>
         <input
           type="email"
-          value={fromAddress}
-          onChange={(e) => setFromAddress(e.target.value)}
+          value={smtpUser}
+          onChange={(e) => setSmtpUser(e.target.value)}
           required
-          placeholder="Correo remitente"
+          placeholder="Usuario SMTP"
           className={styles.inputCompact}
         />
         <input
-          value={fromName}
-          onChange={(e) => setFromName(e.target.value)}
-          required
-          placeholder="Nombre remitente"
+          type="password"
+          value={smtpPassword}
+          onChange={(e) => setSmtpPassword(e.target.value)}
+          required={!smtpPasswordSet}
+          placeholder={smtpPasswordSet ? '(sin cambios)' : 'Contraseña SMTP'}
           className={styles.inputCompact}
         />
         <button type="submit" disabled={savingEmailSettings}>Guardar</button>
