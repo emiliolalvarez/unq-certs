@@ -370,55 +370,69 @@ class TestEmailSettings:
         resp = client.get("/v1/auth/settings/email", cookies={"unq_session": token})
         assert resp.status_code == 403
 
-    def test_get_no_row_returns_nulls(self, client: TestClient) -> None:
+    def test_get_no_row_returns_defaults(self, client: TestClient) -> None:
         token = _make_token("test-secret", is_admin=True)
         resp = client.get("/v1/auth/settings/email", cookies={"unq_session": token})
         assert resp.status_code == 200
-        assert resp.json() == {"from_address": None, "from_name": None}
+        assert resp.json() == {"smtp_user": None, "smtp_password_set": False}
 
     def test_get_existing_row(self, client: TestClient) -> None:
-        FakeCursor.fetchone_result = {"from_address": "no-reply@unq.edu.ar", "from_name": "UNQ"}
+        FakeCursor.fetchone_result = {
+            "smtp_user": "matias.tixeira@unq.edu.ar",
+            "smtp_password_encrypted": "encrypted-token",
+        }
         token = _make_token("test-secret", is_admin=True)
         resp = client.get("/v1/auth/settings/email", cookies={"unq_session": token})
         assert resp.status_code == 200
-        assert resp.json() == {"from_address": "no-reply@unq.edu.ar", "from_name": "UNQ"}
+        assert resp.json() == {"smtp_user": "matias.tixeira@unq.edu.ar", "smtp_password_set": True}
 
     def test_put_requires_admin(self, client: TestClient) -> None:
         token = _make_token("test-secret", is_admin=False, user_id=2)
         resp = client.put(
             "/v1/auth/settings/email",
-            json={"from_address": "no-reply@unq.edu.ar", "from_name": "UNQ"},
+            json={"smtp_user": "matias.tixeira@unq.edu.ar", "smtp_password": "secret-pw"},
             cookies={"unq_session": token},
         )
         assert resp.status_code == 403
 
-    def test_put_saves_and_returns_values(self, client: TestClient) -> None:
+    def test_put_first_save_with_password_succeeds(self, client: TestClient) -> None:
         token = _make_token("test-secret", is_admin=True)
         resp = client.put(
             "/v1/auth/settings/email",
-            json={"from_address": "no-reply@unq.edu.ar", "from_name": "Universidad Nacional de Quilmes"},
+            json={"smtp_user": "matias.tixeira@unq.edu.ar", "smtp_password": "secret-pw"},
             cookies={"unq_session": token},
         )
         assert resp.status_code == 200
-        assert resp.json() == {
-            "from_address": "no-reply@unq.edu.ar",
-            "from_name": "Universidad Nacional de Quilmes",
-        }
+        assert resp.json() == {"smtp_user": "matias.tixeira@unq.edu.ar", "smtp_password_set": True}
+
+    def test_put_first_save_without_password_returns_422(self, client: TestClient) -> None:
+        token = _make_token("test-secret", is_admin=True)
+        resp = client.put(
+            "/v1/auth/settings/email",
+            json={"smtp_user": "matias.tixeira@unq.edu.ar", "smtp_password": ""},
+            cookies={"unq_session": token},
+        )
+        assert resp.status_code == 422
 
     def test_put_invalid_email_returns_422(self, client: TestClient) -> None:
         token = _make_token("test-secret", is_admin=True)
         resp = client.put(
             "/v1/auth/settings/email",
-            json={"from_address": "not-an-email", "from_name": "UNQ"},
+            json={"smtp_user": "not-an-email", "smtp_password": "secret-pw"},
             cookies={"unq_session": token},
         )
         assert resp.status_code == 422
 
-    def test_put_blank_from_name_returns_422(self, client: TestClient) -> None:
+    def test_put_empty_password_keeps_existing_encrypted_password(self, client: TestClient) -> None:
+        FakeCursor.fetchone_result = {
+            "smtp_user": "old-user@unq.edu.ar",
+            "smtp_password_encrypted": "existing-token",
+        }
         token = _make_token("test-secret", is_admin=True)
         resp = client.put(
             "/v1/auth/settings/email",
-            json={"from_address": "no-reply@unq.edu.ar", "from_name": "   "},
+            json={"smtp_user": "new-user@unq.edu.ar", "smtp_password": ""},
             cookies={"unq_session": token},
         )
-        assert resp.status_code == 422
+        assert resp.status_code == 200
+        assert resp.json() == {"smtp_user": "new-user@unq.edu.ar", "smtp_password_set": True}
