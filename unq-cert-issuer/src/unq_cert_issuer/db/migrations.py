@@ -105,11 +105,23 @@ MIGRATIONS: tuple[Migration, ...] = (
         (
             """
             CREATE TABLE IF NOT EXISTS email_settings (
-                id           TINYINT PRIMARY KEY DEFAULT 1,
-                from_address VARCHAR(255) NULL,
-                from_name    VARCHAR(255) NULL,
-                updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                id                      TINYINT PRIMARY KEY DEFAULT 1,
+                smtp_user               VARCHAR(255) NULL,
+                smtp_password_encrypted TEXT NULL,
+                updated_at              DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             )
+            """,
+        ),
+    ),
+    (
+        "0005_email_settings_smtp_credentials",
+        (
+            """
+            ALTER TABLE email_settings
+              ADD COLUMN IF NOT EXISTS smtp_user VARCHAR(255) NULL,
+              ADD COLUMN IF NOT EXISTS smtp_password_encrypted TEXT NULL,
+              DROP COLUMN IF EXISTS from_address,
+              DROP COLUMN IF EXISTS from_name
             """,
         ),
     ),

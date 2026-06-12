@@ -38,6 +38,7 @@ def test_run_migrations_skips_previously_applied_versions() -> None:
         "0002_revocation_status",
         "0003_revocation_certificate_id_nullable",
         "0004_email_settings",
+        "0005_email_settings_smtp_credentials",
     ])
 
     run_migrations(conn_factory)
