@@ -86,6 +86,7 @@ services:
       UNQ_ISSUER_MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
       UNQ_ISSUER_SMTP_USER: "${SMTP_USER:-}"
       UNQ_ISSUER_SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+      UNQ_ISSUER_AUTH_SECRET: "${UNQ_AUTH_SECRET}"
     volumes:
       - ./config.yml:/config/config.yml:ro
       - ./shared/blockchain_certificates:/workspace/blockchain_certificates
