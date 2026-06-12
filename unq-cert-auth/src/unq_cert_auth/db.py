@@ -50,15 +50,25 @@ def _create_email_settings_table() -> None:
         updated_at              DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     )
     """
-    alter = """
-    ALTER TABLE email_settings
-      ADD COLUMN IF NOT EXISTS smtp_user VARCHAR(255) NULL,
-      ADD COLUMN IF NOT EXISTS smtp_password_encrypted TEXT NULL,
-      DROP COLUMN IF EXISTS from_address,
-      DROP COLUMN IF EXISTS from_name
-    """
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(ddl)
-            cur.execute(alter)
+            cur.execute(
+                "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS "
+                "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'email_settings'"
+            )
+            existing_columns = {row["COLUMN_NAME"] for row in cur.fetchall()}
+
+            clauses = []
+            if "smtp_user" not in existing_columns:
+                clauses.append("ADD COLUMN smtp_user VARCHAR(255) NULL")
+            if "smtp_password_encrypted" not in existing_columns:
+                clauses.append("ADD COLUMN smtp_password_encrypted TEXT NULL")
+            if "from_address" in existing_columns:
+                clauses.append("DROP COLUMN from_address")
+            if "from_name" in existing_columns:
+                clauses.append("DROP COLUMN from_name")
+
+            if clauses:
+                cur.execute("ALTER TABLE email_settings " + ", ".join(clauses))
         conn.commit()
