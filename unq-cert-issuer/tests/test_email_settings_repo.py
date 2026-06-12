@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-from unq_cert_issuer.email_settings_repo import get_email_sender_override
+from unq_cert_issuer.email_settings_repo import get_smtp_credentials_override
 
 
 def _make_conn_factory(fetchone_result: dict | None) -> MagicMock:
@@ -18,17 +18,19 @@ def _make_conn_factory(fetchone_result: dict | None) -> MagicMock:
     return MagicMock(return_value=conn)
 
 
-def test_get_email_sender_override_returns_none_when_no_row() -> None:
+def test_get_smtp_credentials_override_returns_none_when_no_row() -> None:
     conn_factory = _make_conn_factory(None)
 
-    result = get_email_sender_override(conn_factory)
+    result = get_smtp_credentials_override(conn_factory)
 
     assert result == (None, None)
 
 
-def test_get_email_sender_override_returns_row_values() -> None:
-    conn_factory = _make_conn_factory({"from_address": "custom@unq.edu.ar", "from_name": "Custom Name"})
+def test_get_smtp_credentials_override_returns_row_values() -> None:
+    conn_factory = _make_conn_factory(
+        {"smtp_user": "custom@unq.edu.ar", "smtp_password_encrypted": "encrypted-token"}
+    )
 
-    result = get_email_sender_override(conn_factory)
+    result = get_smtp_credentials_override(conn_factory)
 
-    assert result == ("custom@unq.edu.ar", "Custom Name")
+    assert result == ("custom@unq.edu.ar", "encrypted-token")
