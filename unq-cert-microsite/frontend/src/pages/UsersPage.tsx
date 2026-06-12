@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { createUser, deleteUser, listUsers, updateUserPassword } from '../api/auth'
+import { createUser, deleteUser, getEmailSettings, listUsers, updateEmailSettings, updateUserPassword } from '../api/auth'
 import { useAuth } from '../context/AuthContext'
 import type { AuthUser } from '../api/auth'
 import styles from './UsersPage.module.css'
@@ -12,6 +12,11 @@ export default function UsersPage() {
   const [password, setPassword] = useState('')
   const [isAdmin, setIsAdmin] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [fromAddress, setFromAddress] = useState('')
+  const [fromName, setFromName] = useState('')
+  const [emailSettingsError, setEmailSettingsError] = useState<string | null>(null)
+  const [emailSettingsSaved, setEmailSettingsSaved] = useState(false)
+  const [savingEmailSettings, setSavingEmailSettings] = useState(false)
 
   async function refreshUsers() {
     try {
@@ -25,6 +30,20 @@ export default function UsersPage() {
 
   useEffect(() => {
     void refreshUsers()
+  }, [])
+
+  useEffect(() => {
+    async function loadEmailSettings() {
+      try {
+        const data = await getEmailSettings()
+        setFromAddress(data.from_address ?? '')
+        setFromName(data.from_name ?? '')
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Error'
+        setEmailSettingsError(message)
+      }
+    }
+    void loadEmailSettings()
   }, [])
 
   if (!user) {
@@ -46,6 +65,24 @@ export default function UsersPage() {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Error'
       setError(message)
+    }
+  }
+
+  async function onSubmitEmailSettings(event: FormEvent) {
+    event.preventDefault()
+    setEmailSettingsError(null)
+    setEmailSettingsSaved(false)
+    setSavingEmailSettings(true)
+    try {
+      const data = await updateEmailSettings({ from_address: fromAddress, from_name: fromName })
+      setFromAddress(data.from_address ?? '')
+      setFromName(data.from_name ?? '')
+      setEmailSettingsSaved(true)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Error'
+      setEmailSettingsError(message)
+    } finally {
+      setSavingEmailSettings(false)
     }
   }
 
@@ -82,6 +119,28 @@ export default function UsersPage() {
 
   return (
     <div className={styles.container}>
+      <h2>Configuración de email</h2>
+      <form onSubmit={onSubmitEmailSettings} className={styles.form}>
+        <input
+          type="email"
+          value={fromAddress}
+          onChange={(e) => setFromAddress(e.target.value)}
+          required
+          placeholder="Correo remitente"
+          className={styles.inputCompact}
+        />
+        <input
+          value={fromName}
+          onChange={(e) => setFromName(e.target.value)}
+          required
+          placeholder="Nombre remitente"
+          className={styles.inputCompact}
+        />
+        <button type="submit" disabled={savingEmailSettings}>Guardar</button>
+      </form>
+      {emailSettingsError ? <p className={styles.error}>{emailSettingsError}</p> : null}
+      {emailSettingsSaved ? <p>Configuración guardada correctamente.</p> : null}
+
       <h2>Usuarios</h2>
       <form onSubmit={onSubmit} className={styles.form}>
         <input value={username} onChange={(e) => setUsername(e.target.value)} required placeholder="Usuario" className={styles.inputCompact} />

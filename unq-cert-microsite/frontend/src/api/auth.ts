@@ -75,3 +75,28 @@ export async function updateUserPassword(id: number, password: string): Promise<
     throw new Error(`Error ${res.status}`)
   }
 }
+
+export interface EmailSettings {
+  from_address: string | null
+  from_name: string | null
+}
+
+export async function getEmailSettings(): Promise<EmailSettings> {
+  const res = await fetch('/v1/auth/settings/email')
+  if (!res.ok) {
+    throw new Error(`Error ${res.status}`)
+  }
+  return res.json() as Promise<EmailSettings>
+}
+
+export async function updateEmailSettings(input: { from_address: string; from_name: string }): Promise<EmailSettings> {
+  const res = await fetch('/v1/auth/settings/email', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  })
+  if (!res.ok) {
+    throw new Error(`Error ${res.status}`)
+  }
+  return res.json() as Promise<EmailSettings>
+}
