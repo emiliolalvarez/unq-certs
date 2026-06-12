@@ -16,6 +16,7 @@ from unq_cert_issuer.db.repositories.certificate_repository import (
     CertificatePage,
     CertificateSummary,
 )
+from unq_cert_issuer.email_credentials_crypto import encrypt_password
 from unq_cert_issuer.microsite_routes import router
 
 
@@ -64,6 +65,7 @@ def _make_settings(
     settings.smtp_from_name = "Universidad Nacional de Quilmes"
     settings.smtp_user = ""
     settings.smtp_password = ""
+    settings.auth_secret = ""
     return settings
 
 
@@ -611,8 +613,8 @@ def test_send_email_502_when_smtp_send_fails():
     assert resp.status_code == 502
 
 
-def test_send_email_uses_db_override_when_present():
-    """POST /{id}/send-email -> uses from_address/from_name override from email_settings table."""
+def test_send_email_uses_smtp_credentials_override_when_present():
+    """POST /{id}/send-email -> uses smtp_user/decrypted smtp_password override from email_settings table."""
     summary = _make_summary(id=1)
     summary.filename = f"{SAMPLE_UID}.json"
     body = {"credentialSubject": {"name": "Juan Perez"}, "name": "Licenciatura en Sistemas"}
@@ -626,24 +628,31 @@ def test_send_email_uses_db_override_when_present():
         pdf_path.write_bytes(b"%PDF-1.4 dummy")
 
         settings = _make_settings(signed_certs_dir=tmpdir, verifier_base_url="https://verifier.example.com/")
+        settings.auth_secret = "test-secret"
         app = _make_app(mock_repo, settings=settings)
 
+        encrypted_password = encrypt_password("custom-smtp-pass", "test-secret")
+
         with patch("unq_cert_issuer.microsite_routes.send_certificate_email") as mock_send, patch(
-            "unq_cert_issuer.microsite_routes.get_email_sender_override",
-            return_value=("custom@unq.edu.ar", "Custom Sender"),
+            "unq_cert_issuer.microsite_routes.get_smtp_credentials_override",
+            return_value=("custom@unq.edu.ar", encrypted_password),
         ):
             resp = _post(app, "/v1/microsite/certificates/1/send-email", {"email": "alumno@example.com"}, mock_repo)
 
     assert resp.status_code == 200
     mock_send.assert_called_once()
     settings.model_copy.assert_called_once_with(
-        update={"smtp_from_address": "custom@unq.edu.ar", "smtp_from_name": "Custom Sender"}
+        update={
+            "smtp_user": "custom@unq.edu.ar",
+            "smtp_password": "custom-smtp-pass",
+            "smtp_from_address": "custom@unq.edu.ar",
+        }
     )
     assert mock_send.call_args.kwargs["settings"] == settings.model_copy.return_value
 
 
 def test_send_email_falls_back_to_config_when_no_override():
-    """POST /{id}/send-email -> uses settings as-is when email_settings table has no override."""
+    """POST /{id}/send-email -> uses settings as-is when email_settings table has no row."""
     summary = _make_summary(id=1)
     summary.filename = f"{SAMPLE_UID}.json"
     body = {"credentialSubject": {"name": "Juan Perez"}, "name": "Licenciatura en Sistemas"}
@@ -668,8 +677,8 @@ def test_send_email_falls_back_to_config_when_no_override():
     settings.model_copy.assert_not_called()
 
 
-def test_send_email_override_keeps_config_from_name_when_blank():
-    """When the DB override has from_address but no from_name, keep config's smtp_from_name."""
+def test_send_email_ignores_override_when_password_missing():
+    """POST /{id}/send-email -> falls back to config when email_settings has smtp_user but no encrypted password."""
     summary = _make_summary(id=1)
     summary.filename = f"{SAMPLE_UID}.json"
     body = {"credentialSubject": {"name": "Juan Perez"}, "name": "Licenciatura en Sistemas"}
@@ -683,16 +692,16 @@ def test_send_email_override_keeps_config_from_name_when_blank():
         pdf_path.write_bytes(b"%PDF-1.4 dummy")
 
         settings = _make_settings(signed_certs_dir=tmpdir, verifier_base_url="https://verifier.example.com/")
+        settings.auth_secret = "test-secret"
         app = _make_app(mock_repo, settings=settings)
 
         with patch("unq_cert_issuer.microsite_routes.send_certificate_email") as mock_send, patch(
-            "unq_cert_issuer.microsite_routes.get_email_sender_override",
+            "unq_cert_issuer.microsite_routes.get_smtp_credentials_override",
             return_value=("custom@unq.edu.ar", None),
         ):
             resp = _post(app, "/v1/microsite/certificates/1/send-email", {"email": "alumno@example.com"}, mock_repo)
 
     assert resp.status_code == 200
     mock_send.assert_called_once()
-    settings.model_copy.assert_called_once_with(
-        update={"smtp_from_address": "custom@unq.edu.ar", "smtp_from_name": settings.smtp_from_name}
-    )
+    assert mock_send.call_args.kwargs["settings"] == settings
+    settings.model_copy.assert_not_called()
