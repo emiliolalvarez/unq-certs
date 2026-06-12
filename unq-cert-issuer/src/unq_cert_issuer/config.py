@@ -156,6 +156,9 @@ class IssuerSettings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
 
+    # Auth (shared secret used to decrypt email_settings.smtp_password_encrypted)
+    auth_secret: str = ""
+
     model_config = {"env_prefix": "UNQ_ISSUER_", "env_file": ".env", "env_file_encoding": "utf-8"}
 
     @classmethod
