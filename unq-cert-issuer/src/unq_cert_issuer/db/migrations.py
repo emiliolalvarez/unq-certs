@@ -100,6 +100,19 @@ MIGRATIONS: tuple[Migration, ...] = (
             "ALTER TABLE issued_certificates ADD COLUMN chain_id INT NULL AFTER chain_type",
         ),
     ),
+    (
+        "0005_email_settings",
+        (
+            """
+            CREATE TABLE IF NOT EXISTS email_settings (
+                id           TINYINT PRIMARY KEY DEFAULT 1,
+                from_address VARCHAR(255) NULL,
+                from_name    VARCHAR(255) NULL,
+                updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+            )
+            """,
+        ),
+    ),
 )
 
 
