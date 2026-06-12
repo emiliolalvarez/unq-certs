@@ -7,11 +7,11 @@ from datetime import UTC, datetime, timedelta
 import jwt
 from fastapi import Cookie, FastAPI, HTTPException, Request, Response, status
 from passlib.context import CryptContext
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from .config import AuthSettings
 from .db import get_conn, init_db
-from .repository import UserRepository
+from .repository import EmailSettingsRepository, UserRepository
 
 COOKIE_NAME = "unq_session"
 TOKEN_TTL_HOURS = 12
@@ -40,6 +40,24 @@ class UserView(BaseModel):
     created_at: datetime
 
 
+class EmailSettingsView(BaseModel):
+    from_address: str | None
+    from_name: str | None
+
+
+class UpdateEmailSettingsRequest(BaseModel):
+    from_address: EmailStr
+    from_name: str = Field(min_length=1, max_length=255)
+
+    @field_validator("from_name")
+    @classmethod
+    def _strip_from_name(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("from_name must not be blank")
+        return stripped
+
+
 @dataclass
 class AuthUser:
     id: int
@@ -49,6 +67,10 @@ class AuthUser:
 
 def build_repo(request: Request) -> UserRepository:
     return UserRepository(conn_factory=request.app.state.conn_factory)
+
+
+def build_email_settings_repo(request: Request) -> EmailSettingsRepository:
+    return EmailSettingsRepository(conn_factory=request.app.state.conn_factory)
 
 
 def issue_token(secret: str, user: AuthUser) -> str:
@@ -226,3 +248,26 @@ async def update_user_password(
     if not updated:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.get("/v1/auth/settings/email", response_model=EmailSettingsView)
+async def get_email_settings(
+    request: Request,
+    unq_session: str | None = Cookie(default=None),
+) -> EmailSettingsView:
+    require_admin(request, unq_session)
+    repo = build_email_settings_repo(request)
+    settings = repo.get()
+    return EmailSettingsView(from_address=settings.from_address, from_name=settings.from_name)
+
+
+@app.put("/v1/auth/settings/email", response_model=EmailSettingsView)
+async def update_email_settings(
+    body: UpdateEmailSettingsRequest,
+    request: Request,
+    unq_session: str | None = Cookie(default=None),
+) -> EmailSettingsView:
+    require_admin(request, unq_session)
+    repo = build_email_settings_repo(request)
+    settings = repo.upsert(from_address=str(body.from_address), from_name=body.from_name)
+    return EmailSettingsView(from_address=settings.from_address, from_name=settings.from_name)

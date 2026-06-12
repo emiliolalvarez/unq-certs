@@ -18,6 +18,7 @@ def init_db(host: str, port: int, db: str, user: str, password: str) -> None:
         "cursorclass": pymysql.cursors.DictCursor,
     }
     _create_users_table()
+    _create_email_settings_table()
 
 
 def get_conn() -> pymysql.Connection:
@@ -32,6 +33,21 @@ def _create_users_table() -> None:
         password_hash VARCHAR(255) NOT NULL,
         is_admin      BOOLEAN NOT NULL DEFAULT FALSE,
         created_at    DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+    """
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(ddl)
+        conn.commit()
+
+
+def _create_email_settings_table() -> None:
+    ddl = """
+    CREATE TABLE IF NOT EXISTS email_settings (
+        id           TINYINT PRIMARY KEY DEFAULT 1,
+        from_address VARCHAR(255) NULL,
+        from_name    VARCHAR(255) NULL,
+        updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     )
     """
     with get_conn() as conn:

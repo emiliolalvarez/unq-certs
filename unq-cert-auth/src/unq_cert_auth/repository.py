@@ -91,3 +91,39 @@ class UserRepository:
             is_admin=bool(row["is_admin"]),
             created_at=row["created_at"],
         )
+
+
+@dataclass
+class EmailSettings:
+    from_address: str | None
+    from_name: str | None
+
+
+class EmailSettingsRepository:
+    def __init__(self, conn_factory: ConnFactory) -> None:
+        self._conn_factory = conn_factory
+
+    def get(self) -> EmailSettings:
+        with self._conn_factory() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT from_address, from_name FROM email_settings WHERE id = 1")
+                row = cur.fetchone()
+        if row is None:
+            return EmailSettings(from_address=None, from_name=None)
+        return EmailSettings(from_address=row["from_address"], from_name=row["from_name"])
+
+    def upsert(self, from_address: str, from_name: str) -> EmailSettings:
+        with self._conn_factory() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO email_settings (id, from_address, from_name)
+                    VALUES (1, %s, %s)
+                    ON DUPLICATE KEY UPDATE
+                        from_address = VALUES(from_address),
+                        from_name = VALUES(from_name)
+                    """,
+                    (from_address, from_name),
+                )
+            conn.commit()
+        return EmailSettings(from_address=from_address, from_name=from_name)

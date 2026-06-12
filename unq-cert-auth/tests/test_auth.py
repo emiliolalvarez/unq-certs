@@ -358,3 +358,67 @@ class TestUpdatePassword:
             cookies={"unq_session": token},
         )
         assert resp.status_code == 404
+
+
+class TestEmailSettings:
+    def test_get_requires_auth(self, client: TestClient) -> None:
+        resp = client.get("/v1/auth/settings/email")
+        assert resp.status_code == 401
+
+    def test_get_requires_admin(self, client: TestClient) -> None:
+        token = _make_token("test-secret", is_admin=False, user_id=2)
+        resp = client.get("/v1/auth/settings/email", cookies={"unq_session": token})
+        assert resp.status_code == 403
+
+    def test_get_no_row_returns_nulls(self, client: TestClient) -> None:
+        token = _make_token("test-secret", is_admin=True)
+        resp = client.get("/v1/auth/settings/email", cookies={"unq_session": token})
+        assert resp.status_code == 200
+        assert resp.json() == {"from_address": None, "from_name": None}
+
+    def test_get_existing_row(self, client: TestClient) -> None:
+        FakeCursor.fetchone_result = {"from_address": "no-reply@unq.edu.ar", "from_name": "UNQ"}
+        token = _make_token("test-secret", is_admin=True)
+        resp = client.get("/v1/auth/settings/email", cookies={"unq_session": token})
+        assert resp.status_code == 200
+        assert resp.json() == {"from_address": "no-reply@unq.edu.ar", "from_name": "UNQ"}
+
+    def test_put_requires_admin(self, client: TestClient) -> None:
+        token = _make_token("test-secret", is_admin=False, user_id=2)
+        resp = client.put(
+            "/v1/auth/settings/email",
+            json={"from_address": "no-reply@unq.edu.ar", "from_name": "UNQ"},
+            cookies={"unq_session": token},
+        )
+        assert resp.status_code == 403
+
+    def test_put_saves_and_returns_values(self, client: TestClient) -> None:
+        token = _make_token("test-secret", is_admin=True)
+        resp = client.put(
+            "/v1/auth/settings/email",
+            json={"from_address": "no-reply@unq.edu.ar", "from_name": "Universidad Nacional de Quilmes"},
+            cookies={"unq_session": token},
+        )
+        assert resp.status_code == 200
+        assert resp.json() == {
+            "from_address": "no-reply@unq.edu.ar",
+            "from_name": "Universidad Nacional de Quilmes",
+        }
+
+    def test_put_invalid_email_returns_422(self, client: TestClient) -> None:
+        token = _make_token("test-secret", is_admin=True)
+        resp = client.put(
+            "/v1/auth/settings/email",
+            json={"from_address": "not-an-email", "from_name": "UNQ"},
+            cookies={"unq_session": token},
+        )
+        assert resp.status_code == 422
+
+    def test_put_blank_from_name_returns_422(self, client: TestClient) -> None:
+        token = _make_token("test-secret", is_admin=True)
+        resp = client.put(
+            "/v1/auth/settings/email",
+            json={"from_address": "no-reply@unq.edu.ar", "from_name": "   "},
+            cookies={"unq_session": token},
+        )
+        assert resp.status_code == 422
