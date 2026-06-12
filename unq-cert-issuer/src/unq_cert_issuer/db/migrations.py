@@ -1,10 +1,33 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 import pymysql
 
-Migration = tuple[str, tuple[str, ...]]
+MigrationStep = str | Callable[[Any], None]
+Migration = tuple[str, tuple[MigrationStep, ...]]
+
+
+def _add_smtp_credentials_columns(cur: Any) -> None:
+    cur.execute(
+        "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS "
+        "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'email_settings'"
+    )
+    existing_columns = {row["COLUMN_NAME"] for row in cur.fetchall()}
+
+    clauses = []
+    if "smtp_user" not in existing_columns:
+        clauses.append("ADD COLUMN smtp_user VARCHAR(255) NULL")
+    if "smtp_password_encrypted" not in existing_columns:
+        clauses.append("ADD COLUMN smtp_password_encrypted TEXT NULL")
+    if "from_address" in existing_columns:
+        clauses.append("DROP COLUMN from_address")
+    if "from_name" in existing_columns:
+        clauses.append("DROP COLUMN from_name")
+
+    if clauses:
+        cur.execute("ALTER TABLE email_settings " + ", ".join(clauses))
 
 
 MIGRATIONS: tuple[Migration, ...] = (
@@ -114,16 +137,8 @@ MIGRATIONS: tuple[Migration, ...] = (
         ),
     ),
     (
-        "0005_email_settings_smtp_credentials",
-        (
-            """
-            ALTER TABLE email_settings
-              ADD COLUMN IF NOT EXISTS smtp_user VARCHAR(255) NULL,
-              ADD COLUMN IF NOT EXISTS smtp_password_encrypted TEXT NULL,
-              DROP COLUMN IF EXISTS from_address,
-              DROP COLUMN IF EXISTS from_name
-            """,
-        ),
+        "0006_email_settings_smtp_credentials",
+        (_add_smtp_credentials_columns,),
     ),
 )
 
@@ -146,6 +161,9 @@ def run_migrations(conn_factory: Callable[[], pymysql.Connection]) -> None:
                 if version in applied:
                     continue
                 for statement in statements:
-                    cur.execute(statement)
+                    if callable(statement):
+                        statement(cur)
+                    else:
+                        cur.execute(statement)
                 cur.execute("INSERT INTO schema_migrations (version) VALUES (%s)", (version,))
         conn.commit()
