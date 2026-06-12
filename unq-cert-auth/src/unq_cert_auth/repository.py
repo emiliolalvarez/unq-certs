@@ -95,8 +95,8 @@ class UserRepository:
 
 @dataclass
 class EmailSettings:
-    from_address: str | None
-    from_name: str | None
+    smtp_user: str | None
+    smtp_password_encrypted: str | None
 
 
 class EmailSettingsRepository:
@@ -106,24 +106,38 @@ class EmailSettingsRepository:
     def get(self) -> EmailSettings:
         with self._conn_factory() as conn:
             with conn.cursor() as cur:
-                cur.execute("SELECT from_address, from_name FROM email_settings WHERE id = 1")
+                cur.execute("SELECT smtp_user, smtp_password_encrypted FROM email_settings WHERE id = 1")
                 row = cur.fetchone()
         if row is None:
-            return EmailSettings(from_address=None, from_name=None)
-        return EmailSettings(from_address=row["from_address"], from_name=row["from_name"])
+            return EmailSettings(smtp_user=None, smtp_password_encrypted=None)
+        return EmailSettings(smtp_user=row["smtp_user"], smtp_password_encrypted=row["smtp_password_encrypted"])
 
-    def upsert(self, from_address: str, from_name: str) -> EmailSettings:
+    def upsert(self, smtp_user: str, smtp_password_encrypted: str | None) -> EmailSettings:
         with self._conn_factory() as conn:
             with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    INSERT INTO email_settings (id, from_address, from_name)
-                    VALUES (1, %s, %s)
-                    ON DUPLICATE KEY UPDATE
-                        from_address = VALUES(from_address),
-                        from_name = VALUES(from_name)
-                    """,
-                    (from_address, from_name),
-                )
+                if smtp_password_encrypted is None:
+                    cur.execute(
+                        """
+                        INSERT INTO email_settings (id, smtp_user, smtp_password_encrypted)
+                        VALUES (1, %s, NULL)
+                        ON DUPLICATE KEY UPDATE
+                            smtp_user = VALUES(smtp_user)
+                        """,
+                        (smtp_user,),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        INSERT INTO email_settings (id, smtp_user, smtp_password_encrypted)
+                        VALUES (1, %s, %s)
+                        ON DUPLICATE KEY UPDATE
+                            smtp_user = VALUES(smtp_user),
+                            smtp_password_encrypted = VALUES(smtp_password_encrypted)
+                        """,
+                        (smtp_user, smtp_password_encrypted),
+                    )
             conn.commit()
-        return EmailSettings(from_address=from_address, from_name=from_name)
+        if smtp_password_encrypted is None:
+            existing = self.get()
+            return EmailSettings(smtp_user=smtp_user, smtp_password_encrypted=existing.smtp_password_encrypted)
+        return EmailSettings(smtp_user=smtp_user, smtp_password_encrypted=smtp_password_encrypted)
