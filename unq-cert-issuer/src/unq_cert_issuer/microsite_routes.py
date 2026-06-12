@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json as _json
+import logging
 import re
 import smtplib
 import uuid
@@ -56,6 +57,8 @@ from .microsite_models import (
     VerifyUrlResponse,
     short_hash,
 )
+logger = logging.getLogger(__name__)
+
 router = APIRouter()
 
 
@@ -328,6 +331,7 @@ async def send_certificate_email_endpoint(cert_id: int, body: SendEmailRequest, 
             verify_url=verify_url,
         )
     except (smtplib.SMTPException, OSError):
+        logger.exception("Failed to send certificate email for certificate %s", cert_id)
         raise HTTPException(status_code=502, detail="Could not send email")
 
     return {"status": "ok", "sent_to": str(body.email)}
