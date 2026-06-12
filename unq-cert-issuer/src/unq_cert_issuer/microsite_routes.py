@@ -46,6 +46,7 @@ def _extract_uid_from_cert_body(body: dict) -> str | None:
     return _normalize_uuid_v4(raw_id)
 
 from .db.repositories.certificate_repository import CertificateFilters, CertificateRepository
+from .email_settings_repo import get_email_sender_override
 from .mailer import send_certificate_email
 from .microsite_models import (
     CertificateListResponse,
@@ -301,10 +302,20 @@ async def send_certificate_email_endpoint(cert_id: int, body: SendEmailRequest, 
 
     verify_url = f"{settings.verifier_base_url}?uid={verify_uid}"
 
+    override_from_address, override_from_name = get_email_sender_override(request.app.state.conn_factory)
+    mail_settings = settings
+    if override_from_address:
+        mail_settings = settings.model_copy(
+            update={
+                "smtp_from_address": override_from_address,
+                "smtp_from_name": override_from_name or settings.smtp_from_name,
+            }
+        )
+
     try:
         await run_in_threadpool(
             send_certificate_email,
-            settings=settings,
+            settings=mail_settings,
             to_email=str(body.email),
             recipient_name=recipient_name,
             degree_name=degree_name,

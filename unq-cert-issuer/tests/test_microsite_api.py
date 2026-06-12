@@ -73,6 +73,8 @@ def _make_app(mock_repo: MagicMock, settings: MagicMock | None = None) -> FastAP
         settings = _make_settings()
 
     mock_conn_factory = MagicMock()
+    # Default: email_settings table has no row -> no sender override.
+    mock_conn_factory.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value.fetchone.return_value = None
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -607,3 +609,90 @@ def test_send_email_502_when_smtp_send_fails():
             resp = _post(app, "/v1/microsite/certificates/1/send-email", {"email": "alumno@example.com"}, mock_repo)
 
     assert resp.status_code == 502
+
+
+def test_send_email_uses_db_override_when_present():
+    """POST /{id}/send-email -> uses from_address/from_name override from email_settings table."""
+    summary = _make_summary(id=1)
+    summary.filename = f"{SAMPLE_UID}.json"
+    body = {"credentialSubject": {"name": "Juan Perez"}, "name": "Licenciatura en Sistemas"}
+
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = summary
+    mock_repo.get_body_by_id.return_value = body
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        pdf_path = Path(tmpdir) / f"{SAMPLE_UID}.pdf"
+        pdf_path.write_bytes(b"%PDF-1.4 dummy")
+
+        settings = _make_settings(signed_certs_dir=tmpdir, verifier_base_url="https://verifier.example.com/")
+        app = _make_app(mock_repo, settings=settings)
+
+        with patch("unq_cert_issuer.microsite_routes.send_certificate_email") as mock_send, patch(
+            "unq_cert_issuer.microsite_routes.get_email_sender_override",
+            return_value=("custom@unq.edu.ar", "Custom Sender"),
+        ):
+            resp = _post(app, "/v1/microsite/certificates/1/send-email", {"email": "alumno@example.com"}, mock_repo)
+
+    assert resp.status_code == 200
+    mock_send.assert_called_once()
+    settings.model_copy.assert_called_once_with(
+        update={"smtp_from_address": "custom@unq.edu.ar", "smtp_from_name": "Custom Sender"}
+    )
+    assert mock_send.call_args.kwargs["settings"] == settings.model_copy.return_value
+
+
+def test_send_email_falls_back_to_config_when_no_override():
+    """POST /{id}/send-email -> uses settings as-is when email_settings table has no override."""
+    summary = _make_summary(id=1)
+    summary.filename = f"{SAMPLE_UID}.json"
+    body = {"credentialSubject": {"name": "Juan Perez"}, "name": "Licenciatura en Sistemas"}
+
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = summary
+    mock_repo.get_body_by_id.return_value = body
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        pdf_path = Path(tmpdir) / f"{SAMPLE_UID}.pdf"
+        pdf_path.write_bytes(b"%PDF-1.4 dummy")
+
+        settings = _make_settings(signed_certs_dir=tmpdir, verifier_base_url="https://verifier.example.com/")
+        app = _make_app(mock_repo, settings=settings)
+
+        with patch("unq_cert_issuer.microsite_routes.send_certificate_email") as mock_send:
+            resp = _post(app, "/v1/microsite/certificates/1/send-email", {"email": "alumno@example.com"}, mock_repo)
+
+    assert resp.status_code == 200
+    mock_send.assert_called_once()
+    assert mock_send.call_args.kwargs["settings"] == settings
+    settings.model_copy.assert_not_called()
+
+
+def test_send_email_override_keeps_config_from_name_when_blank():
+    """When the DB override has from_address but no from_name, keep config's smtp_from_name."""
+    summary = _make_summary(id=1)
+    summary.filename = f"{SAMPLE_UID}.json"
+    body = {"credentialSubject": {"name": "Juan Perez"}, "name": "Licenciatura en Sistemas"}
+
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = summary
+    mock_repo.get_body_by_id.return_value = body
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        pdf_path = Path(tmpdir) / f"{SAMPLE_UID}.pdf"
+        pdf_path.write_bytes(b"%PDF-1.4 dummy")
+
+        settings = _make_settings(signed_certs_dir=tmpdir, verifier_base_url="https://verifier.example.com/")
+        app = _make_app(mock_repo, settings=settings)
+
+        with patch("unq_cert_issuer.microsite_routes.send_certificate_email") as mock_send, patch(
+            "unq_cert_issuer.microsite_routes.get_email_sender_override",
+            return_value=("custom@unq.edu.ar", None),
+        ):
+            resp = _post(app, "/v1/microsite/certificates/1/send-email", {"email": "alumno@example.com"}, mock_repo)
+
+    assert resp.status_code == 200
+    mock_send.assert_called_once()
+    settings.model_copy.assert_called_once_with(
+        update={"smtp_from_address": "custom@unq.edu.ar", "smtp_from_name": settings.smtp_from_name}
+    )
