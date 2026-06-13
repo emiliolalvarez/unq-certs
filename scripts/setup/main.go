@@ -1241,6 +1241,8 @@ func allOutFiles(cfg Config) []outFile {
 			"{{MYSQL_USER}}":                  cfg.MySQLUser,
 			"{{MYSQL_PASSWORD}}":              cfg.MySQLPassword,
 			"{{UNQ_AUTH_SECRET}}":             cfg.AuthSecret,
+			"{{SMTP_USER}}":                   cfg.SMTPUser,
+			"{{SMTP_PASSWORD}}":               cfg.SMTPPassword,
 		}},
 		{dst: "shared/did/did.json", tmpl: "shared/did/did.json.template", mode: "full", vars: map[string]string{
 			"{{DID_DOMAIN}}":   cfg.didDomain(),
@@ -1315,6 +1317,8 @@ func writeEnvPartial(vars map[string]string) error {
 		"{{MYSQL_USER}}":                  "MYSQL_USER",
 		"{{MYSQL_PASSWORD}}":              "MYSQL_PASSWORD",
 		"{{UNQ_AUTH_SECRET}}":             "UNQ_AUTH_SECRET",
+		"{{SMTP_USER}}":                   "SMTP_USER",
+		"{{SMTP_PASSWORD}}":               "SMTP_PASSWORD",
 	}
 
 	updates := map[string]string{}
