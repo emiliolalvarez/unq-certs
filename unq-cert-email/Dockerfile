@@ -5,7 +5,7 @@ WORKDIR /app
 COPY pyproject.toml .
 COPY src src/
 
-RUN pip install --no-cache-dir --no-deps .
+RUN pip install --no-cache-dir .
 
 
 # ── Stage 2: runtime ───────────────────────────────────────────────────────
