@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { createUser, deleteUser, getEmailSettings, listUsers, updateEmailSettings, updateUserPassword } from '../api/auth'
+import { createUser, deleteUser, listUsers, updateUserPassword } from '../api/auth'
+import { getEmailSettings, updateEmailSettings } from '../api/email'
 import { useAuth } from '../context/AuthContext'
 import type { AuthUser } from '../api/auth'
 import styles from './UsersPage.module.css'

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from unq_cert_issuer.email_credentials_crypto import decrypt_password, encrypt_password
+from unq_cert_email.crypto import decrypt_password, encrypt_password
 
 
 def test_encrypt_decrypt_roundtrip() -> None:

@@ -84,9 +84,6 @@ services:
       BLOCKCHAIN_RPC_ACCESS_TOKEN: "${BLOCKCHAIN_RPC_ACCESS_TOKEN:-}"
       UNQ_ISSUER_RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@unq-cert-rabbitmq:5672/"
       UNQ_ISSUER_MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
-      UNQ_ISSUER_SMTP_USER: "${SMTP_USER:-}"
-      UNQ_ISSUER_SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
-      UNQ_ISSUER_AUTH_SECRET: "${UNQ_AUTH_SECRET}"
     volumes:
       - ./config.yml:/config/config.yml:ro
       - ./shared/blockchain_certificates:/workspace/blockchain_certificates
@@ -147,6 +144,32 @@ services:
       interval: 30s
       timeout: 5s
       start_period: 10s
+      retries: 3
+
+  unq-cert-email:
+    build:
+      context: unq-cert-email
+      dockerfile: Dockerfile
+    container_name: "unq-cert-email"
+    environment:
+      UNQ_CONFIG_PATH: "/config/config.yml"
+      UNQ_EMAIL_MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
+      UNQ_EMAIL_RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@unq-cert-rabbitmq:5672/"
+      UNQ_EMAIL_AUTH_SECRET: "${UNQ_AUTH_SECRET}"
+      UNQ_EMAIL_SMTP_USER: "${SMTP_USER:-}"
+      UNQ_EMAIL_SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+    volumes:
+      - ./config.yml:/config/config.yml:ro
+    depends_on:
+      unq-cert-mysql:
+        condition: service_healthy
+      unq-cert-rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8011/health')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
       retries: 3
 
   unq-cert-verifier:

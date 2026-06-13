@@ -46,6 +46,14 @@ type Config struct {
 
 	RabbitUser     string
 	RabbitPassword string
+
+	SMTPHost     string
+	SMTPPort     string
+	SMTPUseTLS   string
+	SMTPFromAddr string
+	SMTPFromName string
+	SMTPUser     string
+	SMTPPassword string
 }
 
 type composeFile struct {
@@ -74,6 +82,7 @@ const (
 	optMySQL
 	optRabbit
 	optRevocation
+	optEmail
 	optExit
 )
 
@@ -87,6 +96,7 @@ const (
 	formMySQL
 	formRabbit
 	formRevocation
+	formEmail
 )
 
 type fieldDef struct {
@@ -132,6 +142,7 @@ var menuItems = []string{
 	"Configurar MySQL",
 	"Configurar RabbitMQ",
 	"Configurar revocación",
+	"Configurar servidor SMTP",
 	"Salir",
 }
 
@@ -323,6 +334,8 @@ func mapMenuToForm(opt menuOption) formKind {
 		return formRabbit
 	case optRevocation:
 		return formRevocation
+	case optEmail:
+		return formEmail
 	default:
 		return formFull
 	}
@@ -504,6 +517,20 @@ func (m *model) commitInputs() {
 			m.cfg.RevocationHostRemap = val
 		case "Timeout lookup (segundos)":
 			m.cfg.RevocationTimeoutSeconds = val
+		case "SMTP host":
+			m.cfg.SMTPHost = val
+		case "SMTP port":
+			m.cfg.SMTPPort = val
+		case "SMTP use TLS (true/false)":
+			m.cfg.SMTPUseTLS = val
+		case "SMTP from address":
+			m.cfg.SMTPFromAddr = val
+		case "SMTP from name":
+			m.cfg.SMTPFromName = val
+		case "SMTP user":
+			m.cfg.SMTPUser = val
+		case "SMTP password":
+			m.cfg.SMTPPassword = val
 		}
 	}
 }
@@ -679,6 +706,8 @@ func sectionTitle(k formKind) string {
 		return "Seccion: RabbitMQ"
 	case formRevocation:
 		return "Seccion: Revocación de certificado"
+	case formEmail:
+		return "Seccion: Servidor SMTP"
 	default:
 		return "Seccion: Full setup"
 	}
@@ -732,6 +761,16 @@ func buildFields(cfg *Config, k formKind) []fieldDef {
 		return rabbit
 	case formRevocation:
 		return revocation
+	case formEmail:
+		return []fieldDef{
+			{label: "SMTP host", placeholder: "smtp.unq.edu.ar", value: &cfg.SMTPHost},
+			{label: "SMTP port", placeholder: "587", value: &cfg.SMTPPort},
+			{label: "SMTP use TLS (true/false)", placeholder: "true", value: &cfg.SMTPUseTLS},
+			{label: "SMTP from address", placeholder: "no-reply@unq.edu.ar", value: &cfg.SMTPFromAddr},
+			{label: "SMTP from name", placeholder: "Universidad Nacional de Quilmes", value: &cfg.SMTPFromName},
+			{label: "SMTP user", placeholder: "", value: &cfg.SMTPUser},
+			{label: "SMTP password", placeholder: "", value: &cfg.SMTPPassword, secret: true},
+		}
 	default:
 		all := make([]fieldDef, 0, len(identity)+len(ethereum)+len(auth)+len(revocation)+len(mysql)+len(rabbit))
 		all = append(all, identity...)
@@ -740,6 +779,16 @@ func buildFields(cfg *Config, k formKind) []fieldDef {
 		all = append(all, revocation...)
 		all = append(all, mysql...)
 		all = append(all, rabbit...)
+		smtp := []fieldDef{
+			{label: "SMTP host", placeholder: "smtp.unq.edu.ar", value: &cfg.SMTPHost},
+			{label: "SMTP port", placeholder: "587", value: &cfg.SMTPPort},
+			{label: "SMTP use TLS (true/false)", placeholder: "true", value: &cfg.SMTPUseTLS},
+			{label: "SMTP from address", placeholder: "no-reply@unq.edu.ar", value: &cfg.SMTPFromAddr},
+			{label: "SMTP from name", placeholder: "Universidad Nacional de Quilmes", value: &cfg.SMTPFromName},
+			{label: "SMTP user", placeholder: "", value: &cfg.SMTPUser},
+			{label: "SMTP password", placeholder: "", value: &cfg.SMTPPassword, secret: true},
+		}
+		all = append(all, smtp...)
 		return all
 	}
 }
@@ -781,6 +830,13 @@ func loadConfig() Config {
 		MySQLPassword:            env["MYSQL_PASSWORD"],
 		RabbitUser:               orDefault(env["RABBITMQ_USER"], "guest"),
 		RabbitPassword:           orDefault(env["RABBITMQ_PASSWORD"], "guest"),
+		SMTPHost:                 yml.Email.SMTPHost,
+		SMTPPort:                 yml.Email.SMTPPort,
+		SMTPUseTLS:               yml.Email.SMTPUseTLS,
+		SMTPFromAddr:             yml.Email.SMTPFromAddr,
+		SMTPFromName:             yml.Email.SMTPFromName,
+		SMTPUser:                 env["SMTP_USER"],
+		SMTPPassword:             env["SMTP_PASSWORD"],
 	}
 }
 
@@ -894,6 +950,13 @@ type stackConfig struct {
 		DB   string `yaml:"db"`
 		User string `yaml:"user"`
 	} `yaml:"mysql"`
+	Email struct {
+		SMTPHost     string `yaml:"smtp_host"`
+		SMTPPort     string `yaml:"smtp_port"`
+		SMTPUseTLS   string `yaml:"smtp_use_tls"`
+		SMTPFromAddr string `yaml:"from_address"`
+		SMTPFromName string `yaml:"from_name"`
+	} `yaml:"email"`
 }
 
 type rpcHeaderConfig struct {
@@ -1140,6 +1203,11 @@ func allOutFiles(cfg Config) []outFile {
 	cfg = hydrateIdentityDefaults(cfg)
 	didDomain := cfg.didDomain()
 	hostRemap := deriveDIDHostRemap(didDomain)
+	emailSMTPHost := orDefault(cfg.SMTPHost, "")
+	emailSMTPPort := orDefault(cfg.SMTPPort, "587")
+	emailSMTPUseTLS := orDefault(cfg.SMTPUseTLS, "true")
+	emailFromAddr := orDefault(cfg.SMTPFromAddr, "no-reply@unq.edu.ar")
+	emailFromName := orDefault(cfg.SMTPFromName, "Universidad Nacional de Quilmes")
 	return []outFile{
 		{dst: "config.yml", tmpl: "config.yml.template", mode: "full", vars: map[string]string{
 			"{{BLOCKCHAIN_RPC_URL}}":         cfg.RPCURL,
@@ -1156,6 +1224,11 @@ func allOutFiles(cfg Config) []outFile {
 			"{{MYSQL_USER}}":                 cfg.MySQLUser,
 			"{{RPC_HEADERS_YAML}}":           indentRPCHeaders(rpcHeadersForTemplate(cfg)),
 			"{{DID_HOST_REMAP_YAML}}":        didHostRemapYAML(hostRemap),
+			"{{EMAIL_SMTP_HOST}}":            emailSMTPHost,
+			"{{EMAIL_SMTP_PORT}}":            emailSMTPPort,
+			"{{EMAIL_SMTP_USE_TLS}}":         emailSMTPUseTLS,
+			"{{EMAIL_FROM_ADDRESS}}":         emailFromAddr,
+			"{{EMAIL_FROM_NAME}}":            emailFromName,
 		}},
 		{dst: ".env", tmpl: ".env.template", mode: "full", vars: map[string]string{
 			"{{BLOCKCHAIN_RPC_ACCESS_TOKEN}}": cfg.RPCAccessToken,

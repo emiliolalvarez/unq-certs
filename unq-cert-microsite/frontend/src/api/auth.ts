@@ -76,27 +76,4 @@ export async function updateUserPassword(id: number, password: string): Promise<
   }
 }
 
-export interface EmailSettings {
-  smtp_user: string | null
-  smtp_password_set: boolean
-}
 
-export async function getEmailSettings(): Promise<EmailSettings> {
-  const res = await fetch('/v1/auth/settings/email')
-  if (!res.ok) {
-    throw new Error(`Error ${res.status}`)
-  }
-  return res.json() as Promise<EmailSettings>
-}
-
-export async function updateEmailSettings(input: { smtp_user: string; smtp_password: string }): Promise<EmailSettings> {
-  const res = await fetch('/v1/auth/settings/email', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-  })
-  if (!res.ok) {
-    throw new Error(`Error ${res.status}`)
-  }
-  return res.json() as Promise<EmailSettings>
-}

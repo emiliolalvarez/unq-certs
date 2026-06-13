@@ -25,6 +25,18 @@ export async function fetchVerifyUrl(id: number): Promise<string> {
   return data.url
 }
 
+export async function sendCertificateEmail(id: number, email: string): Promise<void> {
+  const res = await fetch(`${BASE}/certificates/${id}/send-email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  })
+  if (!res.ok) {
+    const data = await res.json().catch(() => null) as { detail?: string } | null
+    throw new Error(typeof data?.detail === 'string' ? data.detail : `Error ${res.status}`)
+  }
+}
+
 export async function revokeCertificate(id: number, reason?: string): Promise<void> {
   const res = await fetch(`/v1/certificates/${id}/revoke`, {
     method: 'POST',
@@ -40,14 +52,4 @@ export async function fetchTransactionDetail(txHash: string): Promise<Transactio
   return res.json() as Promise<TransactionDetail>
 }
 
-export async function sendCertificateEmail(id: number, email: string): Promise<void> {
-  const res = await fetch(`${BASE}/certificates/${id}/send-email`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email }),
-  })
-  if (!res.ok) {
-    const data = await res.json().catch(() => null) as { detail?: string } | null
-    throw new Error(typeof data?.detail === 'string' ? data.detail : `Error ${res.status}`)
-  }
-}
+

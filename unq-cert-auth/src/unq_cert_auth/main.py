@@ -7,12 +7,11 @@ from datetime import UTC, datetime, timedelta
 import jwt
 from fastapi import Cookie, FastAPI, HTTPException, Request, Response, status
 from passlib.context import CryptContext
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 
 from .config import AuthSettings
 from .db import get_conn, init_db
-from .email_credentials_crypto import encrypt_password
-from .repository import EmailSettingsRepository, UserRepository
+from .repository import UserRepository
 
 COOKIE_NAME = "unq_session"
 TOKEN_TTL_HOURS = 12
@@ -41,16 +40,6 @@ class UserView(BaseModel):
     created_at: datetime
 
 
-class EmailSettingsView(BaseModel):
-    smtp_user: str | None
-    smtp_password_set: bool
-
-
-class UpdateEmailSettingsRequest(BaseModel):
-    smtp_user: EmailStr
-    smtp_password: str = ""
-
-
 @dataclass
 class AuthUser:
     id: int
@@ -60,10 +49,6 @@ class AuthUser:
 
 def build_repo(request: Request) -> UserRepository:
     return UserRepository(conn_factory=request.app.state.conn_factory)
-
-
-def build_email_settings_repo(request: Request) -> EmailSettingsRepository:
-    return EmailSettingsRepository(conn_factory=request.app.state.conn_factory)
 
 
 def issue_token(secret: str, user: AuthUser) -> str:
@@ -243,41 +228,4 @@ async def update_user_password(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@app.get("/v1/auth/settings/email", response_model=EmailSettingsView)
-async def get_email_settings(
-    request: Request,
-    unq_session: str | None = Cookie(default=None),
-) -> EmailSettingsView:
-    require_admin(request, unq_session)
-    repo = build_email_settings_repo(request)
-    settings = repo.get()
-    return EmailSettingsView(
-        smtp_user=settings.smtp_user,
-        smtp_password_set=settings.smtp_password_encrypted is not None,
-    )
 
-
-@app.put("/v1/auth/settings/email", response_model=EmailSettingsView)
-async def update_email_settings(
-    body: UpdateEmailSettingsRequest,
-    request: Request,
-    unq_session: str | None = Cookie(default=None),
-) -> EmailSettingsView:
-    require_admin(request, unq_session)
-    repo = build_email_settings_repo(request)
-    current = repo.get()
-    if not body.smtp_password and current.smtp_password_encrypted is None:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="smtp_password is required when no password has been configured yet",
-        )
-    encrypted_password = (
-        encrypt_password(body.smtp_password, request.app.state.settings.auth_secret)
-        if body.smtp_password
-        else None
-    )
-    settings = repo.upsert(smtp_user=str(body.smtp_user), smtp_password_encrypted=encrypted_password)
-    return EmailSettingsView(
-        smtp_user=settings.smtp_user,
-        smtp_password_set=settings.smtp_password_encrypted is not None,
-    )

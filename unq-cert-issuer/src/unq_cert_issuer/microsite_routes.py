@@ -1,15 +1,15 @@
 from __future__ import annotations
 
+import base64
 import json as _json
 import logging
 import re
-import smtplib
 import uuid
 from datetime import date as date_type
 from pathlib import Path
 
+import httpx
 from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, EmailStr
 
@@ -47,9 +47,6 @@ def _extract_uid_from_cert_body(body: dict) -> str | None:
     return _normalize_uuid_v4(raw_id)
 
 from .db.repositories.certificate_repository import CertificateFilters, CertificateRepository
-from .email_credentials_crypto import decrypt_password
-from .email_settings_repo import get_smtp_credentials_override
-from .mailer import send_certificate_email
 from .microsite_models import (
     CertificateListResponse,
     CertificateSummaryDTO,
@@ -274,26 +271,19 @@ class SendEmailRequest(BaseModel):
 
 @router.post("/v1/microsite/certificates/{cert_id}/send-email")
 async def send_certificate_email_endpoint(cert_id: int, body: SendEmailRequest, request: Request):
-    settings = request.app.state.settings
-    if not settings.smtp_host:
-        raise HTTPException(status_code=503, detail="Email sending is not configured")
-
     repo = CertificateRepository(request.app.state.conn_factory)
     cert = repo.get_by_id(cert_id)
     if cert is None:
         raise HTTPException(status_code=404, detail="Certificate not found")
 
     uid = cert.filename.replace(".json", "")
-    pdf_path = Path(settings.signed_certs_dir) / f"{uid}.pdf"
+    pdf_path = Path(request.app.state.settings.signed_certs_dir) / f"{uid}.pdf"
     if not pdf_path.is_file():
         raise HTTPException(status_code=404, detail="PDF not found")
 
     cert_body = repo.get_body_by_id(cert_id)
     if cert_body is None:
         raise HTTPException(status_code=404, detail="Certificate body not found")
-
-    recipient_name = cert_body.get("credentialSubject", {}).get("name", "")
-    degree_name = cert_body.get("name", "")
 
     verify_uid = _normalize_uuid_v4(uid)
     if verify_uid is None:
@@ -304,34 +294,45 @@ async def send_certificate_email_endpoint(cert_id: int, body: SendEmailRequest, 
                 detail="Certificate does not contain a valid UUID for verifier link",
             )
 
-    verify_url = f"{settings.verifier_base_url}?uid={verify_uid}"
-
-    override_smtp_user, override_smtp_password_encrypted = get_smtp_credentials_override(
-        request.app.state.conn_factory
+    verify_url = f"{request.app.state.settings.verifier_base_url}?uid={verify_uid}"
+    recipient_name = cert_body.get("credentialSubject", {}).get("name", "")
+    degree_name = cert_body.get("name", "")
+    degree_name_safe = degree_name.replace("\r\n", " ").replace("\n", " ").strip()
+    greeting = f"Hola {recipient_name}," if recipient_name else "Hola,"
+    intro = (
+        f"Adjuntamos tu certificado: {degree_name_safe}."
+        if degree_name_safe
+        else "Adjuntamos tu certificado."
     )
-    mail_settings = settings
-    if override_smtp_user and override_smtp_password_encrypted:
-        decrypted_password = decrypt_password(override_smtp_password_encrypted, settings.auth_secret)
-        mail_settings = settings.model_copy(
-            update={
-                "smtp_user": override_smtp_user,
-                "smtp_password": decrypted_password,
-                "smtp_from_address": override_smtp_user,
-            }
-        )
+    email_body = "\n".join([
+        greeting,
+        "",
+        intro,
+        "",
+        "Podes verificar su autenticidad en el siguiente enlace:",
+        verify_url,
+    ])
 
-    try:
-        await run_in_threadpool(
-            send_certificate_email,
-            settings=mail_settings,
-            to_email=str(body.email),
-            recipient_name=recipient_name,
-            degree_name=degree_name,
-            pdf_path=pdf_path,
-            verify_url=verify_url,
-        )
-    except (smtplib.SMTPException, OSError):
-        logger.exception("Failed to send certificate email for certificate %s", cert_id)
+    pdf_bytes = pdf_path.read_bytes()
+    pdf_base64 = base64.b64encode(pdf_bytes).decode("ascii")
+
+    email_service_url = "http://unq-cert-email:8011/v1/email/send"
+    payload = {
+        "to": str(body.email),
+        "subject": f"Tu certificado: {degree_name_safe}" if degree_name_safe else "Tu certificado",
+        "body": email_body,
+        "attachments": [
+            {"filename": f"{uid}.pdf", "content_base64": pdf_base64, "mime_type": "application/pdf"}
+        ],
+    }
+
+    async with httpx.AsyncClient() as client:
+        resp = await client.post(email_service_url, json=payload, timeout=10.0)
+
+    if resp.status_code == 503:
+        raise HTTPException(status_code=503, detail="Email sending is not configured")
+    if resp.is_error:
+        logger.error("Email service returned %s: %s", resp.status_code, resp.text)
         raise HTTPException(status_code=502, detail="Could not send email")
 
     return {"status": "ok", "sent_to": str(body.email)}

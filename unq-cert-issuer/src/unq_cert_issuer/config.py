@@ -77,16 +77,6 @@ def _issuer_yaml_settings() -> dict[str, Any]:
     for key in ("host", "port", "db", "user", "password"):
         if key in mysql:
             out[f"mysql_{key}"] = mysql[key]
-    email = data.get("email", {}) or {}
-    for src_key, target_key in (
-        ("smtp_host", "smtp_host"),
-        ("smtp_port", "smtp_port"),
-        ("smtp_use_tls", "smtp_use_tls"),
-        ("from_address", "smtp_from_address"),
-        ("from_name", "smtp_from_name"),
-    ):
-        if src_key in email:
-            out[target_key] = email[src_key]
     return out
 
 
@@ -146,18 +136,6 @@ class IssuerSettings(BaseSettings):
     # Revocation
     revocation_list_capacity: int = 100000
     revocation_base_url: str = "https://localhost:8005/status/revocation"
-
-    # Email / SMTP
-    smtp_host: str = ""
-    smtp_port: int = 587
-    smtp_use_tls: bool = True
-    smtp_from_address: str = ""
-    smtp_from_name: str = "Universidad Nacional de Quilmes"
-    smtp_user: str = ""
-    smtp_password: str = ""
-
-    # Auth (shared secret used to decrypt email_settings.smtp_password_encrypted)
-    auth_secret: str = ""
 
     model_config = {"env_prefix": "UNQ_ISSUER_", "env_file": ".env", "env_file_encoding": "utf-8"}
 
