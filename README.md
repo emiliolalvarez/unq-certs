@@ -379,8 +379,6 @@ El archivo `.env` contiene exclusivamente **valores secretos o de entorno local*
 |---|---|---|
 | `BLOCKCHAIN_RPC_ACCESS_TOKEN` | Token de acceso RPC (BFA) | `bfa_testnet_token_abc123` |
 | `PRIVATE_KEY_HOST_PATH` | Path local al archivo de clave privada | `./shared/private/pk_issuer.txt` |
-| `DID_DOMAIN` | Dominio público base para did:web | `localhost:8007` |
-| `ISSUER_ID` | DID completo del issuer | `did:web:localhost:8007` |
 | `RABBITMQ_USER` | Usuario RabbitMQ | `unq` |
 | `RABBITMQ_PASSWORD` | Password RabbitMQ | `unq_password` |
 | `UNQ_AUTH_SECRET` | Secreto HMAC para JWT (min 32 caracteres) | `c4a1f2b3e5d67890...` |
