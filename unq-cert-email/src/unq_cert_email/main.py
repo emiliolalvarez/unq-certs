@@ -8,7 +8,7 @@ from fastapi import FastAPI
 
 from .config import EmailServiceSettings
 from .consumer import EmailConsumer
-from .db import get_conn, init_db, migrate_legacy_email_settings_to_sending_account
+from .db import get_conn, init_db
 from .routes import router
 
 logger = logging.getLogger(__name__)
@@ -33,21 +33,13 @@ async def lifespan(app: FastAPI):
     settings = EmailServiceSettings()
     logger.info("Starting unq-cert-email service")
 
-    # Init MySQL (creates/migrates email_settings table)
+    # Init MySQL (creates email_sending_accounts table)
     init_db(
         host=settings.mysql_host,
         port=settings.mysql_port,
         db=settings.mysql_db,
         user=settings.mysql_user,
         password=settings.mysql_password,
-    )
-    migrate_legacy_email_settings_to_sending_account(
-        get_conn,
-        from_name=settings.from_name,
-        from_address=settings.from_address,
-        smtp_host=settings.smtp_host,
-        smtp_port=settings.smtp_port,
-        smtp_use_tls=settings.smtp_use_tls,
     )
     logger.info("Database initialized")
 

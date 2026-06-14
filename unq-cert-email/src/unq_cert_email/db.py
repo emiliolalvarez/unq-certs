@@ -22,45 +22,11 @@ def init_db(host: str, port: int, db: str, user: str, password: str) -> None:
         "charset": "utf8mb4",
         "cursorclass": pymysql.cursors.DictCursor,
     }
-    _ensure_email_settings_table()
     _ensure_email_sending_accounts_table()
 
 
 def get_conn() -> pymysql.Connection:
     return pymysql.connect(**_conn_params)
-
-
-def _ensure_email_settings_table() -> None:
-    ddl = """
-    CREATE TABLE IF NOT EXISTS email_settings (
-        id                      TINYINT PRIMARY KEY DEFAULT 1,
-        smtp_user               VARCHAR(255) NULL,
-        smtp_password_encrypted TEXT NULL,
-        updated_at              DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    )
-    """
-    with get_conn() as conn:
-        with conn.cursor() as cur:
-            cur.execute(ddl)
-            cur.execute(
-                "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS "
-                "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'email_settings'"
-            )
-            existing_columns = {row["COLUMN_NAME"] for row in cur.fetchall()}
-
-            clauses = []
-            if "smtp_user" not in existing_columns:
-                clauses.append("ADD COLUMN smtp_user VARCHAR(255) NULL")
-            if "smtp_password_encrypted" not in existing_columns:
-                clauses.append("ADD COLUMN smtp_password_encrypted TEXT NULL")
-            if "from_address" in existing_columns:
-                clauses.append("DROP COLUMN from_address")
-            if "from_name" in existing_columns:
-                clauses.append("DROP COLUMN from_name")
-
-            if clauses:
-                cur.execute("ALTER TABLE email_settings " + ", ".join(clauses))
-        conn.commit()
 
 
 def _ensure_email_sending_accounts_table() -> None:
@@ -258,78 +224,4 @@ def delete_sending_account(conn_factory: ConnFactory, *, account_id: int) -> boo
     return deleted
 
 
-def migrate_legacy_email_settings_to_sending_account(
-    conn_factory: ConnFactory,
-    *,
-    from_name: str,
-    from_address: str,
-    smtp_host: str,
-    smtp_port: int,
-    smtp_use_tls: bool,
-) -> SendingAccountRow | None:
-    if not all([from_name, from_address, smtp_host]):
-        return None
-    existing = get_default_sending_account(conn_factory)
-    if existing is not None:
-        return None
-    smtp_user, encrypted = get_smtp_credentials_override(conn_factory)
-    if not smtp_user or not encrypted:
-        return None
-    return create_sending_account(
-        conn_factory,
-        from_name=from_name,
-        from_address=from_address,
-        smtp_host=smtp_host,
-        smtp_port=smtp_port,
-        smtp_use_tls=smtp_use_tls,
-        smtp_user=smtp_user,
-        smtp_password_encrypted=encrypted,
-        is_default=True,
-    )
 
-
-def get_smtp_credentials_override(conn_factory: ConnFactory) -> tuple[str | None, str | None]:
-    with conn_factory() as conn:
-        with conn.cursor() as cur:
-            cur.execute("SELECT smtp_user, smtp_password_encrypted FROM email_settings WHERE id = 1")
-            row = cur.fetchone()
-    if row is None:
-        return None, None
-    return row["smtp_user"], row["smtp_password_encrypted"]
-
-
-def upsert_email_settings(
-    conn_factory: ConnFactory,
-    smtp_user: str,
-    smtp_password_encrypted: str | None,
-) -> dict[str, object]:
-    with conn_factory() as conn:
-        with conn.cursor() as cur:
-            if smtp_password_encrypted is None:
-                cur.execute(
-                    """
-                    INSERT INTO email_settings (id, smtp_user, smtp_password_encrypted)
-                    VALUES (1, %s, NULL)
-                    ON DUPLICATE KEY UPDATE
-                        smtp_user = VALUES(smtp_user)
-                    """,
-                    (smtp_user,),
-                )
-            else:
-                cur.execute(
-                    """
-                    INSERT INTO email_settings (id, smtp_user, smtp_password_encrypted)
-                    VALUES (1, %s, %s)
-                    ON DUPLICATE KEY UPDATE
-                        smtp_user = VALUES(smtp_user),
-                        smtp_password_encrypted = VALUES(smtp_password_encrypted)
-                    """,
-                    (smtp_user, smtp_password_encrypted),
-                )
-        conn.commit()
-
-    existing = get_smtp_credentials_override(conn_factory)
-    return {
-        "smtp_user": existing[0],
-        "smtp_password_encrypted": existing[1],
-    }

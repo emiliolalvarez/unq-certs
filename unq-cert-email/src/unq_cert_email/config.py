@@ -23,11 +23,10 @@ def _load_stack_config() -> dict[str, Any]:
     return data
 
 
-def _email_yaml_settings() -> dict[str, Any]:
+def _mysql_yaml_settings() -> dict[str, Any]:
     data = _load_stack_config()
-    email = data.get("email", {}) or {}
     mysql = data.get("mysql", {}) or {}
-    out = {**email}
+    out: dict[str, Any] = {}
     for key in ("host", "port", "db", "user", "password"):
         if key in mysql:
             out[f"mysql_{key}"] = mysql[key]
@@ -45,12 +44,6 @@ class EmailServiceSettings(BaseSettings):
     mysql_user: str = ""
     mysql_password: str = ""
 
-    # SMTP config defaults (used when DB override is absent)
-    smtp_host: str = ""
-    smtp_port: int = 587
-    smtp_use_tls: bool = True
-    from_address: str = ""
-    from_name: str = "Universidad Nacional de Quilmes"
     # Shared secret (UNQ_AUTH_SECRET) for Fernet encryption
     auth_secret: str = Field(default="change-me-in-production")
 
@@ -69,4 +62,4 @@ class EmailServiceSettings(BaseSettings):
         dotenv_settings: PydanticBaseSettingsSource,
         file_secret_settings: PydanticBaseSettingsSource,
     ):
-        return init_settings, env_settings, _email_yaml_settings, dotenv_settings, file_secret_settings
+        return init_settings, env_settings, _mysql_yaml_settings, dotenv_settings, file_secret_settings

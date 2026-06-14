@@ -13,11 +13,9 @@ from .db import (
     delete_sending_account,
     get_default_sending_account,
     get_sending_account,
-    get_smtp_credentials_override,
     list_sending_accounts,
     set_default_sending_account,
     update_sending_account,
-    upsert_email_settings,
 )
 from .mailer import Attachment
 
@@ -27,16 +25,6 @@ router = APIRouter()
 
 
 # ── Request / Response schemas ──
-
-
-class UpdateEmailSettingsRequest(BaseModel):
-    smtp_user: EmailStr
-    smtp_password: str = ""
-
-
-class EmailSettingsView(BaseModel):
-    smtp_user: str | None
-    smtp_password_set: bool
 
 
 class SendingAccountCreateRequest(BaseModel):
@@ -128,49 +116,6 @@ def _resolve_sending_account_id(conn_factory, requested_id: int | None) -> int:
 
 
 # ── Routes ──
-
-
-@router.get("/v1/email/settings", response_model=EmailSettingsView)
-async def get_email_settings(request: Request) -> EmailSettingsView:
-    conn_factory = request.app.state.conn_factory
-    smtp_user, encrypted = get_smtp_credentials_override(conn_factory)
-    return EmailSettingsView(
-        smtp_user=smtp_user,
-        smtp_password_set=encrypted is not None,
-    )
-
-
-@router.put("/v1/email/settings", response_model=EmailSettingsView)
-async def update_email_settings(
-    body: UpdateEmailSettingsRequest,
-    request: Request,
-) -> EmailSettingsView:
-    conn_factory = request.app.state.conn_factory
-    current_user, current_encrypted = get_smtp_credentials_override(conn_factory)
-
-    if not body.smtp_password and current_encrypted is None:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="smtp_password is required when no password has been configured yet",
-        )
-
-    if body.smtp_password:
-        encrypted_password = _crypto.encrypt_password(
-            body.smtp_password,
-            request.app.state.settings.auth_secret,
-        )
-    else:
-        encrypted_password = current_encrypted
-
-    result = upsert_email_settings(
-        conn_factory,
-        smtp_user=str(body.smtp_user),
-        smtp_password_encrypted=encrypted_password,
-    )
-    return EmailSettingsView(
-        smtp_user=result["smtp_user"],
-        smtp_password_set=result["smtp_password_encrypted"] is not None,
-    )
 
 
 @router.get("/v1/email/sending-accounts", response_model=list[SendingAccountView])
