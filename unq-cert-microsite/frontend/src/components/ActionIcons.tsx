@@ -241,7 +241,7 @@ export default function ActionIcons({ certId, uid, status, disabled, onRevoked }
       <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         {/* Download JSON */}
         <a
-          href={`/v1/microsite/certificates/${certId}/json`}
+          href={`/v1/certificates/issued/${certId}/json`}
           download
           title="Descargar JSON"
           style={iconLinkStyle}
@@ -256,7 +256,7 @@ export default function ActionIcons({ certId, uid, status, disabled, onRevoked }
 
         {/* Download PDF */}
         <a
-          href={`/v1/microsite/certificates/${certId}/pdf`}
+          href={`/v1/certificates/issued/${certId}/pdf`}
           download
           title="Descargar PDF"
           style={iconLinkStyle}

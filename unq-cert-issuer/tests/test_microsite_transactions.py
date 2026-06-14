@@ -44,7 +44,7 @@ def test_microsite_transaction_detail_confirmed_success():
     eth.get_latest_block_number.return_value = 109
     eth.get_chain_id.return_value = 11155111
 
-    resp = _client_with_eth(eth, chain="ethereum").get(f"/v1/microsite/transactions/{TX_HASH}")
+    resp = _client_with_eth(eth, chain="ethereum").get(f"/v1/transactions/{TX_HASH}")
 
     assert resp.status_code == 200
     data = resp.json()
@@ -81,7 +81,7 @@ def test_microsite_transaction_detail_pending():
     eth.get_latest_block_number.return_value = 109
     eth.get_chain_id.return_value = 43333
 
-    resp = _client_with_eth(eth, chain="bfa").get(f"/v1/microsite/transactions/{TX_HASH}")
+    resp = _client_with_eth(eth, chain="bfa").get(f"/v1/transactions/{TX_HASH}")
 
     assert resp.status_code == 200
     data = resp.json()
@@ -121,7 +121,7 @@ def test_microsite_transaction_detail_uses_gas_price_for_legacy_fee():
     eth.get_latest_block_number.return_value = 100
     eth.get_chain_id.return_value = 99118822
 
-    resp = _client_with_eth(eth, chain="bfa").get(f"/v1/microsite/transactions/{TX_HASH}")
+    resp = _client_with_eth(eth, chain="bfa").get(f"/v1/transactions/{TX_HASH}")
 
     assert resp.status_code == 200
     assert resp.json()["fee_wei"] == "210000"
@@ -132,8 +132,8 @@ def test_microsite_transaction_detail_missing_and_invalid_hash():
     eth.get_transaction.return_value = None
     client = _client_with_eth(eth)
 
-    assert client.get("/v1/microsite/transactions/not-a-hash").status_code == 400
-    assert client.get(f"/v1/microsite/transactions/{TX_HASH}").status_code == 404
+    assert client.get("/v1/transactions/not-a-hash").status_code == 400
+    assert client.get(f"/v1/transactions/{TX_HASH}").status_code == 404
 
 
 def test_microsite_transaction_detail_accepts_hash_without_0x():
@@ -141,7 +141,7 @@ def test_microsite_transaction_detail_accepts_hash_without_0x():
     eth.get_transaction.return_value = None
     client = _client_with_eth(eth)
 
-    resp = client.get(f"/v1/microsite/transactions/{TX_HASH[2:]}")
+    resp = client.get(f"/v1/transactions/{TX_HASH[2:]}")
 
     assert resp.status_code == 404
     eth.get_transaction.assert_called_once_with(TX_HASH)

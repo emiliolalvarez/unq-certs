@@ -49,7 +49,7 @@ The `list_certificates()` route MUST populate `chain_id` per DTO and set `curren
 #### Scenario: List endpoint returns chain_id fields
 
 - GIVEN the issuer is configured with `chain_id = 11155111`
-- WHEN `GET /v1/microsite/certificates` is called
+- WHEN `GET /v1/certificates/issued` is called
 - THEN each item in the response has a `chain_id` field
 - AND the response has `current_chain_id = 11155111`
 
@@ -92,7 +92,7 @@ The frontend MUST expose `currentChainId` from `useCertificatesPagination` and u
 
 #### Scenario: Frontend hook exposes currentChainId
 
-- GIVEN a successful response from `GET /v1/microsite/certificates`
+- GIVEN a successful response from `GET /v1/certificates/issued`
 - WHEN `useCertificatesPagination` processes the response
 - THEN it stores `data.current_chain_id` as `currentChainId`
 - AND `currentChainId` is returned in the hook's interface

@@ -20,7 +20,12 @@ export default defineConfig({
         secure: false,
         changeOrigin: true,
       },
-      '/v1/microsite': {
+      '/v1/certificates/issued': {
+        target: 'https://localhost:8005',
+        secure: false,
+        changeOrigin: true,
+      },
+      '/v1/transactions': {
         target: 'https://localhost:8005',
         secure: false,
         changeOrigin: true,

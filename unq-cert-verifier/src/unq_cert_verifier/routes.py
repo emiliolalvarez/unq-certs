@@ -99,7 +99,7 @@ async def fetch_cert_by_uid(uid: str, request: Request) -> Response:
     if not _UID_RE.match(uid):
         raise HTTPException(status_code=400, detail="Invalid certificate identifier")
     settings = request.app.state.settings
-    url = f"{settings.microsite_base_url}/v1/microsite/certs/{uid}"
+    url = f"{settings.microsite_base_url}/v1/certificates/issued/by-uid/{uid}"
     async with httpx.AsyncClient(verify=False) as client:
         try:
             resp = await client.get(url, timeout=10.0)

@@ -107,7 +107,8 @@ El sistema cubre el ciclo de vida completo de una credencial Blockcerts v3:
   │  │  /v1/certificates/batch             │                │
   │  ├─────────────────────────────────────┤                │
   │  │  /v1/certificates/{id}/revoke       │──→ unq-cert-issuer:8005 (HTTPS)
-  │  │  /v1/microsite/*                    │                │
+  │  │  /v1/certificates/issued/*          │                │
+  │  │  /v1/transactions/*                 │                │
   │  ├─────────────────────────────────────┤                │
   │  │  /v1/verify, /v1/verify-encoded     │──→ unq-cert-verifier:8006 (HTTPS)
   │  │  /v1/cert/{uid}                     │                │
@@ -671,12 +672,13 @@ Firma blockchain y gestión de certificados emitidos.
 | `POST` | `/v1/certificates/sign` | 🔒 Interno | Firmar y anclar certificados en blockchain |
 | `POST` | `/v1/certificates/{certificate_id}/revoke` | 🔒 Interno | Revocar certificado emitido |
 | `GET` | `/status/revocation/{list_number}` | 🔓 Público | Obtener StatusList2021Credential firmada |
-| `GET` | `/v1/microsite/certificates` | 🔓 Público | Listar certificados (paginado, filtros) |
-| `GET` | `/v1/microsite/transactions/{tx_hash}` | 🔓 Público | Detalle de transacción |
-| `GET` | `/v1/microsite/certs/{uid}` | 🔓 Público | Obtener certificado JSON por UUID |
-| `GET` | `/v1/microsite/certificates/{cert_id}/json` | 🔓 Público | Descargar JSON del certificado |
-| `GET` | `/v1/microsite/certificates/{cert_id}/pdf` | 🔓 Público | Descargar PDF del certificado |
-| `GET` | `/v1/microsite/certificates/{cert_id}/verify-url` | 🔓 Público | Obtener URL de verificación |
+| `GET` | `/v1/certificates/issued` | 🔒 Admin | Listar certificados emitidos (paginado, filtros) |
+| `GET` | `/v1/transactions/{tx_hash}` | 🔓 Público | Detalle de transacción |
+| `GET` | `/v1/certificates/issued/by-uid/{uid}` | 🔓 Público | Obtener certificado JSON por UUID |
+| `GET` | `/v1/certificates/issued/{cert_id}/json` | 🔒 Admin | Descargar JSON del certificado |
+| `GET` | `/v1/certificates/issued/{cert_id}/pdf` | 🔒 Admin | Descargar PDF del certificado |
+| `GET` | `/v1/certificates/issued/{cert_id}/verify-url` | 🔒 Admin | Obtener URL de verificación |
+| `POST` | `/v1/certificates/issued/{cert_id}/send-email` | 🔒 Admin | Enviar certificado por email |
 
 ### unq-cert-verifier (8006)
 
@@ -720,9 +722,9 @@ El microsite NO expone endpoints propios. nginx actúa como proxy inverso y gate
 | `/v1/templates` | `unq-cert-tools:8004` | ✅ Sí |
 | `/v1/certificates/batch` | `unq-cert-tools:8004` | ✅ Sí |
 | `/v1/certificates/{id}/revoke` | `unq-cert-issuer:8005` | ✅ Sí |
-| `/v1/microsite/certificates` | `unq-cert-issuer:8005` | ❌ No |
-| `/v1/microsite/transactions/{hash}` | `unq-cert-issuer:8005` | ❌ No |
-| `/v1/microsite/certs/{uid}` | `unq-cert-issuer:8005` | ❌ No |
+| `/v1/certificates/issued` | `unq-cert-issuer:8005` | ✅ Sí |
+| `/v1/certificates/issued/by-uid/{uid}` | `unq-cert-issuer:8005` | ❌ No |
+| `/v1/transactions/{hash}` | `unq-cert-issuer:8005` | ❌ No |
 | `/verify` | `unq-cert-verifier:8006` | ❌ No |
 | `/v1/verify` | `unq-cert-verifier:8006` | ❌ No |
 | `/v1/verify-encoded` | `unq-cert-verifier:8006` | ❌ No |
