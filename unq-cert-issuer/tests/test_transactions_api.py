@@ -17,7 +17,7 @@ def _client_with_eth(eth: MagicMock, chain: str = "ethereum") -> TestClient:
     return TestClient(app)
 
 
-def test_microsite_transaction_detail_confirmed_success():
+def test_transaction_detail_confirmed_success():
     eth = MagicMock()
     eth.get_transaction.return_value = {
         "hash": TX_HASH,
@@ -62,7 +62,7 @@ def test_microsite_transaction_detail_confirmed_success():
     assert data["chain_id"] == 11155111
 
 
-def test_microsite_transaction_detail_pending():
+def test_transaction_detail_pending():
     eth = MagicMock()
     eth.get_transaction.return_value = {
         "hash": TX_HASH,
@@ -95,7 +95,7 @@ def test_microsite_transaction_detail_pending():
     eth.get_block.assert_not_called()
 
 
-def test_microsite_transaction_detail_uses_gas_price_for_legacy_fee():
+def test_transaction_detail_uses_gas_price_for_legacy_fee():
     eth = MagicMock()
     eth.get_transaction.return_value = {
         "hash": TX_HASH,
@@ -127,7 +127,7 @@ def test_microsite_transaction_detail_uses_gas_price_for_legacy_fee():
     assert resp.json()["fee_wei"] == "210000"
 
 
-def test_microsite_transaction_detail_missing_and_invalid_hash():
+def test_transaction_detail_missing_and_invalid_hash():
     eth = MagicMock()
     eth.get_transaction.return_value = None
     client = _client_with_eth(eth)
@@ -136,7 +136,7 @@ def test_microsite_transaction_detail_missing_and_invalid_hash():
     assert client.get(f"/v1/transactions/{TX_HASH}").status_code == 404
 
 
-def test_microsite_transaction_detail_accepts_hash_without_0x():
+def test_transaction_detail_accepts_hash_without_0x():
     eth = MagicMock()
     eth.get_transaction.return_value = None
     client = _client_with_eth(eth)

@@ -60,7 +60,7 @@ def _make_settings(
 
 
 def _make_app(mock_repo: MagicMock, settings: MagicMock | None = None) -> FastAPI:
-    """Builds a minimal FastAPI app with the microsite router and mocked state."""
+    """Builds a minimal FastAPI app with the issuer routes and mocked state."""
     if settings is None:
         settings = _make_settings()
 
