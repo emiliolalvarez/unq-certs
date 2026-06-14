@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from typing import Any
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi import FastAPI
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 
 from unq_cert_email.config import EmailServiceSettings
 
@@ -32,7 +32,7 @@ def make_conn_factory(fetchone_result: dict | None = None, fetchall_results: lis
 @pytest.fixture
 def mock_publisher() -> MagicMock:
     pub = MagicMock()
-    pub.publish = MagicMock()
+    pub.publish = AsyncMock()
     return pub
 
 
@@ -50,5 +50,5 @@ def app(mock_publisher: MagicMock) -> FastAPI:
 
 @pytest.fixture
 async def client(app: FastAPI) -> AsyncClient:
-    async with AsyncClient(app=app, base_url="http://test") as ac:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac

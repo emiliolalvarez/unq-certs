@@ -67,7 +67,7 @@ def send_email(settings: SmtpSettings, command: EmailCommand) -> None:
                 filename=attachment.filename,
             )
 
-    with smtplib.SMTP(settings.host, settings.port) as smtp:
+    with smtplib.SMTP(settings.host, settings.port, timeout=10) as smtp:
         if settings.use_tls:
             smtp.starttls()
         if settings.user:

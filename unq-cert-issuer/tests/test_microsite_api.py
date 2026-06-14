@@ -5,7 +5,7 @@ import tempfile
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi import FastAPI
@@ -459,4 +459,36 @@ def test_get_cert_by_uid_path_traversal_blocked():
     assert resp.status_code == 404
 
 
+def test_send_certificate_email_forwards_selected_sending_account_id():
+    uid = SAMPLE_UID
+    cert = _make_summary(id=1)
+    cert.filename = f"{uid}.json"
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = cert
+    mock_repo.get_body_by_id.return_value = {
+        "id": f"urn:uuid:{uid}",
+        "name": "Diploma",
+        "credentialSubject": {"name": "Alice"},
+    }
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        (Path(tmpdir) / f"{uid}.pdf").write_bytes(b"%PDF-1.4 dummy")
+        settings = _make_settings(signed_certs_dir=tmpdir)
+        app = _make_app(mock_repo, settings=settings)
+
+        async_client = MagicMock()
+        async_client.__aenter__.return_value.post = AsyncMock()
+        async_client.__aenter__.return_value.post.return_value.status_code = 202
+        async_client.__aenter__.return_value.post.return_value.is_error = False
+        with patch("unq_cert_issuer.microsite_routes.httpx.AsyncClient", return_value=async_client):
+            resp = _post(
+                app,
+                "/v1/microsite/certificates/1/send-email",
+                {"email": "alice@example.com", "sending_account_id": 42},
+                mock_repo,
+            )
+
+    assert resp.status_code == 200
+    forwarded_payload = async_client.__aenter__.return_value.post.call_args.kwargs["json"]
+    assert forwarded_payload["sending_account_id"] == 42
 

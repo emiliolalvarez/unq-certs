@@ -51,9 +51,6 @@ class EmailServiceSettings(BaseSettings):
     smtp_use_tls: bool = True
     from_address: str = ""
     from_name: str = "Universidad Nacional de Quilmes"
-    smtp_user: str = ""
-    smtp_password: str = ""
-
     # Shared secret (UNQ_AUTH_SECRET) for Fernet encryption
     auth_secret: str = Field(default="change-me-in-production")
 

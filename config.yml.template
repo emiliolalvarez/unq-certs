@@ -25,13 +25,6 @@ issuer:
   revocation_list_capacity: {{REVOCATION_LIST_CAPACITY}}
   revocation_base_url: "{{REVOCATION_BASE_URL}}"
 
-email:
-  smtp_host: "{{EMAIL_SMTP_HOST}}"
-  smtp_port: {{EMAIL_SMTP_PORT}}
-  smtp_use_tls: {{EMAIL_SMTP_USE_TLS}}
-  from_address: "{{EMAIL_FROM_ADDRESS}}"
-  from_name: "{{EMAIL_FROM_NAME}}"
-
 verifier:
   did_resolver_url: "https://unq-did-resolver:8080/1.0/identifiers"
   microsite_base_url: "https://unq-cert-microsite:8007"

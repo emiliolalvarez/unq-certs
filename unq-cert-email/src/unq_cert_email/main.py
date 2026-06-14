@@ -8,7 +8,7 @@ from fastapi import FastAPI
 
 from .config import EmailServiceSettings
 from .consumer import EmailConsumer
-from .db import get_conn, init_db
+from .db import get_conn, init_db, migrate_legacy_email_settings_to_sending_account
 from .routes import router
 
 logger = logging.getLogger(__name__)
@@ -41,12 +41,22 @@ async def lifespan(app: FastAPI):
         user=settings.mysql_user,
         password=settings.mysql_password,
     )
+    migrate_legacy_email_settings_to_sending_account(
+        get_conn,
+        from_name=settings.from_name,
+        from_address=settings.from_address,
+        smtp_host=settings.smtp_host,
+        smtp_port=settings.smtp_port,
+        smtp_use_tls=settings.smtp_use_tls,
+    )
     logger.info("Database initialized")
 
     # Connect RabbitMQ and start consumer
     consumer = EmailConsumer(
         amqp_url=settings.rabbitmq_url,
         queue_name=settings.email_queue,
+        settings=settings,
+        conn_factory=get_conn,
     )
     await consumer.start()
     logger.info("RabbitMQ consumer started")

@@ -267,6 +267,7 @@ async def get_verify_url(cert_id: int, request: Request):
 
 class SendEmailRequest(BaseModel):
     email: EmailStr
+    sending_account_id: int | None = None
 
 
 @router.post("/v1/microsite/certificates/{cert_id}/send-email")
@@ -325,6 +326,8 @@ async def send_certificate_email_endpoint(cert_id: int, body: SendEmailRequest, 
             {"filename": f"{uid}.pdf", "content_base64": pdf_base64, "mime_type": "application/pdf"}
         ],
     }
+    if body.sending_account_id is not None:
+        payload["sending_account_id"] = body.sending_account_id
 
     async with httpx.AsyncClient() as client:
         resp = await client.post(email_service_url, json=payload, timeout=10.0)

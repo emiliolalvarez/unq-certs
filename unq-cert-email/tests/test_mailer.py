@@ -35,11 +35,11 @@ def test_send_email_plain_text() -> None:
         instance.docmd.return_value = (235, b"OK")
         send_email(settings, command)
 
-    mock_smtp.assert_called_once_with("smtp.test.com", 587)
+    mock_smtp.assert_called_once_with("smtp.test.com", 587, timeout=10)
     instance.starttls.assert_called_once()
     # Verify AUTH PLAIN was called with UTF-8 encoded credentials
     instance.docmd.assert_called_once()
-    args = instance.docmd.call_args
+    args = instance.docmd.call_args.args
     assert args[0] == "AUTH"
     assert args[1].startswith("PLAIN ")
     instance.send_message.assert_called_once()
