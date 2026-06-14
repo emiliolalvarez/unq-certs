@@ -5,6 +5,7 @@ import UploadPage from './pages/UploadPage'
 import CertificatesPage from './pages/CertificatesPage'
 import LoginPage from './pages/LoginPage'
 import UsersPage from './pages/UsersPage'
+import SendingAccountsPage from './pages/SendingAccountsPage'
 import AccountPage from './pages/AccountPage'
 import TransactionPage from './pages/TransactionPage'
 import { AuthProvider, useAuth } from './context/AuthContext'
@@ -34,6 +35,7 @@ export default function App() {
             <Route path="/transactions/:txHash" element={<TransactionPage />} />
             <Route path="/account" element={<ProtectedRoute><AccountPage /></ProtectedRoute>} />
             <Route path="/users" element={<ProtectedRoute><UsersPage /></ProtectedRoute>} />
+            <Route path="/sending-accounts" element={<ProtectedRoute><SendingAccountsPage /></ProtectedRoute>} />
           </Routes>
         </div>
       </BrowserRouter>

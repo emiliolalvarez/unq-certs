@@ -25,11 +25,15 @@ export async function fetchVerifyUrl(id: number): Promise<string> {
   return data.url
 }
 
-export async function sendCertificateEmail(id: number, email: string): Promise<void> {
+export async function sendCertificateEmail(id: number, email: string, sendingAccountId?: number): Promise<void> {
+  const body: Record<string, unknown> = { email }
+  if (sendingAccountId !== undefined) {
+    body.sending_account_id = sendingAccountId
+  }
   const res = await fetch(`${BASE}/certificates/${id}/send-email`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email }),
+    body: JSON.stringify(body),
   })
   if (!res.ok) {
     const data = await res.json().catch(() => null) as { detail?: string } | null

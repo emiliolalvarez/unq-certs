@@ -25,6 +25,10 @@ export default defineConfig({
         secure: false,
         changeOrigin: true,
       },
+      '/v1/email': {
+        target: 'http://localhost:8011',
+        changeOrigin: true,
+      },
     },
   },
 })

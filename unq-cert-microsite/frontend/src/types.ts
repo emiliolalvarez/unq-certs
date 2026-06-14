@@ -65,3 +65,38 @@ export interface BatchCertificateResult {
 export interface BatchResponse {
   certificates: BatchCertificateResult[]
 }
+
+// Email sending accounts
+export interface SendingAccount {
+  id: number
+  from_name: string
+  from_address: string
+  smtp_host: string
+  smtp_port: number
+  smtp_use_tls: boolean
+  smtp_user: string
+  smtp_password_set: boolean
+  is_default: boolean
+}
+
+export interface SendingAccountCreate {
+  from_name: string
+  from_address: string
+  smtp_host: string
+  smtp_port: number
+  smtp_use_tls?: boolean
+  smtp_user: string
+  smtp_password: string
+  is_default?: boolean
+}
+
+export interface SendingAccountUpdate {
+  from_name?: string
+  from_address?: string
+  smtp_host?: string
+  smtp_port?: number
+  smtp_use_tls?: boolean
+  smtp_user?: string
+  smtp_password?: string | null
+  is_default?: boolean
+}
