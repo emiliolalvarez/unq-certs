@@ -56,7 +56,9 @@ async def test_consumer_sends_with_selected_account_runtime_settings() -> None:
     consumer = _consumer(settings)
     message = FakeMessage({"to": "alumno@test.com", "subject": "Test", "body": "Hello", "sending_account_id": 42})
 
-    with patch("unq_cert_email.consumer.get_sending_account", return_value=account), patch(
+    repository = MagicMock()
+    repository.get.return_value = account
+    with patch("unq_cert_email.consumer.SendingAccountRepository", return_value=repository), patch(
         "unq_cert_email.consumer.send_email"
     ) as send:
         await consumer._on_message(message)
@@ -89,7 +91,9 @@ async def test_consumer_uses_default_account_when_message_has_no_account_id() ->
     consumer = _consumer(settings)
     message = FakeMessage({"to": "alumno@test.com", "subject": "Test", "body": "Hello"})
 
-    with patch("unq_cert_email.consumer.get_default_sending_account", return_value=account), patch(
+    repository = MagicMock()
+    repository.get_default.return_value = account
+    with patch("unq_cert_email.consumer.SendingAccountRepository", return_value=repository), patch(
         "unq_cert_email.consumer.send_email"
     ) as send:
         await consumer._on_message(message)
@@ -105,7 +109,9 @@ async def test_consumer_moves_deleted_referenced_account_to_failed_without_retry
     consumer = _consumer()
     message = FakeMessage({"to": "alumno@test.com", "subject": "Test", "body": "Hello", "sending_account_id": 999})
 
-    with patch("unq_cert_email.consumer.get_sending_account", return_value=None), patch(
+    repository = MagicMock()
+    repository.get.return_value = None
+    with patch("unq_cert_email.consumer.SendingAccountRepository", return_value=repository), patch(
         "unq_cert_email.consumer.send_email"
     ) as send:
         await consumer._on_message(message)

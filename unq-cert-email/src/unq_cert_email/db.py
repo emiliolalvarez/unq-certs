@@ -75,153 +75,150 @@ def _select_account_by_id(cur: pymysql.cursors.DictCursor, account_id: int) -> S
     return _normalize_account(cur.fetchone())
 
 
-def list_sending_accounts(conn_factory: ConnFactory) -> list[SendingAccountRow]:
-    with conn_factory() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT id, from_name, from_address, smtp_host, smtp_port, smtp_use_tls,
-                       smtp_user, smtp_password_encrypted, is_default
-                FROM email_sending_accounts
-                ORDER BY id ASC
-                """
-            )
-            rows = cur.fetchall()
-    return [account for row in rows if (account := _normalize_account(row)) is not None]
+class SendingAccountRepository:
+    def __init__(self, conn_factory: ConnFactory) -> None:
+        self._conn_factory = conn_factory
 
-
-def get_sending_account(conn_factory: ConnFactory, account_id: int) -> SendingAccountRow | None:
-    with conn_factory() as conn:
-        with conn.cursor() as cur:
-            return _select_account_by_id(cur, account_id)
-
-
-def get_default_sending_account(conn_factory: ConnFactory) -> SendingAccountRow | None:
-    with conn_factory() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT id, from_name, from_address, smtp_host, smtp_port, smtp_use_tls,
-                       smtp_user, smtp_password_encrypted, is_default
-                FROM email_sending_accounts
-                WHERE is_default = TRUE
-                ORDER BY id ASC
-                LIMIT 1
-                """
-            )
-            row = cur.fetchone()
-            if row is None:
+    def list(self) -> list[SendingAccountRow]:
+        with self._conn_factory() as conn:
+            with conn.cursor() as cur:
                 cur.execute(
                     """
                     SELECT id, from_name, from_address, smtp_host, smtp_port, smtp_use_tls,
                            smtp_user, smtp_password_encrypted, is_default
                     FROM email_sending_accounts
                     ORDER BY id ASC
+                    """
+                )
+                rows = cur.fetchall()
+        return [account for row in rows if (account := _normalize_account(row)) is not None]
+
+    def get(self, account_id: int) -> SendingAccountRow | None:
+        with self._conn_factory() as conn:
+            with conn.cursor() as cur:
+                return _select_account_by_id(cur, account_id)
+
+    def get_default(self) -> SendingAccountRow | None:
+        with self._conn_factory() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT id, from_name, from_address, smtp_host, smtp_port, smtp_use_tls,
+                           smtp_user, smtp_password_encrypted, is_default
+                    FROM email_sending_accounts
+                    WHERE is_default = TRUE
+                    ORDER BY id ASC
                     LIMIT 1
                     """
                 )
                 row = cur.fetchone()
-    return _normalize_account(row)
+                if row is None:
+                    cur.execute(
+                        """
+                        SELECT id, from_name, from_address, smtp_host, smtp_port, smtp_use_tls,
+                               smtp_user, smtp_password_encrypted, is_default
+                        FROM email_sending_accounts
+                        ORDER BY id ASC
+                        LIMIT 1
+                        """
+                    )
+                    row = cur.fetchone()
+        return _normalize_account(row)
 
-
-def create_sending_account(
-    conn_factory: ConnFactory,
-    *,
-    from_name: str,
-    from_address: str,
-    smtp_host: str,
-    smtp_port: int,
-    smtp_use_tls: bool,
-    smtp_user: str,
-    smtp_password_encrypted: str,
-    is_default: bool,
-) -> SendingAccountRow:
-    with conn_factory() as conn:
-        with conn.cursor() as cur:
-            if is_default:
-                cur.execute("UPDATE email_sending_accounts SET is_default = FALSE")
-            cur.execute(
-                """
-                INSERT INTO email_sending_accounts (
-                    from_name, from_address, smtp_host, smtp_port, smtp_use_tls,
-                    smtp_user, smtp_password_encrypted, is_default
-                )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                """,
-                (
-                    from_name,
-                    from_address,
-                    smtp_host,
-                    smtp_port,
-                    smtp_use_tls,
-                    smtp_user,
-                    smtp_password_encrypted,
-                    is_default,
-                ),
-            )
-            account_id = cur.lastrowid
-            account = _select_account_by_id(cur, account_id)
-        conn.commit()
-    if account is None:
-        raise RuntimeError("created sending account could not be loaded")
-    return account
-
-
-def update_sending_account(
-    conn_factory: ConnFactory,
-    *,
-    account_id: int,
-    updates: dict[str, object],
-    smtp_password_encrypted: str | None = None,
-) -> SendingAccountRow | None:
-    allowed_fields = {
-        "from_name",
-        "from_address",
-        "smtp_host",
-        "smtp_port",
-        "smtp_use_tls",
-        "smtp_user",
-        "is_default",
-    }
-    set_values = {key: value for key, value in updates.items() if key in allowed_fields}
-    if smtp_password_encrypted is not None:
-        set_values["smtp_password_encrypted"] = smtp_password_encrypted
-
-    with conn_factory() as conn:
-        with conn.cursor() as cur:
-            if set_values.get("is_default") is True:
-                cur.execute("UPDATE email_sending_accounts SET is_default = FALSE")
-            if set_values:
-                assignments = ", ".join(f"{key} = %s" for key in set_values)
+    def create(
+        self,
+        *,
+        from_name: str,
+        from_address: str,
+        smtp_host: str,
+        smtp_port: int,
+        smtp_use_tls: bool,
+        smtp_user: str,
+        smtp_password_encrypted: str,
+        is_default: bool,
+    ) -> SendingAccountRow:
+        with self._conn_factory() as conn:
+            with conn.cursor() as cur:
+                if is_default:
+                    cur.execute("UPDATE email_sending_accounts SET is_default = FALSE")
                 cur.execute(
-                    f"UPDATE email_sending_accounts SET {assignments} WHERE id = %s",
-                    (*set_values.values(), account_id),
+                    """
+                    INSERT INTO email_sending_accounts (
+                        from_name, from_address, smtp_host, smtp_port, smtp_use_tls,
+                        smtp_user, smtp_password_encrypted, is_default
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    """,
+                    (
+                        from_name,
+                        from_address,
+                        smtp_host,
+                        smtp_port,
+                        smtp_use_tls,
+                        smtp_user,
+                        smtp_password_encrypted,
+                        is_default,
+                    ),
                 )
-            account = _select_account_by_id(cur, account_id)
-        conn.commit()
-    return account
+                account_id = cur.lastrowid
+                account = _select_account_by_id(cur, account_id)
+            conn.commit()
+        if account is None:
+            raise RuntimeError("created sending account could not be loaded")
+        return account
 
+    def update(
+        self,
+        *,
+        account_id: int,
+        updates: dict[str, object],
+        smtp_password_encrypted: str | None = None,
+    ) -> SendingAccountRow | None:
+        allowed_fields = {
+            "from_name",
+            "from_address",
+            "smtp_host",
+            "smtp_port",
+            "smtp_use_tls",
+            "smtp_user",
+            "is_default",
+        }
+        set_values = {key: value for key, value in updates.items() if key in allowed_fields}
+        if smtp_password_encrypted is not None:
+            set_values["smtp_password_encrypted"] = smtp_password_encrypted
 
-def set_default_sending_account(conn_factory: ConnFactory, *, account_id: int) -> SendingAccountRow | None:
-    with conn_factory() as conn:
-        with conn.cursor() as cur:
-            account = _select_account_by_id(cur, account_id)
-            if account is None:
-                return None
-            cur.execute("UPDATE email_sending_accounts SET is_default = FALSE")
-            cur.execute("UPDATE email_sending_accounts SET is_default = TRUE WHERE id = %s", (account_id,))
-            account = _select_account_by_id(cur, account_id)
-        conn.commit()
-    return account
+        with self._conn_factory() as conn:
+            with conn.cursor() as cur:
+                if set_values.get("is_default") is True:
+                    cur.execute("UPDATE email_sending_accounts SET is_default = FALSE")
+                if set_values:
+                    assignments = ", ".join(f"{key} = %s" for key in set_values)
+                    cur.execute(
+                        f"UPDATE email_sending_accounts SET {assignments} WHERE id = %s",
+                        (*set_values.values(), account_id),
+                    )
+                account = _select_account_by_id(cur, account_id)
+            conn.commit()
+        return account
 
+    def set_default(self, account_id: int) -> SendingAccountRow | None:
+        with self._conn_factory() as conn:
+            with conn.cursor() as cur:
+                account = _select_account_by_id(cur, account_id)
+                if account is None:
+                    return None
+                cur.execute("UPDATE email_sending_accounts SET is_default = FALSE")
+                cur.execute("UPDATE email_sending_accounts SET is_default = TRUE WHERE id = %s", (account_id,))
+                account = _select_account_by_id(cur, account_id)
+            conn.commit()
+        return account
 
-def delete_sending_account(conn_factory: ConnFactory, *, account_id: int) -> bool:
-    with conn_factory() as conn:
-        with conn.cursor() as cur:
-            cur.execute("DELETE FROM email_sending_accounts WHERE id = %s", (account_id,))
-            deleted = cur.rowcount > 0
-        conn.commit()
-    return deleted
-
+    def delete(self, account_id: int) -> bool:
+        with self._conn_factory() as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM email_sending_accounts WHERE id = %s", (account_id,))
+                deleted = cur.rowcount > 0
+            conn.commit()
+        return deleted
 
 

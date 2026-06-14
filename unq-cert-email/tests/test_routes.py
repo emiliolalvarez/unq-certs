@@ -29,7 +29,9 @@ class TestSendingAccounts:
             "smtp_password_encrypted": "encrypted-token",
             "is_default": True,
         }
-        with patch("unq_cert_email.routes.create_sending_account", return_value=created_account) as create:
+        repository = MagicMock()
+        repository.create.return_value = created_account
+        with patch("unq_cert_email.routes.SendingAccountRepository", return_value=repository):
             resp = await client.post(
                 "/v1/email/sending-accounts",
                 json={
@@ -58,7 +60,7 @@ class TestSendingAccounts:
             "is_default": True,
         }
         assert "smtp_password" not in data
-        assert create.call_args.kwargs["smtp_password_encrypted"] != "plain-secret"
+        assert repository.create.call_args.kwargs["smtp_password_encrypted"] != "plain-secret"
 
     async def test_list_accounts_hides_encrypted_password(self, client: AsyncClient) -> None:
         rows = [
@@ -74,7 +76,9 @@ class TestSendingAccounts:
                 "is_default": 0,
             }
         ]
-        with patch("unq_cert_email.routes.list_sending_accounts", return_value=rows):
+        repository = MagicMock()
+        repository.list.return_value = rows
+        with patch("unq_cert_email.routes.SendingAccountRepository", return_value=repository):
             resp = await client.get("/v1/email/sending-accounts")
 
         assert resp.status_code == 200
@@ -104,7 +108,9 @@ class TestSendingAccounts:
             "smtp_password_encrypted": "old-encrypted-token",
             "is_default": False,
         }
-        with patch("unq_cert_email.routes.update_sending_account", return_value=updated_account) as update:
+        repository = MagicMock()
+        repository.update.return_value = updated_account
+        with patch("unq_cert_email.routes.SendingAccountRepository", return_value=repository):
             resp = await client.put(
                 "/v1/email/sending-accounts/2",
                 json={"from_name": "UNQ Updated", "smtp_port": 465},
@@ -112,8 +118,8 @@ class TestSendingAccounts:
 
         assert resp.status_code == 200
         assert resp.json()["smtp_password_set"] is True
-        assert update.call_args.kwargs["smtp_password_encrypted"] is None
-        assert update.call_args.kwargs["updates"] == {"from_name": "UNQ Updated", "smtp_port": 465}
+        assert repository.update.call_args.kwargs["smtp_password_encrypted"] is None
+        assert repository.update.call_args.kwargs["updates"] == {"from_name": "UNQ Updated", "smtp_port": 465}
 
     async def test_set_default_clears_other_defaults(self, client: AsyncClient) -> None:
         default_account = {
@@ -127,20 +133,24 @@ class TestSendingAccounts:
             "smtp_password_encrypted": "encrypted-token",
             "is_default": True,
         }
-        with patch("unq_cert_email.routes.set_default_sending_account", return_value=default_account) as set_default:
+        repository = MagicMock()
+        repository.set_default.return_value = default_account
+        with patch("unq_cert_email.routes.SendingAccountRepository", return_value=repository):
             resp = await client.post("/v1/email/sending-accounts/3/default")
 
         assert resp.status_code == 200
         assert resp.json()["is_default"] is True
-        assert set_default.call_args.kwargs["account_id"] == 3
+        repository.set_default.assert_called_once_with(3)
 
     async def test_delete_account_returns_no_content_without_replacement_default(self, client: AsyncClient) -> None:
-        with patch("unq_cert_email.routes.delete_sending_account", return_value=True) as delete:
+        repository = MagicMock()
+        repository.delete.return_value = True
+        with patch("unq_cert_email.routes.SendingAccountRepository", return_value=repository):
             resp = await client.delete("/v1/email/sending-accounts/4")
 
         assert resp.status_code == 204
         assert resp.content == b""
-        assert delete.call_args.kwargs["account_id"] == 4
+        repository.delete.assert_called_once_with(4)
 
 
 class TestPostSend:
@@ -163,7 +173,9 @@ class TestPostSend:
             "smtp_password_encrypted": "encrypted-secret",
             "is_default": False,
         }
-        with patch("unq_cert_email.routes.get_sending_account", return_value=account):
+        repository = MagicMock()
+        repository.get.return_value = account
+        with patch("unq_cert_email.routes.SendingAccountRepository", return_value=repository):
             resp = await client.post(
                 "/v1/email/send",
                 json={
@@ -200,7 +212,9 @@ class TestPostSend:
             "smtp_password_encrypted": "encrypted-default",
             "is_default": True,
         }
-        with patch("unq_cert_email.routes.get_default_sending_account", return_value=default_account):
+        repository = MagicMock()
+        repository.get_default.return_value = default_account
+        with patch("unq_cert_email.routes.SendingAccountRepository", return_value=repository):
             resp = await client.post(
                 "/v1/email/send",
                 json={"to": "alumno@test.com", "subject": "Test", "body": "Hello"},
@@ -211,7 +225,9 @@ class TestPostSend:
         assert published["sending_account_id"] == 7
 
     async def test_rejects_unknown_explicit_sending_account(self, client: AsyncClient) -> None:
-        with patch("unq_cert_email.routes.get_sending_account", return_value=None):
+        repository = MagicMock()
+        repository.get.return_value = None
+        with patch("unq_cert_email.routes.SendingAccountRepository", return_value=repository):
             resp = await client.post(
                 "/v1/email/send",
                 json={

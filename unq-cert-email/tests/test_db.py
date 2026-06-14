@@ -52,8 +52,7 @@ def test_create_sending_account_clears_existing_default_before_insert() -> None:
     }
     conn_factory.return_value = conn
 
-    account = db.create_sending_account(
-        conn_factory,
+    account = db.SendingAccountRepository(conn_factory).create(
         from_name="UNQ",
         from_address="certs@unq.edu.ar",
         smtp_host="smtp.unq.edu.ar",
@@ -88,8 +87,7 @@ def test_update_sending_account_preserves_password_when_omitted() -> None:
     }
     conn_factory.return_value = conn
 
-    account = db.update_sending_account(
-        conn_factory,
+    account = db.SendingAccountRepository(conn_factory).update(
         account_id=7,
         updates={"smtp_port": 465},
         smtp_password_encrypted=None,
@@ -107,7 +105,7 @@ def test_get_default_sending_account_falls_back_to_first_account() -> None:
     cur.fetchone.side_effect = [None, {"id": 3, "is_default": 0, "smtp_password_encrypted": "token"}]
     conn_factory.return_value = conn
 
-    account = db.get_default_sending_account(conn_factory)
+    account = db.SendingAccountRepository(conn_factory).get_default()
 
     executed_sql = [c.args[0] for c in cur.execute.call_args_list]
     assert "WHERE is_default = TRUE" in executed_sql[0]
@@ -123,7 +121,7 @@ def test_delete_sending_account_does_not_require_replacement_default() -> None:
     cur.rowcount = 1
     conn_factory.return_value = conn
 
-    deleted = db.delete_sending_account(conn_factory, account_id=5)
+    deleted = db.SendingAccountRepository(conn_factory).delete(account_id=5)
 
     executed_sql = [c.args[0] for c in cur.execute.call_args_list]
     assert executed_sql == ["DELETE FROM email_sending_accounts WHERE id = %s"]

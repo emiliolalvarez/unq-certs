@@ -8,15 +8,7 @@ from fastapi import APIRouter, HTTPException, Request, Response, status
 from pydantic import BaseModel, EmailStr
 
 from . import crypto as _crypto
-from .db import (
-    create_sending_account,
-    delete_sending_account,
-    get_default_sending_account,
-    get_sending_account,
-    list_sending_accounts,
-    set_default_sending_account,
-    update_sending_account,
-)
+from .db import ConnFactory, SendingAccountRepository
 from .mailer import Attachment
 
 logger = logging.getLogger(__name__)
@@ -96,9 +88,14 @@ def _account_view(row: dict[str, object]) -> SendingAccountView:
     )
 
 
-def _resolve_sending_account_id(conn_factory, requested_id: int | None) -> int:
+def _sending_account_repository(request: Request) -> SendingAccountRepository:
+    return SendingAccountRepository(request.app.state.conn_factory)
+
+
+def _resolve_sending_account_id(conn_factory: ConnFactory, requested_id: int | None) -> int:
+    repository = SendingAccountRepository(conn_factory)
     if requested_id is not None:
-        account = get_sending_account(conn_factory, requested_id)
+        account = repository.get(requested_id)
         if account is None:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -106,7 +103,7 @@ def _resolve_sending_account_id(conn_factory, requested_id: int | None) -> int:
             )
         return int(account["id"])
 
-    account = get_default_sending_account(conn_factory)
+    account = repository.get_default()
     if account is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -120,7 +117,7 @@ def _resolve_sending_account_id(conn_factory, requested_id: int | None) -> int:
 
 @router.get("/v1/email/sending-accounts", response_model=list[SendingAccountView])
 async def get_sending_accounts(request: Request) -> list[SendingAccountView]:
-    rows = list_sending_accounts(request.app.state.conn_factory)
+    rows = _sending_account_repository(request).list()
     return [_account_view(row) for row in rows]
 
 
@@ -137,8 +134,7 @@ async def post_sending_account(
         body.smtp_password,
         request.app.state.settings.auth_secret,
     )
-    account = create_sending_account(
-        request.app.state.conn_factory,
+    account = _sending_account_repository(request).create(
         from_name=body.from_name,
         from_address=str(body.from_address),
         smtp_host=body.smtp_host,
@@ -153,7 +149,7 @@ async def post_sending_account(
 
 @router.get("/v1/email/sending-accounts/{account_id}", response_model=SendingAccountView)
 async def get_sending_account_by_id(account_id: int, request: Request) -> SendingAccountView:
-    account = get_sending_account(request.app.state.conn_factory, account_id)
+    account = _sending_account_repository(request).get(account_id)
     if account is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sending account not found")
     return _account_view(account)
@@ -174,8 +170,7 @@ async def put_sending_account(
             body.smtp_password,
             request.app.state.settings.auth_secret,
         )
-    account = update_sending_account(
-        request.app.state.conn_factory,
+    account = _sending_account_repository(request).update(
         account_id=account_id,
         updates=updates,
         smtp_password_encrypted=encrypted_password,
@@ -187,7 +182,7 @@ async def put_sending_account(
 
 @router.delete("/v1/email/sending-accounts/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def remove_sending_account(account_id: int, request: Request) -> Response:
-    deleted = delete_sending_account(request.app.state.conn_factory, account_id=account_id)
+    deleted = _sending_account_repository(request).delete(account_id)
     if not deleted:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sending account not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -195,7 +190,7 @@ async def remove_sending_account(account_id: int, request: Request) -> Response:
 
 @router.post("/v1/email/sending-accounts/{account_id}/default", response_model=SendingAccountView)
 async def make_default_sending_account(account_id: int, request: Request) -> SendingAccountView:
-    account = set_default_sending_account(request.app.state.conn_factory, account_id=account_id)
+    account = _sending_account_repository(request).set_default(account_id)
     if account is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sending account not found")
     return _account_view(account)

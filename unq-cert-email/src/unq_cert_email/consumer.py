@@ -9,7 +9,7 @@ import aio_pika
 
 from . import crypto as _crypto
 from .config import EmailServiceSettings
-from .db import get_default_sending_account, get_sending_account
+from .db import SendingAccountRepository
 from .mailer import Attachment, EmailCommand, SmtpSettings, send_email
 
 logger = logging.getLogger(__name__)
@@ -160,10 +160,11 @@ class EmailConsumer:
         )
 
     def _resolve_smtp_settings(self, sending_account_id: int | None) -> SmtpSettings:
+        repository = SendingAccountRepository(self._conn_factory)
         if sending_account_id is None:
-            account = get_default_sending_account(self._conn_factory)
+            account = repository.get_default()
         else:
-            account = get_sending_account(self._conn_factory, int(sending_account_id))
+            account = repository.get(int(sending_account_id))
 
         if account is None:
             raise SendingAccountUnavailable("Sending account is not configured")
