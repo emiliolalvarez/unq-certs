@@ -388,7 +388,8 @@ El archivo `.env` contiene exclusivamente **valores secretos o de entorno local*
 | `MYSQL_DATABASE` | Nombre de base de datos | `unq_certificates` |
 | `MYSQL_USER` | Usuario MySQL no-root | `unq` |
 | `MYSQL_PASSWORD` | Password MySQL no-root | `unq_password` |
-| `UNQ_EMAIL_RABBITMQ_URL` | Conexión AMQP para el email service | `amqp://unq:unq_password@unq-cert-rabbitmq:5672/` |
+| `UNQ_EMAIL_RABBITMQ_USER` | Usuario RabbitMQ para email service (con rabbitmq.host en YAML) | `unq` |
+| `UNQ_EMAIL_RABBITMQ_PASSWORD` | Password RabbitMQ para email service | `unq_password` |
 | `UNQ_EMAIL_MYSQL_PASSWORD` | Password MySQL para email service | `unq_password` |
 
 > **Solo valores secretos** van en `.env`. Configuración estructural (puertos, hosts, cadenas) va en `config.yml`.

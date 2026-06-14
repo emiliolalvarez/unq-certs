@@ -34,13 +34,17 @@
 ## Configuration
 
 ### Env (prefix `UNQ_EMAIL_`):
-- `UNQ_EMAIL_RABBITMQ_URL` — AMQP URL with credentials (e.g. `amqp://unq:pass@host:5672/`)
+- `UNQ_EMAIL_RABBITMQ_USER` — RabbitMQ username (default: `guest`)
+- `UNQ_EMAIL_RABBITMQ_PASSWORD` — RabbitMQ password (default: `guest`)
 - `UNQ_EMAIL_MYSQL_PASSWORD` — MySQL password
 - `UNQ_EMAIL_AUTH_SECRET` — shared secret for Fernet key derivation (same as `UNQ_AUTH_SECRET`)
+- `UNQ_EMAIL_RABBITMQ_URL` — (optional) full AMQP URL override, wins over host + user/password combo
 - `UNQ_CONFIG_PATH` — path to config.yml
 
 ### YAML (config.yml):
 - `mysql`: host, port, db, user (password via env)
+- `rabbitmq.host`: RabbitMQ host:port (e.g. `unq-cert-rabbitmq:5672`). Combined with env credentials to build AMQP URL
+- `rabbitmq.email_queue`: queue name for async sending (default: `email_send`)
 
 **No SMTP defaults in config.** All SMTP settings (host, port, TLS, credentials, from address/name) are stored per-account in the DB.
 
@@ -106,7 +110,9 @@ docker run --rm -v "$PWD/unq-cert-email:/app" -w /app python:3.11-slim bash -c \
 ## Non-obvious
 
 - Env prefix is `UNQ_EMAIL_`. The `UNQ_AUTH_SECRET` var is mapped via compose to `UNQ_EMAIL_AUTH_SECRET`
-- No `email:` section in config.yml — the email service reads only the `mysql:` section for DB connection
+- RabbitMQ URL is NOT hardcoded. It's built from `rabbitmq.host` (YAML) + `UNQ_EMAIL_RABBITMQ_USER`/`_PASSWORD` (env). Can be overridden entirely with `UNQ_EMAIL_RABBITMQ_URL`
+- Falls back to `RABBITMQ_USER`/`RABBITMQ_PASSWORD` env vars if `UNQ_EMAIL_RABBITMQ_USER`/`_PASSWORD` are not set (for shared env setups)
+- No `email:` section in config.yml — the email service reads `mysql:` section for DB connection and `rabbitmq.email_queue` for the queue name
 - The queue name is `email_send`; failed messages go to `email_send_failed` (auto-derived)
 - Default account fallback to first-created account happens in `get_default_sending_account()` DB helper, not in the route layer
 - Consumers use `asyncio.to_thread()` for `send_email()` — SMTP is synchronous

@@ -154,7 +154,8 @@ services:
     environment:
       UNQ_CONFIG_PATH: "/config/config.yml"
       UNQ_EMAIL_MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
-      UNQ_EMAIL_RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@unq-cert-rabbitmq:5672/"
+      UNQ_EMAIL_RABBITMQ_USER: "${RABBITMQ_USER}"
+      UNQ_EMAIL_RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
       UNQ_EMAIL_AUTH_SECRET: "${UNQ_AUTH_SECRET}"
     volumes:
       - ./config.yml:/config/config.yml:ro

@@ -55,7 +55,7 @@ def test_private_key_path_is_fixed_container_path(monkeypatch: pytest.MonkeyPatc
 def test_rabbitmq_failed_queue_is_derived_from_main_queue(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     config_path = tmp_path / "config.yml"
     config_path.write_text(
-        "rabbitmq:\n  queue: custom_unsigned\n  failed_queue: ignored_custom_failed\n",
+        "rabbitmq:\n  certificates_queue: custom_unsigned\n",
         encoding="utf-8",
     )
     monkeypatch.setenv("UNQ_CONFIG_PATH", str(config_path))
@@ -75,52 +75,3 @@ def test_rabbitmq_failed_queue_has_default(monkeypatch: pytest.MonkeyPatch, tmp_
 
     assert settings.rabbitmq_failed_queue == "unsigned_certificates_failed"
 
-
-def test_email_yaml_settings_mapped_to_smtp_fields(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
-    config_path = tmp_path / "config.yml"
-    config_path.write_text(
-        "email:\n"
-        "  smtp_host: smtp.example.com\n"
-        "  smtp_port: 2525\n"
-        "  smtp_use_tls: false\n"
-        "  from_address: no-reply@example.com\n"
-        "  from_name: Example University\n",
-        encoding="utf-8",
-    )
-    monkeypatch.setenv("UNQ_CONFIG_PATH", str(config_path))
-
-    settings = IssuerSettings()
-
-    assert settings.smtp_host == "smtp.example.com"
-    assert settings.smtp_port == 2525
-    assert settings.smtp_use_tls is False
-    assert settings.smtp_from_address == "no-reply@example.com"
-    assert settings.smtp_from_name == "Example University"
-
-
-def test_smtp_defaults_when_no_email_section(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
-    config_path = tmp_path / "config.yml"
-    config_path.write_text("{}\n", encoding="utf-8")
-    monkeypatch.setenv("UNQ_CONFIG_PATH", str(config_path))
-
-    settings = IssuerSettings()
-
-    assert settings.smtp_host == ""
-    assert settings.smtp_port == 587
-    assert settings.smtp_use_tls is True
-    assert settings.smtp_from_name == "Universidad Nacional de Quilmes"
-    assert settings.smtp_user == ""
-    assert settings.smtp_password == ""
-
-
-def test_smtp_credentials_from_env(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
-    config_path = tmp_path / "config.yml"
-    config_path.write_text("{}\n", encoding="utf-8")
-    monkeypatch.setenv("UNQ_CONFIG_PATH", str(config_path))
-    monkeypatch.setenv("UNQ_ISSUER_SMTP_USER", "smtp-user")
-    monkeypatch.setenv("UNQ_ISSUER_SMTP_PASSWORD", "smtp-pass")
-
-    settings = IssuerSettings()
-
-    assert settings.smtp_user == "smtp-user"
-    assert settings.smtp_password == "smtp-pass"

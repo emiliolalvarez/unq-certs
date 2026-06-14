@@ -46,7 +46,9 @@ auth:
   port: 8010
 
 rabbitmq:
-  queue: "unsigned_certificates"
+  host: "unq-cert-rabbitmq:5672"
+  certificates_queue: "unsigned_certificates"
+  email_queue: "email_send"
 
 mysql:
   host: "unq-cert-mysql"

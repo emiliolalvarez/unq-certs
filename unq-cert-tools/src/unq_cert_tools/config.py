@@ -29,8 +29,8 @@ def _tools_yaml_settings() -> dict[str, Any]:
     out = {**tools}
     if "url" in rabbitmq:
         out["rabbitmq_url"] = rabbitmq["url"]
-    if "queue" in rabbitmq:
-        out["rabbitmq_queue"] = rabbitmq["queue"]
+    if "certificates_queue" in rabbitmq:
+        out["rabbitmq_queue"] = rabbitmq["certificates_queue"]
     return out
 
 

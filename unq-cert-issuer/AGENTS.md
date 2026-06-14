@@ -37,7 +37,7 @@
 ### config.yml:
 - `blockchain`: rpc_url, chain, chain_id, issuing_address, verification_method, rpc_headers
 - `issuer`: verifier_base_url, revocation_list_capacity, revocation_base_url
-- `rabbitmq`: queue
+- `rabbitmq`: certificates_queue
 - `mysql`: host, port, db, user
 
 ### Env (prefix `UNQ_ISSUER_`):

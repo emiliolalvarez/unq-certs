@@ -23,13 +23,23 @@ def _load_stack_config() -> dict[str, Any]:
     return data
 
 
-def _mysql_yaml_settings() -> dict[str, Any]:
+def _yaml_settings() -> dict[str, Any]:
     data = _load_stack_config()
-    mysql = data.get("mysql", {}) or {}
     out: dict[str, Any] = {}
+
+    mysql = data.get("mysql", {}) or {}
     for key in ("host", "port", "db", "user", "password"):
         if key in mysql:
             out[f"mysql_{key}"] = mysql[key]
+
+    rabbitmq = data.get("rabbitmq", {}) or {}
+    if "email_queue" in rabbitmq:
+        out["email_queue"] = rabbitmq["email_queue"]
+    if "host" in rabbitmq:
+        user = os.environ.get("UNQ_EMAIL_RABBITMQ_USER", os.environ.get("RABBITMQ_USER", "guest"))
+        password = os.environ.get("UNQ_EMAIL_RABBITMQ_PASSWORD", os.environ.get("RABBITMQ_PASSWORD", "guest"))
+        out["rabbitmq_url"] = f"amqp://{user}:{password}@{rabbitmq['host']}/"
+
     return out
 
 
@@ -47,8 +57,8 @@ class EmailServiceSettings(BaseSettings):
     # Shared secret (UNQ_AUTH_SECRET) for Fernet encryption
     auth_secret: str = Field(default="change-me-in-production")
 
-    # RabbitMQ
-    rabbitmq_url: str = "amqp://guest:guest@localhost:5672/"
+    # RabbitMQ — derived from rabbitmq.host (YAML) + env credentials; override with UNQ_EMAIL_RABBITMQ_URL
+    rabbitmq_url: str = ""
     email_queue: str = "email_send"
 
     model_config = {"env_prefix": "UNQ_EMAIL_", "env_file": ".env", "env_file_encoding": "utf-8"}
@@ -62,4 +72,4 @@ class EmailServiceSettings(BaseSettings):
         dotenv_settings: PydanticBaseSettingsSource,
         file_secret_settings: PydanticBaseSettingsSource,
     ):
-        return init_settings, env_settings, _mysql_yaml_settings, dotenv_settings, file_secret_settings
+        return init_settings, env_settings, _yaml_settings, dotenv_settings, file_secret_settings
