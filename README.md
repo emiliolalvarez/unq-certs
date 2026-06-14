@@ -17,6 +17,7 @@
   - [unq-cert-microsite](#unq-cert-microsite)
   - [unq-cert-auth](#unq-cert-auth)
   - [unq-cert-tools](#unq-cert-tools)
+  - [unq-cert-email](#unq-cert-email)
   - [unq-cert-issuer](#unq-cert-issuer)
   - [unq-cert-rabbitmq](#unq-cert-rabbitmq)
   - [unq-cert-verifier](#unq-cert-verifier)
@@ -40,6 +41,7 @@
 - [API Definition](#api-definition)
   - [unq-did-resolver (8003)](#unq-did-resolver-8003)
   - [unq-cert-tools (8004)](#unq-cert-tools-8004)
+  - [unq-cert-email (8011)](#unq-cert-email-8011)
   - [unq-cert-issuer (8005)](#unq-cert-issuer-8005)
   - [unq-cert-verifier (8006)](#unq-cert-verifier-8006)
   - [unq-cert-auth (8010)](#unq-cert-auth-8010)
@@ -57,7 +59,7 @@
 
 ## Introducción
 
-**UNQ-Cert** es un sistema de emisión, verificación y gestión de **credenciales académicas en blockchain** (Blockcerts v3) desarrollado por la Universidad Nacional de Quilmes. Permite generar certificados digitales firmados criptográficamente, anclarlos en redes Ethereum/BFA, y revocarlos de ser necesario.
+**UNQ-Cert** es un sistema de emisión, verificación, gestión y **envío por email** de **credenciales académicas en blockchain** (Blockcerts v3) desarrollado por la Universidad Nacional de Quilmes. Permite generar certificados digitales firmados criptográficamente, anclarlos en redes Ethereum/BFA, revocarlos de ser necesario, y enviarlos por correo electrónico.
 
 El stack corre 100% en Docker Compose y expone un microsite como punto de entrada HTTPS.
 
@@ -75,7 +77,8 @@ El sistema cubre el ciclo de vida completo de una credencial Blockcerts v3:
 | **Revocación** | Marcar certificados como revocados mediante StatusList2021               |
 | **Microsite** | Portal web SPA con panel de administración y explorador de transacciones |
 | **DID:web** | Resolución de identidad descentralizada mediante did:web                 |
-| **Autenticación** | Login JWT, roles admin/usuario, authentication request                   |
+| **Autenticación** | Login JWT, roles admin/usuario, authentication request |
+| **Envío de emails** | Cuentas SMTP múltiples, Fernet-encrypted, envío async por RabbitMQ |
 
 ---
 
@@ -98,6 +101,8 @@ El sistema cubre el ciclo de vida completo de una credencial Blockcerts v3:
   │  ┌─────────────────────────────────────┐                │
   │  │  /v1/auth/*                         │──→ unq-cert-auth:8010
   │  ├─────────────────────────────────────┤                │
+  │  │  /v1/email/*                        │──→ unq-cert-email:8011 (HTTP)
+  │  ├─────────────────────────────────────┤                │
   │  │  /v1/templates                      │──→ unq-cert-tools:8004 (HTTPS)
   │  │  /v1/certificates/batch             │                │
   │  ├─────────────────────────────────────┤                │
@@ -115,18 +120,28 @@ El sistema cubre el ciclo de vida completo de una credencial Blockcerts v3:
            │                                        │
            ▼                                        ▼
   ┌─────────────────────────────────┐       ┌───────────────────┐
-  │  RabbitMQ                       │       │  MySQL :3306      │
-  │  :5672                          │       │  ┌────────────┐   │
-  │                                 │       │  │ users      │   │
-  │  unsigned_certificates          │       │  │ issued_    │   │
-  │  unsigned_certificates_failed   │       │  │ certs      │   │
-  │                                 │       │  │ status_    │   │
-  │                                 │   ┌───│  │ lists      │   │
-  └──────┬──────────────────────────┘   │   └───────────────────┘
-         │                      │       │
-         ▼                      ▼       ▼
-  ┌──────────────────────────────────────────┐
-  │           unq-cert-issuer                │
+   │  RabbitMQ                       │       │  MySQL :3306      │
+   │  :5672                          │       │  ┌────────────┐   │
+   │                                 │       │  │ users      │   │
+   │  unsigned_certificates          │       │  │ issued_    │   │
+   │  unsigned_certificates_failed   │       │  │ certs      │   │
+   │  email_send                     │       │  │ status_    │   │
+   │  email_send_failed              │       │  │ lists      │   │
+   │                                 │       │  │ email_     │   │
+   │                                 │   ┌───│  │ sending_   │   │
+   │                                 │   │   │  │ accounts   │   │
+   └──────┬──────────────────────────┘   │   └───────────────────┘
+          │             │                │
+          │             ▼                ▼
+          │   ┌──────────────────────────────────┐
+          │   │        unq-cert-email            │
+          │   │  CRUD cuentas SMTP               │
+          │   │  Consumer async para envío       │
+          │   └────────────────┬─────────────────┘
+          │                    │
+          ▼                    ▼
+   ┌──────────────────────────────────────────┐
+   │           unq-cert-issuer                │
   │  Pipeline: Canonicalize → Hash → Merkle  │
   │  → EnsureBalance → CreateTx → SignTx     │
   │  → Broadcast → WaitConfirm → Proofs      │
@@ -148,6 +163,7 @@ El sistema cubre el ciclo de vida completo de una credencial Blockcerts v3:
 | `unq-cert-microsite` | build `:8007` | nginx + React SPA | ✅ Sí | Portal web, proxy inverso, auth_request |
 | `unq-cert-auth` | build `:8010` (int) | Python FastAPI | ❌ No | Autenticación JWT, CRUD usuarios |
 | `unq-cert-tools` | build `:8004` | Python FastAPI | ✅ Sí | Generación de certificados unsigned |
+| `unq-cert-email` | build `:8011` | Python FastAPI | ❌ No | Gestión de cuentas SMTP, envío de emails async |
 | `unq-cert-issuer` | build `:8005` | Python FastAPI | ✅ Sí | Firma blockchain, pipeline emisión |
 | `unq-cert-verifier` | build `:8006` | Python FastAPI | ✅ Sí | Verificación en 15 pasos |
 | `unq-did-resolver` | build `:8003` | Node Express | ✅ Sí | Resolución did:web |
@@ -206,6 +222,25 @@ El sistema cubre el ciclo de vida completo de una credencial Blockcerts v3:
 **Dependencias**: RabbitMQ, templates/ (filesystem), schemas/ (filesystem)
 
 > 📖 Para entender la estructura completa de un certificado Blockcerts v3 — incluyendo versiones, `@context`, `proof`, `credentialStatus`, JSON Schema de validación, y el formato de `proofValue` — ver [`docs/blockcerts-document-structure.md`](docs/blockcerts-document-structure.md).
+
+### unq-cert-email
+
+**Rol**: Gestión de cuentas SMTP y envío de emails. CRUD de cuentas de envío con passwords Fernet-encrypted, consumidor async que envía emails via RabbitMQ.
+
+**Puerto**: 8011 (HTTP — solo red interna, no expuesto)
+
+**Arquitectura**:
+- CRUD completo de cuentas SMTP (`email_sending_accounts` table): crear, listar, obtener, actualizar, eliminar, establecer por defecto
+- Passwords encriptados con Fernet (derived key from `UNQ_AUTH_SECRET`)
+- Fallback a primera cuenta cuando se elimina la default
+- `POST /v1/email/send` publica a RabbitMQ (cola `email_send`) y retorna 202
+- Consumer async con hasta 3 reintentos, fallo terminal si la cuenta referenciada se eliminó
+- Sin defaults SMTP en config — toda la configuración vive en las cuentas de la DB
+- No requiere `requirements.lock` (dependencias resueltas frescas)
+
+**Dependencias**: MySQL (`email_sending_accounts` table), RabbitMQ (cola `email_send`)
+
+**Endpoints**: 8 rutas REST (`/health`, `/v1/email/sending-accounts/*`, `/v1/email/send`)
 
 ### unq-cert-issuer
 
@@ -353,6 +388,8 @@ El archivo `.env` contiene exclusivamente **valores secretos o de entorno local*
 | `MYSQL_DATABASE` | Nombre de base de datos | `unq_certificates` |
 | `MYSQL_USER` | Usuario MySQL no-root | `unq` |
 | `MYSQL_PASSWORD` | Password MySQL no-root | `unq_password` |
+| `UNQ_EMAIL_RABBITMQ_URL` | Conexión AMQP para el email service | `amqp://unq:unq_password@unq-cert-rabbitmq:5672/` |
+| `UNQ_EMAIL_MYSQL_PASSWORD` | Password MySQL para email service | `unq_password` |
 
 > **Solo valores secretos** van en `.env`. Configuración estructural (puertos, hosts, cadenas) va en `config.yml`.
 
@@ -610,6 +647,21 @@ Generación de certificados unsigned.
 | `POST` | `/v1/certificates/unsigned` | 🔒 Interno | Generar certificado unsigned (sync, respuesta directa) |
 | `POST` | `/v1/certificates/batch` | 🔒 Interno | Generar + encolar a RabbitMQ (async) |
 
+### unq-cert-email (8011)
+
+Gestión de cuentas SMTP y envío de emails.
+
+| Método | Ruta | Acceso | Descripción |
+|--------|------|--------|-------------|
+| `GET` | `/health` | 🔓 Público | Healthcheck |
+| `GET` | `/v1/email/sending-accounts` | 🔒 Admin | Listar cuentas de envío |
+| `POST` | `/v1/email/sending-accounts` | 🔒 Admin | Crear cuenta de envío |
+| `GET` | `/v1/email/sending-accounts/{id}` | 🔒 Admin | Obtener cuenta por ID |
+| `PUT` | `/v1/email/sending-accounts/{id}` | 🔒 Admin | Actualizar cuenta |
+| `DELETE` | `/v1/email/sending-accounts/{id}` | 🔒 Admin | Eliminar cuenta |
+| `POST` | `/v1/email/sending-accounts/{id}/default` | 🔒 Admin | Establecer como default |
+| `POST` | `/v1/email/send` | 🔒 Admin | Encolar email para envío async |
+
 ### unq-cert-issuer (8005)
 
 Firma blockchain y gestión de certificados emitidos.
@@ -665,6 +717,7 @@ El microsite NO expone endpoints propios. nginx actúa como proxy inverso y gate
 | `/.well-known/did.json` | Archivo local (`/did-files/did.json`) | ❌ No |
 | `/issuer-profile.json` | Archivo local (`/did-files/issuer-profile.json`) | ❌ No |
 | `/v1/auth/*` | `unq-cert-auth:8010` | ❌ No |
+| `/v1/email/*` | `unq-cert-email:8011` | ✅ Sí |
 | `/v1/templates` | `unq-cert-tools:8004` | ✅ Sí |
 | `/v1/certificates/batch` | `unq-cert-tools:8004` | ✅ Sí |
 | `/v1/certificates/{id}/revoke` | `unq-cert-issuer:8005` | ✅ Sí |
@@ -876,6 +929,7 @@ Browser / API Client
 | Servicio | Tests | Comando |
 |---|---|---|
 | `unq-cert-tools` | 36 tests (4 archivos) | `docker run --rm -v "$PWD/unq-cert-tools:/app" -w /app python:3.11-slim bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"` |
+| `unq-cert-email` | 22 tests (6 archivos) | `docker run --rm -v "$PWD/unq-cert-email:/app" -w /app python:3.11-slim bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"` |
 | `unq-cert-issuer` | 79 tests (19 archivos) | `docker run --rm -v "$PWD/unq-cert-issuer:/app" -w /app python:3.11-slim bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"` |
 | `unq-cert-verifier` | 49 tests (4 archivos) | `docker run --rm -v "$PWD/unq-cert-verifier:/app" -w /app python:3.11-slim bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"` |
 | `unq-cert-auth` | 35 tests (2 archivos) | `docker run --rm -v "$PWD/unq-cert-auth:/app" -w /app python:3.11-slim bash -c "pip install -e '.[dev]' -q && python -m pytest tests/ -v"` |
@@ -891,6 +945,14 @@ Detalle por servicio:
 - Login/Logout: 4 tests
 - `/v1/auth/me`: 3 tests
 - User CRUD: 16 tests
+
+**unq-cert-email** — Mock DB con make_mock_conn, mock publisher y smtplib mockeado (no necesita MySQL ni SMTP real):
+- Config (env, YAML): 1 test
+- Crypto (encrypt/decrypt, different-key): 2 tests
+- DB (CRUD, default fallback, delete sin replacement): 5 tests
+- Mailer (plain text, attachment): 2 tests
+- Routes (cuentas CRUD, send con/without ID, 503 sin cuentas): 9 tests
+- Consumer (envío con cuenta seleccionada, default fallback, cuenta eliminada → failed): 3 tests
 
 **unq-cert-tools**:
 - Test API (routes, validación, batch)

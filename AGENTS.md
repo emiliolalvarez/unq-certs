@@ -2,9 +2,9 @@
 
 ## Overview
 
-UNQ-Cert is a suite of 4 microservices for issuing and verifying Blockcerts v3
-academic credentials on Ethereum. Each service is a Python FastAPI app with
-uvicorn, running on HTTPS with self-signed certs.
+UNQ-Cert is a suite of 5 microservices for issuing, verifying, and emailing
+Blockcerts v3 academic credentials on Ethereum. Each service is a Python
+FastAPI app with uvicorn, running on HTTPS with self-signed certs.
 
 ## Project Structure
 
@@ -14,6 +14,7 @@ cert-tools-unq-docker/
 ├── .env.sample                # Configuration template
 ├── shared/                    # Shared volumes (certs, blockchain_certificates, did)
 ├── unq-cert-tools/            # Port 8004 — unsigned cert generation
+├── unq-cert-email/            # Port 8011 — SMTP account management + async email sending
 ├── unq-cert-issuer/           # Port 8005 — signing + blockchain anchoring
 ├── unq-cert-verifier/         # Port 8006 — verification (15 steps)
 ├── unq-cert-microsite/        # Port 8007 — nginx + React SPA
@@ -57,6 +58,14 @@ cert-tools-unq-docker/
 - Templates use `*|PLACEHOLDER|*` merge tags (cert-tools original format)
 - Builder does deep copy + recursive placeholder replacement
 - Validates against vendored Blockcerts 3.0 JSON Schema
+
+### unq-cert-email (8011)
+- SMTP account CRUD with Fernet-encrypted passwords
+- Async email sending via RabbitMQ consumer (3 retries, terminal failure to `email_send_failed`)
+- Missing account reference on consumption → `SendingAccountUnavailable` → `email_send_failed`
+- Default account fallback: first account serves as default when no explicit `is_default` set
+- No SMTP defaults in config — all settings per-account in DB
+- HTTP (no TLS) — nginx terminates TLS, proxies to internal port 8011
 
 ### unq-cert-issuer (8005)
 - Pipeline of 12 actions with shared PipelineContext
