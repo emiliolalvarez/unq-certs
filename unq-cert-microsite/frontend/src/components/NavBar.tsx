@@ -1,4 +1,4 @@
-import { CSSProperties } from 'react'
+import { CSSProperties, useState, useRef, useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
@@ -42,13 +42,73 @@ const linkActiveStyle: CSSProperties = {
   background: 'rgba(255,255,255,0.15)',
 }
 
+const dropdownContainerStyle: CSSProperties = {
+  position: 'relative',
+  display: 'inline-flex',
+}
+
+const dropdownTriggerStyle: CSSProperties = {
+  ...linkBase,
+  cursor: 'pointer',
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 4,
+  border: 'none',
+  background: 'none',
+  color: 'rgba(255,255,255,0.80)',
+  fontFamily: 'inherit',
+  fontSize: '14px',
+  fontWeight: 500,
+  padding: '4px 10px',
+  borderRadius: '4px',
+}
+
+const dropdownMenuStyle: CSSProperties = {
+  position: 'absolute',
+  top: '100%',
+  left: 0,
+  background: '#fff',
+  borderRadius: 6,
+  boxShadow: '0 4px 16px rgba(0,0,0,0.15)',
+  minWidth: 180,
+  padding: '4px 0',
+  zIndex: 100,
+}
+
+const dropdownLinkStyle: CSSProperties = {
+  display: 'block',
+  padding: '8px 16px',
+  textDecoration: 'none',
+  color: '#333',
+  fontSize: '14px',
+  transition: 'background 0.1s',
+}
+
 export default function NavBar() {
   const { user, logout } = useAuth()
   const { pathname } = useLocation()
+  const [dropdownOpen, setDropdownOpen] = useState(false)
+  const dropdownRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  useEffect(() => {
+    setDropdownOpen(false)
+  }, [pathname])
 
   if (pathname === '/login') {
     return null
   }
+
+  const activeAdmin = pathname === '/users' || pathname === '/sending-accounts'
 
   return (
     <nav style={navStyle}>
@@ -73,12 +133,48 @@ export default function NavBar() {
         Mi Cuenta
       </NavLink>
       {user?.is_admin ? (
-        <NavLink
-          to="/users"
-          style={({ isActive }) => (isActive ? linkActiveStyle : linkBase)}
+        <div
+          ref={dropdownRef}
+          style={dropdownContainerStyle}
+          onMouseEnter={() => setDropdownOpen(true)}
+          onMouseLeave={() => setDropdownOpen(false)}
         >
-          Usuarios
-        </NavLink>
+          <button
+            style={{
+              ...dropdownTriggerStyle,
+              color: activeAdmin ? '#ffffff' : 'rgba(255,255,255,0.80)',
+              background: activeAdmin ? 'rgba(255,255,255,0.15)' : 'transparent',
+            }}
+          >
+            Administrar <span style={{ fontSize: 10 }}>▾</span>
+          </button>
+          {dropdownOpen ? (
+            <div style={dropdownMenuStyle}>
+              <NavLink
+                to="/users"
+                style={({ isActive }) => ({
+                  ...dropdownLinkStyle,
+                  background: isActive ? '#f0f4f8' : 'transparent',
+                  fontWeight: isActive ? 600 : 400,
+                })}
+                onClick={() => setDropdownOpen(false)}
+              >
+                Usuarios
+              </NavLink>
+              <NavLink
+                to="/sending-accounts"
+                style={({ isActive }) => ({
+                  ...dropdownLinkStyle,
+                  background: isActive ? '#f0f4f8' : 'transparent',
+                  fontWeight: isActive ? 600 : 400,
+                })}
+                onClick={() => setDropdownOpen(false)}
+              >
+                Cuentas de envío
+              </NavLink>
+            </div>
+          ) : null}
+        </div>
       ) : null}
       {user ? <span style={{ ...linkBase, cursor: 'default' }}>{user.username}</span> : null}
       {user ? (

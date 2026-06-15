@@ -146,6 +146,31 @@ services:
       start_period: 10s
       retries: 3
 
+  unq-cert-email:
+    build:
+      context: unq-cert-email
+      dockerfile: Dockerfile
+    container_name: "unq-cert-email"
+    environment:
+      UNQ_CONFIG_PATH: "/config/config.yml"
+      UNQ_EMAIL_MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
+      UNQ_EMAIL_RABBITMQ_USER: "${RABBITMQ_USER}"
+      UNQ_EMAIL_RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      UNQ_EMAIL_AUTH_SECRET: "${UNQ_AUTH_SECRET}"
+    volumes:
+      - ./config.yml:/config/config.yml:ro
+    depends_on:
+      unq-cert-mysql:
+        condition: service_healthy
+      unq-cert-rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8011/health')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
   unq-cert-verifier:
     build:
       context: unq-cert-verifier

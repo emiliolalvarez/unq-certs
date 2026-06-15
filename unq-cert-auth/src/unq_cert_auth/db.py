@@ -38,3 +38,4 @@ def _create_users_table() -> None:
         with conn.cursor() as cur:
             cur.execute(ddl)
         conn.commit()
+

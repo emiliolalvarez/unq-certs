@@ -22,7 +22,8 @@ Usuario → HTTPS :8007
     ├── /v1/auth/*              → proxy_pass a unq-cert-auth:8010
     ├── /v1/templates*          → proxy_pass a unq-cert-tools:8004
     ├── /v1/certificates/batch  → proxy_pass a unq-cert-tools:8004
-    ├── /v1/microsite/*         → proxy_pass a unq-cert-issuer:8005
+    ├── /v1/certificates/issued* → proxy_pass a unq-cert-issuer:8005
+    ├── /v1/transactions/*      → proxy_pass a unq-cert-issuer:8005
     ├── /verify*                → proxy_pass a unq-cert-verifier:8006
     ├── /v1/cert/*              → proxy_pass a unq-cert-verifier:8006
     ├── /v1/verify*             → proxy_pass a unq-cert-verifier:8006
@@ -45,7 +46,9 @@ Usuario → HTTPS :8007
 | `/v1/verify*` | No | API pública de verificación |
 | `/v1/templates*` | Sí | Gestión de templates |
 | `/v1/certificates/batch` | Sí | Emisión por lote |
-| `/v1/microsite/*` | Sí | Panel de administración |
+| `/v1/certificates/issued*` | Sí | Gestión de certificados emitidos |
+| `/v1/certificates/issued/by-uid/*` | No | Obtención pública de certificados por UID |
+| `/v1/transactions/*` | No | Detalle público de transacciones |
 | `/` (SPA) | Sí | Aplicación web (login si no autenticado) |
 
 ## Docker

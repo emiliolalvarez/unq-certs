@@ -91,3 +91,6 @@ class UserRepository:
             is_admin=bool(row["is_admin"]),
             created_at=row["created_at"],
         )
+
+
+

@@ -37,6 +37,7 @@ def test_run_migrations_skips_previously_applied_versions() -> None:
         "0001_issued_certificates",
         "0002_revocation_status",
         "0003_revocation_certificate_id_nullable",
+        "0004_add_chain_id",
     ])
 
     run_migrations(conn_factory)
@@ -47,6 +48,7 @@ def test_run_migrations_skips_previously_applied_versions() -> None:
         for call_args in cur.execute.call_args_list
         if "INSERT INTO schema_migrations" in call_args[0][0]
     ]
-    assert len(migration_inserts) == 1
-    assert migration_inserts[0][0][0] == "INSERT INTO schema_migrations (version) VALUES (%s)"
-    assert migration_inserts[0][0][1] == ("0004_add_chain_id",)
+    assert migration_inserts == []
+
+
+

@@ -358,3 +358,5 @@ class TestUpdatePassword:
             cookies={"unq_session": token},
         )
         assert resp.status_code == 404
+
+

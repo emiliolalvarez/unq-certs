@@ -33,7 +33,7 @@
 Reads from `config.yml` (via `UNQ_CONFIG_PATH`):
 - `tools.issuer_id` — issuer DID
 - `rabbitmq.url` — RabbitMQ connection
-- `rabbitmq.queue` — queue name for batch (default: `unsigned_certificates`)
+- `rabbitmq.certificates_queue` — queue name for batch (default: `unsigned_certificates`)
 
 Env vars (prefix `UNQ_`):
 - `UNQ_RABBITMQ_URL` — AMQP URL (contains credentials, not in YAML)

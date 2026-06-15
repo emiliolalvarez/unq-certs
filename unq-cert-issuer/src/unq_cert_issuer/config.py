@@ -72,8 +72,8 @@ def _issuer_yaml_settings() -> dict[str, Any]:
         out["rpc_headers"] = _resolve_rpc_headers(blockchain["rpc_headers"])
     if "url" in rabbitmq:
         out["rabbitmq_url"] = rabbitmq["url"]
-    if "queue" in rabbitmq:
-        out["rabbitmq_queue"] = rabbitmq["queue"]
+    if "certificates_queue" in rabbitmq:
+        out["rabbitmq_queue"] = rabbitmq["certificates_queue"]
     for key in ("host", "port", "db", "user", "password"):
         if key in mysql:
             out[f"mysql_{key}"] = mysql[key]

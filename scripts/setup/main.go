@@ -46,6 +46,7 @@ type Config struct {
 
 	RabbitUser     string
 	RabbitPassword string
+
 }
 
 type composeFile struct {
@@ -1160,7 +1161,6 @@ func allOutFiles(cfg Config) []outFile {
 		{dst: ".env", tmpl: ".env.template", mode: "full", vars: map[string]string{
 			"{{BLOCKCHAIN_RPC_ACCESS_TOKEN}}": cfg.RPCAccessToken,
 			"{{PRIVATE_KEY_HOST_PATH}}":       cfg.PrivateKeyHostPath,
-			"{{DID_DOMAIN}}":                  didDomain,
 			"{{RABBITMQ_USER}}":               cfg.RabbitUser,
 			"{{RABBITMQ_PASSWORD}}":           cfg.RabbitPassword,
 			"{{MYSQL_ROOT_PASSWORD}}":         cfg.MySQLRootPass,
@@ -1234,7 +1234,6 @@ func writeEnvPartial(vars map[string]string) error {
 	keyByPlaceholder := map[string]string{
 		"{{BLOCKCHAIN_RPC_ACCESS_TOKEN}}": "BLOCKCHAIN_RPC_ACCESS_TOKEN",
 		"{{PRIVATE_KEY_HOST_PATH}}":       "PRIVATE_KEY_HOST_PATH",
-		"{{DID_DOMAIN}}":                  "DID_DOMAIN",
 		"{{RABBITMQ_USER}}":               "RABBITMQ_USER",
 		"{{RABBITMQ_PASSWORD}}":           "RABBITMQ_PASSWORD",
 		"{{MYSQL_ROOT_PASSWORD}}":         "MYSQL_ROOT_PASSWORD",

@@ -22,7 +22,7 @@
 |------|---------|
 | `main.py` | App factory, lifespan (Ethereum, MySQL, RabbitMQ consumer), routers |
 | `config.py` | `IssuerSettings` via pydantic-settings + YAML. Resolves RPC headers from env |
-| `routes.py` | `POST /v1/certificates/sign`, `POST /.../{id}/revoke`, `GET /health` |
+| `routes.py` | Issuer management API: sign, revoke, issued certificate listing/downloads, transaction detail, send-email, revocation status, health |
 | `consumer.py` | Async RabbitMQ consumer. Batches messages, runs pipeline in ThreadPoolExecutor. Publishes failures to `<queue>_failed` |
 | `ethereum.py` | `EthereumConnector` — thin web3.py v7+ wrapper, POA middleware |
 | `merkle.py` | `MerkleTree` inline (~100 loc, no merkletools dep), SHA-256, based on Tierion/pymerkletools |
@@ -30,14 +30,13 @@
 | `actions/` | 12+ individual actions: Canonicalize → Hash → BuildMerkleTree → EnsureBalance → CreateTx → SignTx → Broadcast → WaitConfirm → GenerateProofs → AttachProofs → PersistToDb → SaveCertificates → GeneratePdf |
 | `db/` | MySQL connection, migrations, repositories (CertificateRepository, RevocationRepository) |
 | `revocation_status_list.py` | Build and sign StatusList2021 credentials |
-| `microsite_routes.py` | Frontend endpoints: list certs, download JSON/PDF, transaction detail, verify URL |
 
 ## Configuration
 
 ### config.yml:
 - `blockchain`: rpc_url, chain, chain_id, issuing_address, verification_method, rpc_headers
 - `issuer`: verifier_base_url, revocation_list_capacity, revocation_base_url
-- `rabbitmq`: queue
+- `rabbitmq`: certificates_queue
 - `mysql`: host, port, db, user
 
 ### Env (prefix `UNQ_ISSUER_`):

@@ -5,7 +5,7 @@ import tempfile
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi import FastAPI
@@ -16,7 +16,7 @@ from unq_cert_issuer.db.repositories.certificate_repository import (
     CertificatePage,
     CertificateSummary,
 )
-from unq_cert_issuer.microsite_routes import router
+from unq_cert_issuer.routes import router
 
 
 # ---------------------------------------------------------------------------
@@ -60,11 +60,13 @@ def _make_settings(
 
 
 def _make_app(mock_repo: MagicMock, settings: MagicMock | None = None) -> FastAPI:
-    """Builds a minimal FastAPI app with the microsite router and mocked state."""
+    """Builds a minimal FastAPI app with the issuer routes and mocked state."""
     if settings is None:
         settings = _make_settings()
 
     mock_conn_factory = MagicMock()
+    # Default: email_settings table has no row -> no sender override.
+    mock_conn_factory.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value.fetchone.return_value = None
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -88,11 +90,23 @@ def _get(app: FastAPI, url: str, mock_repo: MagicMock | None = None, **params) -
     with TestClient(app) as client:
         if mock_repo is not None:
             with patch(
-                "unq_cert_issuer.microsite_routes.CertificateRepository",
+                "unq_cert_issuer.routes.CertificateRepository",
                 return_value=mock_repo,
             ):
                 return client.get(full_url)
         return client.get(full_url)
+
+
+def _post(app: FastAPI, url: str, json_body: dict, mock_repo: MagicMock | None = None) -> "TestClient":
+    """Helper: performs a POST request with optional CertificateRepository mock active."""
+    with TestClient(app) as client:
+        if mock_repo is not None:
+            with patch(
+                "unq_cert_issuer.routes.CertificateRepository",
+                return_value=mock_repo,
+            ):
+                return client.post(url, json=json_body)
+        return client.post(url, json=json_body)
 
 
 # ---------------------------------------------------------------------------
@@ -106,7 +120,7 @@ def test_empty_list():
     mock_repo.list_page.return_value = CertificatePage(items=[], next_cursor=None)
 
     app = _make_app(mock_repo)
-    resp = _get(app, "/v1/microsite/certificates", mock_repo)
+    resp = _get(app, "/v1/certificates/issued", mock_repo)
 
     assert resp.status_code == 200
     data = resp.json()
@@ -121,7 +135,7 @@ def test_list_with_items_short_hash_format():
     mock_repo.list_page.return_value = CertificatePage(items=[summary], next_cursor=None)
 
     app = _make_app(mock_repo)
-    resp = _get(app, "/v1/microsite/certificates", mock_repo)
+    resp = _get(app, "/v1/certificates/issued", mock_repo)
 
     assert resp.status_code == 200
     item = resp.json()["items"][0]
@@ -140,7 +154,7 @@ def test_list_response_includes_chain_id_per_item():
     mock_repo.list_page.return_value = CertificatePage(items=[summary], next_cursor=None)
 
     app = _make_app(mock_repo)
-    resp = _get(app, "/v1/microsite/certificates", mock_repo)
+    resp = _get(app, "/v1/certificates/issued", mock_repo)
 
     assert resp.status_code == 200
     item = resp.json()["items"][0]
@@ -154,7 +168,7 @@ def test_list_response_includes_chain_id_null_for_legacy():
     mock_repo.list_page.return_value = CertificatePage(items=[summary], next_cursor=None)
 
     app = _make_app(mock_repo)
-    resp = _get(app, "/v1/microsite/certificates", mock_repo)
+    resp = _get(app, "/v1/certificates/issued", mock_repo)
 
     assert resp.status_code == 200
     item = resp.json()["items"][0]
@@ -169,7 +183,7 @@ def test_list_response_includes_current_chain_id():
     settings = _make_settings()
     settings.chain_id = 11155111
     app = _make_app(mock_repo, settings=settings)
-    resp = _get(app, "/v1/microsite/certificates", mock_repo)
+    resp = _get(app, "/v1/certificates/issued", mock_repo)
 
     assert resp.status_code == 200
     data = resp.json()
@@ -183,7 +197,7 @@ def test_limit_zero_returns_422():
 
     app = _make_app(mock_repo)
     with TestClient(app) as client:
-        resp = client.get("/v1/microsite/certificates?limit=0")
+        resp = client.get("/v1/certificates/issued?limit=0")
 
     assert resp.status_code == 422
 
@@ -195,7 +209,7 @@ def test_limit_over_max_returns_422():
 
     app = _make_app(mock_repo)
     with TestClient(app) as client:
-        resp = client.get("/v1/microsite/certificates?limit=101")
+        resp = client.get("/v1/certificates/issued?limit=101")
 
     assert resp.status_code == 422
 
@@ -207,7 +221,7 @@ def test_cursor_zero_returns_422():
 
     app = _make_app(mock_repo)
     with TestClient(app) as client:
-        resp = client.get("/v1/microsite/certificates?cursor=0")
+        resp = client.get("/v1/certificates/issued?cursor=0")
 
     assert resp.status_code == 422
 
@@ -223,7 +237,7 @@ def test_list_filter_name_forwarded_to_repo():
     mock_repo.list_page.return_value = CertificatePage(items=[], next_cursor=None)
 
     app = _make_app(mock_repo)
-    resp = _get(app, "/v1/microsite/certificates", mock_repo, name="foo")
+    resp = _get(app, "/v1/certificates/issued", mock_repo, name="foo")
 
     assert resp.status_code == 200
     call_kwargs = mock_repo.list_page.call_args
@@ -240,7 +254,7 @@ def test_list_filter_date_from_forwarded_to_repo():
     mock_repo.list_page.return_value = CertificatePage(items=[], next_cursor=None)
 
     app = _make_app(mock_repo)
-    resp = _get(app, "/v1/microsite/certificates", mock_repo, date_from="2026-01-01")
+    resp = _get(app, "/v1/certificates/issued", mock_repo, date_from="2026-01-01")
 
     assert resp.status_code == 200
     call_kwargs = mock_repo.list_page.call_args
@@ -255,7 +269,7 @@ def test_list_filter_merkle_root_forwarded_to_repo():
     mock_repo.list_page.return_value = CertificatePage(items=[], next_cursor=None)
 
     app = _make_app(mock_repo)
-    resp = _get(app, "/v1/microsite/certificates", mock_repo, merkle_root="abc")
+    resp = _get(app, "/v1/certificates/issued", mock_repo, merkle_root="abc")
 
     assert resp.status_code == 200
     call_kwargs = mock_repo.list_page.call_args
@@ -279,7 +293,7 @@ def test_download_json_200():
     mock_repo.get_body_by_id.return_value = body
 
     app = _make_app(mock_repo)
-    resp = _get(app, "/v1/microsite/certificates/1/json", mock_repo)
+    resp = _get(app, "/v1/certificates/issued/1/json", mock_repo)
 
     assert resp.status_code == 200
     assert "application/json" in resp.headers["content-type"]
@@ -293,7 +307,7 @@ def test_download_json_404_when_cert_not_found():
     mock_repo.get_by_id.return_value = None
 
     app = _make_app(mock_repo)
-    resp = _get(app, "/v1/microsite/certificates/999/json", mock_repo)
+    resp = _get(app, "/v1/certificates/issued/999/json", mock_repo)
 
     assert resp.status_code == 404
 
@@ -318,7 +332,7 @@ def test_download_pdf_200():
         settings = _make_settings(signed_certs_dir=tmpdir)
         app = _make_app(mock_repo, settings=settings)
 
-        resp = _get(app, "/v1/microsite/certificates/1/pdf", mock_repo)
+        resp = _get(app, "/v1/certificates/issued/1/pdf", mock_repo)
 
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "application/pdf"
@@ -330,7 +344,7 @@ def test_download_pdf_404_when_cert_not_found():
     mock_repo.get_by_id.return_value = None
 
     app = _make_app(mock_repo)
-    resp = _get(app, "/v1/microsite/certificates/999/pdf", mock_repo)
+    resp = _get(app, "/v1/certificates/issued/999/pdf", mock_repo)
 
     assert resp.status_code == 404
 
@@ -347,7 +361,7 @@ def test_download_pdf_404_when_pdf_file_missing():
         settings = _make_settings(signed_certs_dir=tmpdir)
         app = _make_app(mock_repo, settings=settings)
 
-        resp = _get(app, "/v1/microsite/certificates/1/pdf", mock_repo)
+        resp = _get(app, "/v1/certificates/issued/1/pdf", mock_repo)
 
     assert resp.status_code == 404
 
@@ -370,7 +384,7 @@ def test_get_verify_url_200():
     settings = _make_settings(verifier_base_url="https://verifier.example.com/")
     app = _make_app(mock_repo, settings=settings)
 
-    resp = _get(app, "/v1/microsite/certificates/1/verify-url", mock_repo)
+    resp = _get(app, "/v1/certificates/issued/1/verify-url", mock_repo)
 
     assert resp.status_code == 200
     data = resp.json()
@@ -386,7 +400,7 @@ def test_get_verify_url_404_when_cert_not_found():
     mock_repo.get_by_id.return_value = None
 
     app = _make_app(mock_repo)
-    resp = _get(app, "/v1/microsite/certificates/999/verify-url", mock_repo)
+    resp = _get(app, "/v1/certificates/issued/999/verify-url", mock_repo)
 
     assert resp.status_code == 404
 
@@ -397,32 +411,32 @@ def test_get_verify_url_404_when_cert_not_found():
 
 
 def test_get_cert_by_uid_200():
-    """GET /v1/microsite/certs/{uid} → 200 with certificate JSON."""
+    """GET /v1/certificates/issued/by-uid/{uid} → 200 with certificate JSON."""
     body = {"credentialSubject": {"name": "Alice"}, "id": f"urn:uuid:{SAMPLE_UID}"}
 
     mock_repo = MagicMock()
     mock_repo.get_body_by_uid.return_value = body
 
     app = _make_app(mock_repo)
-    resp = _get(app, f"/v1/microsite/certs/{SAMPLE_UID}", mock_repo)
+    resp = _get(app, f"/v1/certificates/issued/by-uid/{SAMPLE_UID}", mock_repo)
 
     assert resp.status_code == 200
     assert resp.json() == body
 
 
 def test_get_cert_by_uid_404():
-    """GET /v1/microsite/certs/{uid} → 404 when uid not in DB."""
+    """GET /v1/certificates/issued/by-uid/{uid} → 404 when uid not in DB."""
     mock_repo = MagicMock()
     mock_repo.get_body_by_uid.return_value = None
 
     app = _make_app(mock_repo)
-    resp = _get(app, f"/v1/microsite/certs/{SAMPLE_UID}", mock_repo)
+    resp = _get(app, f"/v1/certificates/issued/by-uid/{SAMPLE_UID}", mock_repo)
 
     assert resp.status_code == 404
 
 
 def test_get_cert_by_uid_invalid_format_returns_400():
-    """GET /v1/microsite/certs/{uid} → 400 for invalid UUID v4 strings.
+    """GET /v1/certificates/issued/by-uid/{uid} → 400 for invalid UUID v4 strings.
 
     Note: path-traversal inputs (e.g. ../../etc/passwd) are normalised by
     Starlette before reaching the handler and return 404 — that is correct
@@ -432,7 +446,7 @@ def test_get_cert_by_uid_invalid_format_returns_400():
 
     app = _make_app(mock_repo)
     for bad in ["not-a-uuid", "1234", "00000000-0000-0000-0000-000000000000"]:
-        resp = _get(app, f"/v1/microsite/certs/{bad}", mock_repo)
+        resp = _get(app, f"/v1/certificates/issued/by-uid/{bad}", mock_repo)
         assert resp.status_code == 400, f"Expected 400 for input: {bad!r}"
 
 
@@ -441,5 +455,39 @@ def test_get_cert_by_uid_path_traversal_blocked():
     mock_repo = MagicMock()
 
     app = _make_app(mock_repo)
-    resp = _get(app, "/v1/microsite/certs/../../etc/passwd", mock_repo)
+    resp = _get(app, "/v1/certificates/issued/by-uid/../../etc/passwd", mock_repo)
     assert resp.status_code == 404
+
+
+def test_send_certificate_email_forwards_selected_sending_account_id():
+    uid = SAMPLE_UID
+    cert = _make_summary(id=1)
+    cert.filename = f"{uid}.json"
+    mock_repo = MagicMock()
+    mock_repo.get_by_id.return_value = cert
+    mock_repo.get_body_by_id.return_value = {
+        "id": f"urn:uuid:{uid}",
+        "name": "Diploma",
+        "credentialSubject": {"name": "Alice"},
+    }
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        (Path(tmpdir) / f"{uid}.pdf").write_bytes(b"%PDF-1.4 dummy")
+        settings = _make_settings(signed_certs_dir=tmpdir)
+        app = _make_app(mock_repo, settings=settings)
+
+        async_client = MagicMock()
+        async_client.__aenter__.return_value.post = AsyncMock()
+        async_client.__aenter__.return_value.post.return_value.status_code = 202
+        async_client.__aenter__.return_value.post.return_value.is_error = False
+        with patch("unq_cert_issuer.routes.httpx.AsyncClient", return_value=async_client):
+            resp = _post(
+                app,
+                "/v1/certificates/issued/1/send-email",
+                {"email": "alice@example.com", "sending_account_id": 42},
+                mock_repo,
+            )
+
+    assert resp.status_code == 200
+    forwarded_payload = async_client.__aenter__.return_value.post.call_args.kwargs["json"]
+    assert forwarded_payload["sending_account_id"] == 42

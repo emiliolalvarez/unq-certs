@@ -75,3 +75,5 @@ export async function updateUserPassword(id: number, password: string): Promise<
     throw new Error(`Error ${res.status}`)
   }
 }
+
+

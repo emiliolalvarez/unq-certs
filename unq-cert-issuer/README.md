@@ -36,11 +36,13 @@ El pipeline ejecuta **12+ acciones secuenciales** que comparten un `PipelineCont
 | `POST /v1/certificates/sign` | Firma un batch de certificados |
 | `POST /v1/certificates/{id}/revoke` | Revoca un certificado (off-chain) |
 | `GET /status/revocation/{list_number}` | Obtiene StatusList2021Credential |
-| `GET /v1/microsite/certificates` | Lista certificados emitidos (frontend) |
-| `GET /v1/microsite/certs/{uid}` | Obtiene certificado por UID |
-| `GET /v1/microsite/certificates/{id}/json` | Descarga JSON firmado |
-| `GET /v1/microsite/certificates/{id}/pdf` | Descarga PDF con QR |
-| `GET /v1/microsite/certificates/{id}/verify-url` | URL de verificación |
+| `GET /v1/certificates/issued` | Lista certificados emitidos |
+| `GET /v1/certificates/issued/by-uid/{uid}` | Obtiene certificado por UID |
+| `GET /v1/certificates/issued/{id}/json` | Descarga JSON firmado |
+| `GET /v1/certificates/issued/{id}/pdf` | Descarga PDF con QR |
+| `GET /v1/certificates/issued/{id}/verify-url` | URL de verificación |
+| `POST /v1/certificates/issued/{id}/send-email` | Envía certificado por email |
+| `GET /v1/transactions/{tx_hash}` | Detalle de transacción |
 | `GET /health` | Healthcheck |
 
 ## Revocación (off-chain)
@@ -60,7 +62,7 @@ Cuando falla el pipeline de un batch, el issuer publica cada mensaje en la cola 
 ### config.yml:
 - `blockchain`: rpc_url, chain, chain_id, issuing_address, verification_method, rpc_headers
 - `issuer`: verifier_base_url, revocation_list_capacity, revocation_base_url
-- `rabbitmq`: queue
+- `rabbitmq`: certificates_queue
 - `mysql`: host, port, db, user
 
 ### Variables de entorno (prefijo `UNQ_ISSUER_`):

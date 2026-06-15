@@ -55,7 +55,7 @@ def test_private_key_path_is_fixed_container_path(monkeypatch: pytest.MonkeyPatc
 def test_rabbitmq_failed_queue_is_derived_from_main_queue(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     config_path = tmp_path / "config.yml"
     config_path.write_text(
-        "rabbitmq:\n  queue: custom_unsigned\n  failed_queue: ignored_custom_failed\n",
+        "rabbitmq:\n  certificates_queue: custom_unsigned\n",
         encoding="utf-8",
     )
     monkeypatch.setenv("UNQ_CONFIG_PATH", str(config_path))
@@ -74,3 +74,4 @@ def test_rabbitmq_failed_queue_has_default(monkeypatch: pytest.MonkeyPatch, tmp_
     settings = IssuerSettings()
 
     assert settings.rabbitmq_failed_queue == "unsigned_certificates_failed"
+

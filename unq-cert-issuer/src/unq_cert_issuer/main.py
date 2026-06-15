@@ -10,7 +10,6 @@ from .consumer import CertificateConsumer
 from .db import init_db
 from .db.connection import _get_conn
 from .ethereum import EthereumConnector
-from .microsite_routes import router as microsite_router
 from .routes import router
 
 logger = logging.getLogger("unq_cert_issuer")
@@ -62,7 +61,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(router)
-app.include_router(microsite_router)
 
 
 if __name__ == "__main__":

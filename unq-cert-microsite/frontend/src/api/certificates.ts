@@ -1,6 +1,6 @@
 import type { CertificateListResponse, CertificateFilters, TransactionDetail } from '../types'
 
-const BASE = '/v1/microsite'
+const BASE = '/v1/certificates/issued'
 
 export async function fetchCertificates(
   limit: number,
@@ -13,16 +13,32 @@ export async function fetchCertificates(
   if (filters?.dateFrom) params.set('date_from', filters.dateFrom)
   if (filters?.dateTo) params.set('date_to', filters.dateTo)
   if (filters?.merkleRoot) params.set('merkle_root', filters.merkleRoot)
-  const res = await fetch(`${BASE}/certificates?${params}`)
+  const res = await fetch(`${BASE}?${params}`)
   if (!res.ok) throw new Error(`Error ${res.status}: ${res.statusText}`)
   return res.json() as Promise<CertificateListResponse>
 }
 
 export async function fetchVerifyUrl(id: number): Promise<string> {
-  const res = await fetch(`${BASE}/certificates/${id}/verify-url`)
+  const res = await fetch(`${BASE}/${id}/verify-url`)
   if (!res.ok) throw new Error(`Error ${res.status}`)
   const data = await res.json() as { url: string }
   return data.url
+}
+
+export async function sendCertificateEmail(id: number, email: string, sendingAccountId?: number): Promise<void> {
+  const body: Record<string, unknown> = { email }
+  if (sendingAccountId !== undefined) {
+    body.sending_account_id = sendingAccountId
+  }
+  const res = await fetch(`${BASE}/${id}/send-email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const data = await res.json().catch(() => null) as { detail?: string } | null
+    throw new Error(typeof data?.detail === 'string' ? data.detail : `Error ${res.status}`)
+  }
 }
 
 export async function revokeCertificate(id: number, reason?: string): Promise<void> {
@@ -35,7 +51,8 @@ export async function revokeCertificate(id: number, reason?: string): Promise<vo
 }
 
 export async function fetchTransactionDetail(txHash: string): Promise<TransactionDetail> {
-  const res = await fetch(`${BASE}/transactions/${encodeURIComponent(txHash)}`)
+  const res = await fetch(`/v1/transactions/${encodeURIComponent(txHash)}`)
   if (!res.ok) throw new Error(`Error ${res.status}: ${res.statusText}`)
   return res.json() as Promise<TransactionDetail>
 }
+
