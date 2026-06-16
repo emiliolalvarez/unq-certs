@@ -63,23 +63,15 @@ func TestPublicDidDomain(t *testing.T) {
 	}
 }
 
-func TestDeriveRevocationBaseURL(t *testing.T) {
-	cfg := Config{BaseDomain: "microcredenciales.unq.edu.ar", MicrositePort: ""}
-	want := "https://microcredenciales.unq.edu.ar/status/revocation"
-	if got := cfg.deriveRevocationBaseURL(); got != want {
-		t.Fatalf("deriveRevocationBaseURL() = %q, want %q", got, want)
-	}
-}
-
 func TestDeriveRevocationHostRemap(t *testing.T) {
 	tests := []struct {
 		name string
 		cfg  Config
 		want string
 	}{
-		{name: "localhost domain includes remap", cfg: Config{BaseDomain: "localhost", MicrositePort: "8005"}, want: "localhost:8005=unq-cert-issuer:8005"},
-		{name: "production domain empty remap", cfg: Config{BaseDomain: "microcredenciales.unq.edu.ar"}, want: ""},
-		{name: "127.0.0.1 includes remap", cfg: Config{BaseDomain: "127.0.0.1", MicrositePort: "8005"}, want: "127.0.0.1:8005=unq-cert-issuer:8005"},
+		{name: "localhost domain includes remap", cfg: Config{BaseDomain: "localhost", MicrositePort: "8007"}, want: "localhost:8007=unq-cert-microsite:8007"},
+		{name: "production has no remap", cfg: Config{BaseDomain: "example.com"}, want: ""},
+		{name: "127.0.0.1 includes remap", cfg: Config{BaseDomain: "127.0.0.1", MicrositePort: "8007"}, want: "127.0.0.1:8007=unq-cert-microsite:8007"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

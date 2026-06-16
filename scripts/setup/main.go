@@ -167,15 +167,11 @@ func (c Config) verifierBaseURL() string {
 	return c.publicBaseURL() + "/verify"
 }
 
-func (c Config) deriveRevocationBaseURL() string {
-	return c.publicBaseURL() + "/status/revocation"
-}
-
 func (c Config) deriveRevocationHostRemap() string {
 	if !isLocalhostDomain(c.BaseDomain) {
 		return ""
 	}
-	return c.publicDidDomain() + "=unq-cert-issuer:8005"
+	return c.publicDidDomain() + "=unq-cert-microsite:8007"
 }
 
 func main() {
@@ -1251,7 +1247,6 @@ func allOutFiles(cfg Config) []outFile {
 			"{{PUBLIC_BASE_URL}}":            cfg.publicBaseURL(),
 			"{{VERIFIER_BASE_URL}}":          cfg.verifierBaseURL(),
 			"{{REVOCATION_LIST_CAPACITY}}":   cfg.RevocationListCapacity,
-			"{{REVOCATION_BASE_URL}}":        cfg.deriveRevocationBaseURL(),
 			"{{REVOCATION_TIMEOUT_SECONDS}}": cfg.RevocationTimeoutSeconds,
 			"{{REVOCATION_HOST_REMAP}}":      cfg.deriveRevocationHostRemap(),
 			"{{INTERNAL_DID_RESOLVER}}":      cfg.InternalDIDResolver,
