@@ -30,6 +30,7 @@
     - [config.yml (configuración estructural)](#configyml-configuración-estructural)
     - [Configuración DID](#configuración-did)
   - [Wizard setup](#wizard-setup)
+  - [Proxy HTTP inverso (producción)](#proxy-http-inverso-producción)
 - [Migraciones](#migraciones)
   - [Base de datos (issuer)](#base-de-datos-issuer)
   - [Base de datos (auth)](#base-de-datos-auth)
@@ -522,6 +523,119 @@ Para build multi-arquitectura (Docker):
 ```bash
 ./build-setup.sh --docker
 ```
+
+### Proxy HTTP inverso (producción)
+
+Por defecto, el microsite expone HTTPS en el puerto `8007`. Esto significa que las URLs públicas del sistema (links de verificación, QR en PDFs, URLs de revocación, DIDs) incluyen el puerto en la URL, por ejemplo `https://dominio.com:8007/verify/...`.
+
+Para tener URLs **sin puerto** (ej: `https://dominio.com/verify/...`), es necesario un proxy inverso externo que escuche en el puerto HTTPS estándar (443) y redirija el tráfico al microsite (8007).
+
+La configuración del proxy depende del servidor web que uses. Debajo hay ejemplos funcionales para Apache y nginx.
+
+#### Apache (mod_ssl + mod_proxy)
+
+```apache
+<VirtualHost *:80>
+    ServerName microcredenciales.unq.edu.ar
+    Redirect permanent / https://microcredenciales.unq.edu.ar/
+</VirtualHost>
+
+<VirtualHost *:443>
+    ServerName microcredenciales.unq.edu.ar
+
+    SSLEngine on
+    SSLCertificateFile      /etc/ssl/certs/cert.pem
+    SSLCertificateKeyFile   /etc/ssl/private/key.pem
+
+    SSLProxyEngine on
+    SSLProxyVerify none
+    SSLProxyCheckPeerName off
+    SSLProxyCheckPeerCN off
+    SSLProxyCheckPeerExpire off
+
+    ProxyPreserveHost On
+    RequestHeader set X-Forwarded-Proto "https"
+    RequestHeader set X-Forwarded-Port "443"
+
+    ProxyPass        / https://127.0.0.1:8007/
+    ProxyPassReverse / https://127.0.0.1:8007/
+</VirtualHost>
+```
+
+> ⚠️ Apache requiere los módulos `mod_ssl`, `mod_proxy`, `mod_proxy_http`, y `mod_headers` habilitados. Activarlos con `a2enmod ssl proxy proxy_http headers` y reiniciar Apache.
+
+#### nginx
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name microcredenciales.unq.edu.ar;
+
+    ssl_certificate     /etc/ssl/certs/cert.pem;
+    ssl_certificate_key /etc/ssl/private/key.pem;
+
+    location / {
+        proxy_pass         https://127.0.0.1:8007;
+        proxy_ssl_verify   off;
+        proxy_set_header   Host $host;
+        proxy_set_header   X-Forwarded-Proto https;
+        proxy_set_header   X-Forwarded-Port 443;
+    }
+}
+
+server {
+    listen 80;
+    server_name microcredenciales.unq.edu.ar;
+    return 301 https://$host$request_uri;
+}
+```
+
+#### Efecto en la configuración del sistema
+
+Con el proxy funcionando, todas las URLs públicas pueden especificarse sin puerto en `config.yml`:
+
+```yaml
+issuer:
+  verifier_base_url: "https://microcredenciales.unq.edu.ar/verify"
+  revocation_base_url: "https://microcredenciales.unq.edu.ar/status/revocation"
+
+did_resolver:
+  allowed_domains:
+    - "microcredenciales.unq.edu.ar"
+```
+
+Y los archivos DID deben usar `did:web` sin puerto:
+
+```json
+{
+  "id": "did:web:microcredenciales.unq.edu.ar",
+  "verificationMethod": [{
+    "id": "did:web:microcredenciales.unq.edu.ar#key-1"
+  }],
+  "service": [{
+    "id": "#issuer-profile",
+    "type": "IssuerProfile",
+    "serviceEndpoint": "https://microcredenciales.unq.edu.ar/issuer-profile.json"
+  }]
+}
+```
+
+#### Sin proxy inverso
+
+Si no se configura un proxy externo, todas las URLs deben incluir el puerto `8007` explícitamente:
+
+```yaml
+issuer:
+  verifier_base_url: "https://microcredenciales.unq.edu.ar:8007/verify"
+```
+
+```json
+{
+  "id": "did:web:microcredenciales.unq.edu.ar:8007"
+}
+```
+
+El sistema funciona de ambas formas. La elección depende de si se dispone o no de un proxy inverso en el puerto 443.
 
 ### Creación del usuario admin inicial
 
