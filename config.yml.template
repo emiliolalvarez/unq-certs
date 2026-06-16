@@ -44,6 +44,8 @@ did_resolver:
   key_path: "/certs/key.pem"
   allowed_domains:
     - "{{PUBLIC_DID_DOMAIN}}"
+  host_remap:
+{{DID_HOST_REMAP_YAML}}
   fetch_tls_reject_unauthorized: false
 
 auth:
