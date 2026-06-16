@@ -833,7 +833,9 @@ func loadConfig() Config {
 	}
 	if existingMicrositePort == "" {
 		existingMicrositePort = yml.Public.Port
-		if existingMicrositePort == "" {
+		// If the YAML has a public section but port is explicitly empty,
+		// the user intentionally cleared it — don't infer from docker-compose.
+		if existingMicrositePort == "" && yml.Public.Domain == "" {
 			existingMicrositePort = inferredMicrositePort
 		}
 	}

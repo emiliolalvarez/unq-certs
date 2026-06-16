@@ -18,13 +18,13 @@ def test_verifier_yaml_settings_backward_compat_uses_explicit_values(monkeypatch
 def test_verifier_yaml_settings_derives_revocation_host_remap_for_localhost(monkeypatch, tmp_path) -> None:
     config_path = tmp_path / "config.yml"
     config_path.write_text(
-        "public:\n  scheme: https\n  domain: localhost\n  port: 8005\n",
+        "public:\n  scheme: https\n  domain: localhost\n  port: 8007\n",
         encoding="utf-8",
     )
     monkeypatch.setenv("UNQ_CONFIG_PATH", str(config_path))
 
     result = _verifier_yaml_settings()
-    assert result["revocation_host_remap"] == "localhost:8005=unq-cert-issuer:8005"
+    assert result["revocation_host_remap"] == "localhost:8007=unq-cert-microsite:8007"
 
 
 def test_verifier_yaml_settings_production_domain_has_no_remap(monkeypatch, tmp_path) -> None:

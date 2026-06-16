@@ -74,7 +74,7 @@ def _verifier_yaml_settings() -> dict[str, Any]:
     if "revocation_host_remap" not in verifier and public:
         domain = str(public.get("domain", ""))
         if _is_localhost(domain):
-            out["revocation_host_remap"] = f"{_public_domain_with_port(public)}=unq-cert-issuer:8005"
+            out["revocation_host_remap"] = f"{_public_domain_with_port(public)}=unq-cert-microsite:8007"
 
     # Derive did_resolver_url from internal: (if not explicitly set)
     # internal.did_resolver already includes port (e.g. "unq-did-resolver:8080")
