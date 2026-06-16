@@ -1,0 +1,37 @@
+{
+  "@context": [
+    "https://www.w3.org/2018/credentials/v1",
+    {
+      "name": "https://schema.org/name",
+      "alumniOf": {"@id": "https://schema.org/alumniOf", "@type": "@id"},
+      "finalGrade": "https://schema.org/gradeValue",
+      "educationalCredentialAwarded": "https://schema.org/educationalCredentialAwarded"
+    },
+    "https://w3id.org/security/data-integrity/v2",
+    "https://w3id.org/blockcerts/v3.1"
+  ],
+  "id": "urn:uuid:00000000-0000-4000-8000-000000000001",
+  "type": ["VerifiableCredential", "BlockcertsCredential"],
+  "issuer": "did:web:localhost:8007",
+  "issuanceDate": "2026-06-16T00:00:00Z",
+  "name": "Test Certificate",
+  "nonce": "sec:nonce",
+  "credentialSubject": {
+    "id": "ecdsa-koblitz-pubkey:msBCHdwaQ7N2ypBYupkp6uNxtr9Pg76imj",
+    "name": "Test Recipient",
+    "alumniOf": {"id": "https://example.edu"},
+    "finalGrade": "8.5",
+    "educationalCredentialAwarded": "Test Degree"
+  },
+  "credentialStatus": {
+    "id": "https://localhost:8005/status/revocation/1#0",
+    "type": "StatusList2021Entry",
+    "statusPurpose": "revocation",
+    "statusListIndex": "0",
+    "statusListCredential": "https://localhost:8005/status/revocation/1"
+  },
+  "display": {
+    "contentMediaType": "text/html",
+    "content": "<div>Test Certificate</div>"
+  }
+}
