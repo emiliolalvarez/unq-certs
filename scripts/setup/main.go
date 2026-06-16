@@ -580,7 +580,11 @@ func (m model) View() string {
 	b.WriteString("\n")
 	b.WriteString(header.Render("UNQ Certs - Setup Wizard"))
 	b.WriteString("\n")
-	b.WriteString(muted.Render("Flechas: navegar | ESC: volver"))
+	if m.screen == screenForm {
+		b.WriteString(muted.Render("Flechas: navegar | TAB: aplicar placeholder | Ctrl+S: guardar | ESC: volver"))
+	} else {
+		b.WriteString(muted.Render("Flechas: navegar | ESC: volver"))
+	}
 	b.WriteString("\n\n")
 
 	if m.message != "" {
