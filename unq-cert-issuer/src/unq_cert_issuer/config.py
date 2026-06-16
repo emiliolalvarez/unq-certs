@@ -56,6 +56,19 @@ def _resolve_rpc_headers(raw: Any) -> dict[str, str]:
     return headers
 
 
+def _is_localhost(domain: str) -> bool:
+    return domain.startswith("localhost") or domain.startswith("127.0.0.1")
+
+
+def _public_domain_with_port(public: dict[str, Any]) -> str:
+    domain = str(public.get("domain", ""))
+    raw = public.get("port")
+    if raw is None or str(raw).strip() == "":
+        return domain
+    port = int(raw)
+    return domain if port == 443 else f"{domain}:{port}"
+
+
 def _issuer_yaml_settings() -> dict[str, Any]:
     data = _load_stack_config()
     issuer = data.get("issuer", {}) or {}
@@ -65,6 +78,16 @@ def _issuer_yaml_settings() -> dict[str, Any]:
     rabbitmq = data.get("rabbitmq", {}) or {}
     mysql = data.get("mysql", {}) or {}
     out = {**issuer}
+
+    # Derive public URLs from public: section (if not explicitly set in issuer:)
+    public = data.get("public", {}) or {}
+    if "verifier_base_url" not in issuer and public:
+        scheme = str(public.get("scheme", "https"))
+        out["verifier_base_url"] = f"{scheme}://{_public_domain_with_port(public)}/verify"
+    if "revocation_base_url" not in issuer and public:
+        scheme = str(public.get("scheme", "https"))
+        out["revocation_base_url"] = f"{scheme}://{_public_domain_with_port(public)}/status/revocation"
+
     for key in ("chain", "chain_id", "rpc_url", "issuing_address", "verification_method"):
         if key in blockchain:
             out[key] = blockchain[key]

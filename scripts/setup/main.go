@@ -17,6 +17,7 @@ import (
 )
 
 type Config struct {
+	PublicScheme  string
 	BaseDomain    string
 	MicrositePort string
 	IssuerName    string
@@ -35,9 +36,11 @@ type Config struct {
 
 	AuthSecret               string
 	RevocationListCapacity   string
-	RevocationBaseURL        string
-	RevocationHostRemap      string
 	RevocationTimeoutSeconds string
+
+	InternalDIDResolver string
+	InternalMicrosite   string
+	InternalIssuer      string
 
 	MySQLRootPass string
 	MySQLDatabase string
@@ -46,7 +49,6 @@ type Config struct {
 
 	RabbitUser     string
 	RabbitPassword string
-
 }
 
 type composeFile struct {
@@ -97,6 +99,7 @@ type fieldDef struct {
 	required    bool
 	secret      bool
 	validator   func(string) error
+	isSection   bool
 }
 
 type model struct {
@@ -142,15 +145,37 @@ const unqLogoASCII = ` _   _ _   _  ____
 | |_| | |\  | |__| |
  \___/|_| \_|\___\_\`
 
-func (c Config) didDomain() string {
-	if c.MicrositePort == "443" || c.MicrositePort == "" {
+func (c Config) publicDidDomain() string {
+	if c.MicrositePort == "" || c.MicrositePort == "443" {
 		return c.BaseDomain
 	}
 	return c.BaseDomain + ":" + c.MicrositePort
 }
 
+func (c Config) publicBaseURL() string {
+	scheme := c.PublicScheme
+	if scheme == "" {
+		scheme = "https"
+	}
+	if c.MicrositePort == "" || c.MicrositePort == "443" {
+		return scheme + "://" + c.BaseDomain
+	}
+	return scheme + "://" + c.BaseDomain + ":" + c.MicrositePort
+}
+
 func (c Config) verifierBaseURL() string {
-	return "https://" + c.didDomain() + "/verify"
+	return c.publicBaseURL() + "/verify"
+}
+
+func (c Config) deriveRevocationBaseURL() string {
+	return c.publicBaseURL() + "/status/revocation"
+}
+
+func (c Config) deriveRevocationHostRemap() string {
+	if !isLocalhostDomain(c.BaseDomain) {
+		return ""
+	}
+	return c.publicDidDomain() + "=unq-cert-issuer:8005"
 }
 
 func main() {
@@ -329,13 +354,41 @@ func mapMenuToForm(opt menuOption) formKind {
 	}
 }
 
+func prevInputIndex(fields []fieldDef, current int) int {
+	for i := current - 1; i >= 0; i-- {
+		if !fields[i].isSection {
+			return i
+		}
+	}
+	return current
+}
+
+func nextInputIndex(fields []fieldDef, current int) int {
+	for i := current + 1; i < len(fields); i++ {
+		if !fields[i].isSection {
+			return i
+		}
+	}
+	return current
+}
+
+func focusInputStyle(ti *textinput.Model) {
+	ti.Focus()
+	ti.PromptStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#0ea5e9"))
+	ti.TextStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#e5e7eb"))
+}
+
 func (m *model) openForm(kind formKind) {
 	m.screen = screenForm
 	m.form = kind
 	m.focusIndex = 0
 	m.fields = buildFields(&m.cfg, kind)
 	m.inputs = make([]textinput.Model, len(m.fields))
+	firstInput := -1
 	for i, f := range m.fields {
+		if f.isSection {
+			continue
+		}
 		ti := textinput.New()
 		ti.Placeholder = f.placeholder
 		ti.SetValue(*f.value)
@@ -345,10 +398,10 @@ func (m *model) openForm(kind formKind) {
 			ti.EchoMode = textinput.EchoPassword
 			ti.EchoCharacter = '*'
 		}
-		if i == 0 {
-			ti.Focus()
-			ti.PromptStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#0ea5e9"))
-			ti.TextStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#e5e7eb"))
+		if firstInput < 0 {
+			firstInput = i
+			focusInputStyle(&ti)
+			m.focusIndex = i
 		} else {
 			ti.Blur()
 		}
@@ -402,16 +455,18 @@ func (m model) updateForm(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.messageError = false
 		return m, tea.ClearScreen
 	case "up":
-		if m.focusIndex > 0 {
+		prev := prevInputIndex(m.fields, m.focusIndex)
+		if prev != m.focusIndex {
 			m.inputs[m.focusIndex].Blur()
-			m.focusIndex--
+			m.focusIndex = prev
 			m.inputs[m.focusIndex].Focus()
 		}
 		return m, nil
 	case "down", "enter":
-		if m.focusIndex < len(m.inputs)-1 {
+		next := nextInputIndex(m.fields, m.focusIndex)
+		if next != m.focusIndex {
 			m.inputs[m.focusIndex].Blur()
-			m.focusIndex++
+			m.focusIndex = next
 			m.inputs[m.focusIndex].Focus()
 		}
 		return m, nil
@@ -450,6 +505,9 @@ func (m model) updateForm(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 func (m *model) commitInputs() {
 	for i := range m.fields {
+		if m.fields[i].isSection {
+			continue
+		}
 		val := strings.TrimSpace(m.inputs[i].Value())
 		label := m.fields[i].label
 		if strings.HasPrefix(label, "RPC headers YAML") {
@@ -499,10 +557,6 @@ func (m *model) commitInputs() {
 			m.cfg.RabbitPassword = val
 		case "Capacidad de status list":
 			m.cfg.RevocationListCapacity = val
-		case "Base URL de revocación":
-			m.cfg.RevocationBaseURL = val
-		case "Remap host revocación":
-			m.cfg.RevocationHostRemap = val
 		case "Timeout lookup (segundos)":
 			m.cfg.RevocationTimeoutSeconds = val
 		}
@@ -582,6 +636,10 @@ func (m model) View() string {
 	}
 	for i := start; i < end; i++ {
 		f := m.fields[i]
+		if f.isSection {
+			b.WriteString("\n" + muted.Render(f.label) + "\n\n")
+			continue
+		}
 		cursor := "  "
 		ls := labelStyle
 		if i == m.focusIndex {
@@ -709,8 +767,6 @@ func buildFields(cfg *Config, k formKind) []fieldDef {
 	}
 	revocation := []fieldDef{
 		{label: "Capacidad de status list", placeholder: "100000", value: &cfg.RevocationListCapacity, required: true},
-		{label: "Base URL de revocación", placeholder: "https://localhost:8005/status/revocation", value: &cfg.RevocationBaseURL, required: true},
-		{label: "Remap host revocación", placeholder: "localhost:8005=unq-cert-issuer:8005", value: &cfg.RevocationHostRemap},
 		{label: "Timeout lookup (segundos)", placeholder: "10", value: &cfg.RevocationTimeoutSeconds, required: true},
 	}
 	mysql := []fieldDef{
@@ -734,12 +790,18 @@ func buildFields(cfg *Config, k formKind) []fieldDef {
 	case formRevocation:
 		return revocation
 	default:
-		all := make([]fieldDef, 0, len(identity)+len(ethereum)+len(auth)+len(revocation)+len(mysql)+len(rabbit))
+		all := make([]fieldDef, 0, len(identity)+len(ethereum)+len(auth)+len(revocation)+len(mysql)+len(rabbit)+6)
+		all = append(all, fieldDef{label: "—— Identidad ——", isSection: true})
 		all = append(all, identity...)
+		all = append(all, fieldDef{label: "—— Ethereum / Blockchain ——", isSection: true})
 		all = append(all, ethereum...)
+		all = append(all, fieldDef{label: "—— Autenticacion ——", isSection: true})
 		all = append(all, auth...)
+		all = append(all, fieldDef{label: "—— Revocacion de certificate ——", isSection: true})
 		all = append(all, revocation...)
+		all = append(all, fieldDef{label: "—— MySQL ——", isSection: true})
 		all = append(all, mysql...)
+		all = append(all, fieldDef{label: "—— RabbitMQ ——", isSection: true})
 		all = append(all, rabbit...)
 		return all
 	}
@@ -754,11 +816,21 @@ func loadConfig() Config {
 	if existingDomain == "" {
 		existingDomain, existingMicrositePort = readDIDDomain()
 	}
+	if existingDomain == "" {
+		existingDomain = yml.Public.Domain
+	}
+	if existingMicrositePort == "" {
+		existingMicrositePort = yml.Public.Port
+		if existingMicrositePort == "" {
+			existingMicrositePort = inferredMicrositePort
+		}
+	}
 	existingName, existingEmail, existingImage, _ := readIssuerProfile()
 	existingKeyX, existingKeyY := readDIDJson()
 	return Config{
+		PublicScheme:             orDefault(yml.Public.Scheme, "https"),
 		BaseDomain:               existingDomain,
-		MicrositePort:            orDefault(existingMicrositePort, inferredMicrositePort),
+		MicrositePort:            existingMicrositePort,
 		IssuerName:               existingName,
 		IssuerEmail:              existingEmail,
 		IssuerImage:              existingImage,
@@ -773,9 +845,10 @@ func loadConfig() Config {
 		PrivateKeyHostPath:       orDefault(env["PRIVATE_KEY_HOST_PATH"], defaultPrivateKeyHostPath()),
 		AuthSecret:               orDefault(env["UNQ_AUTH_SECRET"], randomSecret()),
 		RevocationListCapacity:   orDefault(yml.Issuer.RevocationListCapacity, "100000"),
-		RevocationBaseURL:        orDefault(yml.Issuer.RevocationBaseURL, "https://localhost:8005/status/revocation"),
-		RevocationHostRemap:      orDefault(yml.Verifier.RevocationHostRemap, "localhost:8005=unq-cert-issuer:8005"),
 		RevocationTimeoutSeconds: orDefault(yml.Verifier.RevocationTimeoutSeconds, "10"),
+		InternalDIDResolver:      orDefault(yml.Internal.DIDResolver, "unq-did-resolver:8080"),
+		InternalMicrosite:        orDefault(yml.Internal.Microsite, "unq-cert-microsite:8007"),
+		InternalIssuer:           orDefault(yml.Internal.Issuer, "unq-cert-issuer:8005"),
 		MySQLRootPass:            env["MYSQL_ROOT_PASSWORD"],
 		MySQLDatabase:            orDefault(yml.MySQL.DB, "certdb"),
 		MySQLUser:                orDefault(yml.MySQL.User, "certuser"),
@@ -876,6 +949,16 @@ func defaultPrivateKeyHostPath() string {
 }
 
 type stackConfig struct {
+	Public struct {
+		Scheme string `yaml:"scheme"`
+		Domain string `yaml:"domain"`
+		Port   string `yaml:"port,omitempty"`
+	} `yaml:"public"`
+	Internal struct {
+		DIDResolver string `yaml:"did_resolver"`
+		Microsite   string `yaml:"microsite"`
+		Issuer      string `yaml:"issuer"`
+	} `yaml:"internal,omitempty"`
 	Blockchain struct {
 		RPCURL         string            `yaml:"rpc_url"`
 		ChainID        string            `yaml:"chain_id"`
@@ -885,10 +968,8 @@ type stackConfig struct {
 	} `yaml:"blockchain"`
 	Issuer struct {
 		RevocationListCapacity string `yaml:"revocation_list_capacity"`
-		RevocationBaseURL      string `yaml:"revocation_base_url"`
 	} `yaml:"issuer"`
 	Verifier struct {
-		RevocationHostRemap      string `yaml:"revocation_host_remap"`
 		RevocationTimeoutSeconds string `yaml:"revocation_timeout_seconds"`
 	} `yaml:"verifier"`
 	MySQL struct {
@@ -1139,20 +1220,27 @@ func didHostRemapYAML(hostRemap string) string {
 
 func allOutFiles(cfg Config) []outFile {
 	cfg = hydrateIdentityDefaults(cfg)
-	didDomain := cfg.didDomain()
-	hostRemap := deriveDIDHostRemap(didDomain)
+	pubDomain := cfg.publicDidDomain()
+	hostRemap := deriveDIDHostRemap(pubDomain)
 	return []outFile{
 		{dst: "config.yml", tmpl: "config.yml.template", mode: "full", vars: map[string]string{
 			"{{BLOCKCHAIN_RPC_URL}}":         cfg.RPCURL,
 			"{{CHAIN_ID}}":                   cfg.ChainID,
 			"{{CHAIN}}":                      cfg.Chain,
 			"{{ISSUING_ADDRESS}}":            cfg.IssuingAddress,
-			"{{DID_DOMAIN}}":                 didDomain,
+			"{{PUBLIC_SCHEME}}":              cfg.PublicScheme,
+			"{{PUBLIC_DOMAIN}}":              cfg.BaseDomain,
+			"{{PUBLIC_PORT}}":                cfg.MicrositePort,
+			"{{PUBLIC_DID_DOMAIN}}":          pubDomain,
+			"{{PUBLIC_BASE_URL}}":            cfg.publicBaseURL(),
 			"{{VERIFIER_BASE_URL}}":          cfg.verifierBaseURL(),
 			"{{REVOCATION_LIST_CAPACITY}}":   cfg.RevocationListCapacity,
-			"{{REVOCATION_BASE_URL}}":        cfg.RevocationBaseURL,
+			"{{REVOCATION_BASE_URL}}":        cfg.deriveRevocationBaseURL(),
 			"{{REVOCATION_TIMEOUT_SECONDS}}": cfg.RevocationTimeoutSeconds,
-			"{{REVOCATION_HOST_REMAP}}":      cfg.RevocationHostRemap,
+			"{{REVOCATION_HOST_REMAP}}":      cfg.deriveRevocationHostRemap(),
+			"{{INTERNAL_DID_RESOLVER}}":      cfg.InternalDIDResolver,
+			"{{INTERNAL_MICROSITE}}":         cfg.InternalMicrosite,
+			"{{INTERNAL_ISSUER}}":            cfg.InternalIssuer,
 			"{{MYSQL_DATABASE}}":             cfg.MySQLDatabase,
 			"{{MYSQL_USER}}":                 cfg.MySQLUser,
 			"{{RPC_HEADERS_YAML}}":           indentRPCHeaders(rpcHeadersForTemplate(cfg)),
@@ -1170,15 +1258,16 @@ func allOutFiles(cfg Config) []outFile {
 			"{{UNQ_AUTH_SECRET}}":             cfg.AuthSecret,
 		}},
 		{dst: "shared/did/did.json", tmpl: "shared/did/did.json.template", mode: "full", vars: map[string]string{
-			"{{DID_DOMAIN}}":   cfg.didDomain(),
-			"{{PUBLIC_KEY_X}}": cfg.PublicKeyX,
-			"{{PUBLIC_KEY_Y}}": cfg.PublicKeyY,
+			"{{PUBLIC_DID_DOMAIN}}": cfg.publicDidDomain(),
+			"{{PUBLIC_BASE_URL}}":   cfg.publicBaseURL(),
+			"{{PUBLIC_KEY_X}}":      cfg.PublicKeyX,
+			"{{PUBLIC_KEY_Y}}":      cfg.PublicKeyY,
 		}},
 		{dst: "shared/did/issuer-profile.json", tmpl: "shared/did/issuer-profile.json.template", mode: "full", vars: map[string]string{
-			"{{DID_DOMAIN}}":   cfg.didDomain(),
-			"{{ISSUER_NAME}}":  cfg.IssuerName,
-			"{{ISSUER_EMAIL}}": cfg.IssuerEmail,
-			"{{ISSUER_IMAGE}}": cfg.IssuerImage,
+			"{{PUBLIC_BASE_URL}}": cfg.publicBaseURL(),
+			"{{ISSUER_NAME}}":    cfg.IssuerName,
+			"{{ISSUER_EMAIL}}":   cfg.IssuerEmail,
+			"{{ISSUER_IMAGE}}":   cfg.IssuerImage,
 		}},
 	}
 }

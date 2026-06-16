@@ -4,9 +4,9 @@
     "https://w3id.org/blockcerts/v3"
   ],
   "type": "Profile",
-  "id": "https://{{DID_DOMAIN}}/issuer-profile.json",
+  "id": "{{PUBLIC_BASE_URL}}/issuer-profile.json",
   "name": "{{ISSUER_NAME}}",
-  "url": "https://{{DID_DOMAIN}}",
+  "url": "{{PUBLIC_BASE_URL}}",
   "email": "{{ISSUER_EMAIL}}",
   "image": "{{ISSUER_IMAGE}}"
 }

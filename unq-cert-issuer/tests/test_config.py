@@ -1,6 +1,57 @@
 import pytest
 
-from unq_cert_issuer.config import CONTAINER_PRIVATE_KEY_PATH, IssuerSettings, _resolve_rpc_headers
+from unq_cert_issuer.config import CONTAINER_PRIVATE_KEY_PATH, IssuerSettings, _issuer_yaml_settings, _public_domain_with_port, _resolve_rpc_headers
+
+
+def test_public_domain_with_port_handles_none_and_empty() -> None:
+    assert _public_domain_with_port({"domain": "example.com", "port": None}) == "example.com"
+    assert _public_domain_with_port({"domain": "example.com", "port": ""}) == "example.com"
+
+
+def test_public_domain_with_port_443_omitted() -> None:
+    assert _public_domain_with_port({"domain": "example.com", "port": 443}) == "example.com"
+
+
+def test_public_domain_with_port_non_443_included() -> None:
+    assert _public_domain_with_port({"domain": "localhost", "port": 8005}) == "localhost:8005"
+
+
+def test_issuer_yaml_settings_backward_compat_no_public(monkeypatch, tmp_path) -> None:
+    config_path = tmp_path / "config.yml"
+    config_path.write_text("blockchain:\n  rpc_url: https://example.com\n", encoding="utf-8")
+    monkeypatch.setenv("UNQ_CONFIG_PATH", str(config_path))
+
+    result = _issuer_yaml_settings()
+    assert "verifier_base_url" not in result
+    assert "revocation_base_url" not in result
+
+
+def test_issuer_yaml_settings_derives_from_public(monkeypatch, tmp_path) -> None:
+    config_path = tmp_path / "config.yml"
+    config_path.write_text(
+        "public:\n  scheme: https\n  domain: microcredenciales.unq.edu.ar\n  port: 443\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("UNQ_CONFIG_PATH", str(config_path))
+
+    result = _issuer_yaml_settings()
+    assert result["verifier_base_url"] == "https://microcredenciales.unq.edu.ar/verify"
+    assert result["revocation_base_url"] == "https://microcredenciales.unq.edu.ar/status/revocation"
+
+
+def test_issuer_yaml_settings_explicit_wins_over_derivation(monkeypatch, tmp_path) -> None:
+    config_path = tmp_path / "config.yml"
+    config_path.write_text(
+        "public:\n  scheme: https\n  domain: example.com\nissuer:\n  verifier_base_url: https://custom.example/verify\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("UNQ_CONFIG_PATH", str(config_path))
+
+    result = _issuer_yaml_settings()
+    # Explicit verifier_base_url wins over derivation
+    assert result["verifier_base_url"] == "https://custom.example/verify"
+    # revocation_base_url not explicitly set, falls back to derivation from public:
+    assert result["revocation_base_url"] == "https://example.com/status/revocation"
 
 
 def test_resolve_rpc_headers_rejects_dict_shape() -> None:

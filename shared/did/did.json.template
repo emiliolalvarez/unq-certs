@@ -3,12 +3,12 @@
     "https://www.w3.org/ns/did/v1",
     "https://w3id.org/security/suites/jws-2020/v1"
   ],
-  "id": "did:web:{{DID_DOMAIN}}",
+  "id": "did:web:{{PUBLIC_DID_DOMAIN}}",
   "verificationMethod": [
     {
-      "id": "did:web:{{DID_DOMAIN}}#key-1",
+      "id": "did:web:{{PUBLIC_DID_DOMAIN}}#key-1",
       "type": "JsonWebKey2020",
-      "controller": "did:web:{{DID_DOMAIN}}",
+      "controller": "did:web:{{PUBLIC_DID_DOMAIN}}",
       "publicKeyJwk": {
         "kty": "EC",
         "crv": "K-256",
@@ -17,13 +17,13 @@
       }
     }
   ],
-  "authentication": ["did:web:{{DID_DOMAIN}}#key-1"],
-  "assertionMethod": ["did:web:{{DID_DOMAIN}}#key-1"],
+  "authentication": ["did:web:{{PUBLIC_DID_DOMAIN}}#key-1"],
+  "assertionMethod": ["did:web:{{PUBLIC_DID_DOMAIN}}#key-1"],
   "service": [
     {
       "id": "#issuer-profile",
       "type": "IssuerProfile",
-      "serviceEndpoint": "https://{{DID_DOMAIN}}/issuer-profile.json"
+      "serviceEndpoint": "{{PUBLIC_BASE_URL}}/issuer-profile.json"
     }
   ]
 }

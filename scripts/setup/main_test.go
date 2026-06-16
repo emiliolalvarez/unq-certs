@@ -23,6 +23,73 @@ func TestUnquoteEnvValueSupportsSingleQuotedJSON(t *testing.T) {
 	}
 }
 
+func TestPublicBaseURL(t *testing.T) {
+	tests := []struct {
+		name   string
+		cfg    Config
+		want   string
+	}{
+		{name: "default scheme https, port 443 omitted", cfg: Config{PublicScheme: "", BaseDomain: "example.com", MicrositePort: "443"}, want: "https://example.com"},
+		{name: "default scheme https, empty port omitted", cfg: Config{PublicScheme: "", BaseDomain: "example.com", MicrositePort: ""}, want: "https://example.com"},
+		{name: "non-443 port included", cfg: Config{PublicScheme: "", BaseDomain: "localhost", MicrositePort: "8007"}, want: "https://localhost:8007"},
+		{name: "http scheme", cfg: Config{PublicScheme: "http", BaseDomain: "localhost", MicrositePort: "8007"}, want: "http://localhost:8007"},
+		{name: "http scheme, 443 omitted", cfg: Config{PublicScheme: "http", BaseDomain: "example.com", MicrositePort: "443"}, want: "http://example.com"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.cfg.publicBaseURL(); got != tt.want {
+				t.Fatalf("publicBaseURL() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestPublicDidDomain(t *testing.T) {
+	tests := []struct {
+		name   string
+		cfg    Config
+		want   string
+	}{
+		{name: "443 omitted", cfg: Config{BaseDomain: "example.com", MicrositePort: "443"}, want: "example.com"},
+		{name: "empty port omitted", cfg: Config{BaseDomain: "example.com", MicrositePort: ""}, want: "example.com"},
+		{name: "non-443 included", cfg: Config{BaseDomain: "localhost", MicrositePort: "8007"}, want: "localhost:8007"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.cfg.publicDidDomain(); got != tt.want {
+				t.Fatalf("publicDidDomain() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestDeriveRevocationBaseURL(t *testing.T) {
+	cfg := Config{BaseDomain: "microcredenciales.unq.edu.ar", MicrositePort: ""}
+	want := "https://microcredenciales.unq.edu.ar/status/revocation"
+	if got := cfg.deriveRevocationBaseURL(); got != want {
+		t.Fatalf("deriveRevocationBaseURL() = %q, want %q", got, want)
+	}
+}
+
+func TestDeriveRevocationHostRemap(t *testing.T) {
+	tests := []struct {
+		name string
+		cfg  Config
+		want string
+	}{
+		{name: "localhost domain includes remap", cfg: Config{BaseDomain: "localhost", MicrositePort: "8005"}, want: "localhost:8005=unq-cert-issuer:8005"},
+		{name: "production domain empty remap", cfg: Config{BaseDomain: "microcredenciales.unq.edu.ar"}, want: ""},
+		{name: "127.0.0.1 includes remap", cfg: Config{BaseDomain: "127.0.0.1", MicrositePort: "8005"}, want: "127.0.0.1:8005=unq-cert-issuer:8005"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.cfg.deriveRevocationHostRemap(); got != tt.want {
+				t.Fatalf("deriveRevocationHostRemap() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestValidateRPCHeadersAcceptsYAMLListWithEnv(t *testing.T) {
 	if err := validateRPCHeaders("- name: X-Access-Token\n  env: BLOCKCHAIN_RPC_ACCESS_TOKEN"); err != nil {
 		t.Fatalf("validateRPCHeaders() returned unexpected error: %v", err)
@@ -35,20 +102,37 @@ func TestValidateRPCHeadersRejectsBothEnvAndValue(t *testing.T) {
 	}
 }
 
-func TestLoadConfigReadsVerifierRevocationHostRemapFromYAML(t *testing.T) {
+func TestLoadConfigReadsPublicSectionFromYAML(t *testing.T) {
 	tmp := t.TempDir()
 	oldRoot := projectRoot
 	projectRoot = tmp
 	t.Cleanup(func() { projectRoot = oldRoot })
 
-	configYAML := []byte("verifier:\n  revocation_host_remap: custom.example=issuer.internal\n")
+	configYAML := []byte("public:\n  scheme: http\n  domain: localhost\n  port: \"8007\"\n")
 	if err := os.WriteFile(filepath.Join(tmp, "config.yml"), configYAML, 0o600); err != nil {
 		t.Fatalf("write config.yml: %v", err)
 	}
 
 	cfg := loadConfig()
-	if cfg.RevocationHostRemap != "custom.example=issuer.internal" {
-		t.Fatalf("RevocationHostRemap = %q, want custom YAML value", cfg.RevocationHostRemap)
+	if cfg.PublicScheme != "http" {
+		t.Fatalf("PublicScheme = %q, want http", cfg.PublicScheme)
+	}
+}
+
+func TestLoadConfigDefaultsPublicSchemeWhenSectionAbsent(t *testing.T) {
+	tmp := t.TempDir()
+	oldRoot := projectRoot
+	projectRoot = tmp
+	t.Cleanup(func() { projectRoot = oldRoot })
+
+	configYAML := []byte("blockchain:\n  rpc_url: https://example.com\n")
+	if err := os.WriteFile(filepath.Join(tmp, "config.yml"), configYAML, 0o600); err != nil {
+		t.Fatalf("write config.yml: %v", err)
+	}
+
+	cfg := loadConfig()
+	if cfg.PublicScheme != "https" {
+		t.Fatalf("PublicScheme = %q, want https default", cfg.PublicScheme)
 	}
 }
 

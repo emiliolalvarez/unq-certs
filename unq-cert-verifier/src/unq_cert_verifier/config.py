@@ -49,11 +49,45 @@ def _resolve_rpc_headers(raw: Any) -> dict[str, str]:
     return headers
 
 
+def _is_localhost(domain: str) -> bool:
+    return domain.startswith("localhost") or domain.startswith("127.0.0.1")
+
+
+def _public_domain_with_port(public: dict[str, Any]) -> str:
+    domain = str(public.get("domain", ""))
+    raw = public.get("port")
+    if raw is None or str(raw).strip() == "":
+        return domain
+    port = int(raw)
+    return domain if port == 443 else f"{domain}:{port}"
+
+
 def _verifier_yaml_settings() -> dict[str, Any]:
     data = _load_stack_config()
     verifier = data.get("verifier", {}) or {}
     blockchain = data.get("blockchain", {}) or {}
+    public = data.get("public", {}) or {}
+    internal = data.get("internal", {}) or {}
     out = {**verifier}
+
+    # Derive revocation_host_remap from public: (only for localhost, if not explicitly set)
+    if "revocation_host_remap" not in verifier and public:
+        domain = str(public.get("domain", ""))
+        if _is_localhost(domain):
+            out["revocation_host_remap"] = f"{_public_domain_with_port(public)}=unq-cert-issuer:8005"
+
+    # Derive did_resolver_url from internal: (if not explicitly set)
+    # internal.did_resolver already includes port (e.g. "unq-did-resolver:8080")
+    if "did_resolver_url" not in verifier and internal:
+        resolver = str(internal.get("did_resolver", "unq-did-resolver:8080"))
+        out["did_resolver_url"] = f"https://{resolver}/1.0/identifiers"
+
+    # Derive microsite_base_url from internal: (if not explicitly set)
+    # internal.microsite already includes port (e.g. "unq-cert-microsite:8007")
+    if "microsite_base_url" not in verifier and internal:
+        microsite = str(internal.get("microsite", "unq-cert-microsite:8007"))
+        out["microsite_base_url"] = f"https://{microsite}"
+
     for key in ("chain", "chain_id", "rpc_url"):
         if key in blockchain:
             out[key] = blockchain[key]
