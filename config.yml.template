@@ -32,10 +32,12 @@ tools:
 
 issuer:
   revocation_list_capacity: {{REVOCATION_LIST_CAPACITY}}
+  revocation_base_url: "{{REVOCATION_BASE_URL}}"
 
 verifier:
   did_resolver_url: "https://{{INTERNAL_DID_RESOLVER}}/1.0/identifiers"
   microsite_base_url: "https://{{INTERNAL_MICROSITE}}"
+  revocation_host_remap: "{{REVOCATION_HOST_REMAP}}"
   revocation_timeout_seconds: {{REVOCATION_TIMEOUT_SECONDS}}
 
 did_resolver:
