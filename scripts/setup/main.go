@@ -778,7 +778,17 @@ func buildFields(cfg *Config, k formKind) []fieldDef {
 	rabbit := []fieldDef{{label: "RabbitMQ user", placeholder: "guest", value: &cfg.RabbitUser}, {label: "RabbitMQ password", placeholder: "guest", value: &cfg.RabbitPassword, secret: true}}
 	switch k {
 	case formIdentity:
-		return identity
+		return []fieldDef{
+			{label: "—— Dominio ——", isSection: true},
+			identity[0],
+			identity[1],
+			{label: "—— Identidad (DID) ——", isSection: true},
+			identity[2],
+			identity[3],
+			identity[4],
+			identity[5],
+			identity[6],
+		}
 	case formEthereum:
 		return ethereum
 	case formAuth:
@@ -790,9 +800,11 @@ func buildFields(cfg *Config, k formKind) []fieldDef {
 	case formRevocation:
 		return revocation
 	default:
-		all := make([]fieldDef, 0, len(identity)+len(ethereum)+len(auth)+len(revocation)+len(mysql)+len(rabbit)+6)
-		all = append(all, fieldDef{label: "—— Identidad ——", isSection: true})
-		all = append(all, identity...)
+		all := make([]fieldDef, 0, len(identity)+len(ethereum)+len(auth)+len(revocation)+len(mysql)+len(rabbit)+7)
+		all = append(all, fieldDef{label: "—— Dominio ——", isSection: true})
+		all = append(all, identity[:2]...)
+		all = append(all, fieldDef{label: "—— Identidad (DID) ——", isSection: true})
+		all = append(all, identity[2:]...)
 		all = append(all, fieldDef{label: "—— Ethereum / Blockchain ——", isSection: true})
 		all = append(all, ethereum...)
 		all = append(all, fieldDef{label: "—— Autenticacion ——", isSection: true})
