@@ -132,6 +132,20 @@ La **inmutabilidad** viene del proof blockchain. La **revocación** se gestiona 
 
 ## Flujo completo
 
+### 0. Capacidad de una lista: se puede agrandar, no achicar
+
+La capacidad se fija al **crear** la lista, en la columna `capacity` de `status_lists`, tomando el valor de `revocation_list_capacity`. Al servir la lista se usa el valor **de la fila**, no el de configuración: cambiar `config.yml` no afecta a listas ya creadas.
+
+**Agrandar una lista existente es seguro.** Las posiciones de los bits son absolutas —`bits[index // 8] |= 1 << (index % 8)`—, de modo que el índice 671 es el bit 671 con cualquier capacidad; ampliar solo añade ceros al final. Además la capacidad **no viaja en el certificado** (solo la URL y el índice), y la lista se refirma en cada consulta, así que no quedan firmas desincronizadas. Basta con:
+
+```sql
+UPDATE status_lists SET capacity = 131072 WHERE purpose='revocation' AND capacity < 131072;
+```
+
+Verificado: tras ampliar de 100.000 a 131.072 con 3.563 slots asignados, un certificado activo siguió verificando 15/15 y uno revocado siguió detectándose como revocado.
+
+**Achicarla no es seguro**: los índices por encima de la nueva capacidad quedarían fuera de rango. `encode_revocation_bits` lanza `ValueError` en ese caso, que es la salvaguarda correcta.
+
 ### 1. Asignación de slot en emisión
 
 Cuando el pipeline del issuer procesa un certificado:
