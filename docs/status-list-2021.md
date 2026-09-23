@@ -112,8 +112,9 @@ La **inmutabilidad** viene del proof blockchain. La **revocación** se gestiona 
 │                                                          │
 │  s12 - Check revocation:                                 │
 │    0. Si el certificado no declara credentialStatus,     │
-│       aprueba: la credencial no es revocable (el campo    │
-│       es opcional en el modelo W3C VC)                    │
+│       devuelve SKIP: la credencial no es revocable        │
+│       (el campo es opcional en el modelo W3C VC). Los     │
+│       pasos siguientes corren igual                       │
 │    1. Lee statusListCredential y statusListIndex del     │
 │       propio certificado firmado (no consulta la DB)     │
 │    2. Fetch de la StatusList2021Credential               │

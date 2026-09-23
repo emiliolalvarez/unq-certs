@@ -54,4 +54,7 @@ class VerificationContext:
 
     @property
     def all_passed(self) -> bool:
-        return all(s.status.value == "pass" for s in self.steps)
+        # Only an outright failure invalidates the certificate. A SKIP is either
+        # a step that did not apply, or a step blocked by an earlier FAIL — and in
+        # that second case the FAIL itself already makes the verdict false.
+        return all(s.status.value != "fail" for s in self.steps)

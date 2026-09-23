@@ -17,6 +17,61 @@ async def _fail_step(ctx):
     return StepResult(name="fail_step", status=StepStatus.FAIL, message="boom")
 
 
+async def _skip_step(ctx):
+    """A step that decides it does not apply to this certificate."""
+    from unq_cert_verifier.models import StepResult
+    return StepResult(name="skip_step", status=StepStatus.SKIP, message="not applicable")
+
+
+async def test_runner_step_returned_skip_satisfies_dependents():
+    """A step that RAN and returned SKIP does not block what depends on it.
+
+    "Not applicable" is not a failure: the step ran and concluded there was
+    nothing to check, so dependents must still run.
+    """
+    from unq_cert_verifier.models import StepResult
+    runner = VerificationRunner([
+        StepDefinition("skip_step", _skip_step, []),
+        StepDefinition("dependent", _pass_step, ["skip_step"]),
+    ])
+    ctx = await runner.run(VerificationContext(certificate={}))
+    assert ctx.steps[0].status == StepStatus.SKIP
+    assert ctx.steps[1].status == StepStatus.PASS, "dependent must run after a step-returned SKIP"
+
+
+async def test_runner_dependency_skip_still_blocks():
+    """A step skipped for unmet dependencies must NOT satisfy its own dependents.
+
+    That SKIP means the step never ran, so anything downstream of it lacks the
+    data it would have produced. Distinguishing this from a step-returned SKIP
+    is what keeps the cascade correct.
+    """
+    runner = VerificationRunner([
+        StepDefinition("fail_step", _fail_step, []),
+        StepDefinition("middle", _pass_step, ["fail_step"]),
+        StepDefinition("last", _pass_step, ["middle"]),
+    ])
+    ctx = await runner.run(VerificationContext(certificate={}))
+    assert ctx.steps[1].status == StepStatus.SKIP
+    assert ctx.steps[2].status == StepStatus.SKIP, "a dependency-skip must keep blocking downstream"
+
+
+async def test_verdict_ignores_step_returned_skip():
+    """A not-applicable step must not make an otherwise valid certificate invalid."""
+    runner = VerificationRunner([
+        StepDefinition("skip_step", _skip_step, []),
+        StepDefinition("dependent", _pass_step, ["skip_step"]),
+    ])
+    ctx = await runner.run(VerificationContext(certificate={}))
+    assert ctx.all_passed is True
+
+
+async def test_verdict_false_when_a_step_fails():
+    runner = VerificationRunner([StepDefinition("fail_step", _fail_step, [])])
+    ctx = await runner.run(VerificationContext(certificate={}))
+    assert ctx.all_passed is False
+
+
 async def test_runner_all_pass():
     runner = VerificationRunner([
         StepDefinition("step_a", _pass_step, []),

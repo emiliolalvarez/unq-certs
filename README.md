@@ -295,6 +295,8 @@ Canonicalize (URDNA2015)
 - Motor de verificación con **dependencias entre pasos**
 - **NO short-circuit**: pasos con dependencias cumplidas corren incluso si pasos anteriores fallaron
 - Pasos dependientes de un paso fallido se marcan `SKIP` (no `FAIL`)
+- `SKIP` tiene dos orígenes y solo uno bloquea: si **un paso lo devuelve** (no aplica a este certificado) satisface a sus dependientes; si lo **genera el runner** por dependencias incumplidas, el paso no corrió y sigue bloqueando
+- El veredicto es inválido únicamente ante un `FAIL`: un paso no aplicable no invalida el certificado
 - UI HTML con Jinja2 (drag-and-drop + visualización paso a paso)
 - No usa `web3.py` — usa `httpx` para JSON-RPC directo
 - Soporta `publicKeyJwk` y `ecdsa-koblitz-pubkey` como formatos de clave
@@ -314,7 +316,7 @@ Canonicalize (URDNA2015)
 | s09 Extract public key | s08 | Extraer publicKeyJwk del DID document |
 | s10 Derive ETH address | s09 | Derivar dirección Ethereum desde public key |
 | s11 Compare issuer address | s07, s10 | Comparar issuer address vs. tx from |
-| s12 Check revocation | s08 | Si no hay `credentialStatus`, aprueba (credencial no revocable). Si lo hay: descargar StatusList2021, validar firma, leer bit |
+| s12 Check revocation | s08 | Si no hay `credentialStatus`, reporta `SKIP` (credencial no revocable). Si lo hay: descargar StatusList2021, validar firma, leer bit |
 | s13 Check expiration | s01 | Validar expirationDate |
 | s14 Verify validity start | s01 | Validar issuanceDate no es futura |
 | s15 Verify VM validity | s08, s09 | Validar verificationMethod activo |

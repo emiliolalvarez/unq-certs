@@ -44,7 +44,7 @@ async def check_revocation(ctx: VerificationContext) -> StepResult:
         # every one of them.
         return StepResult(
             name=STEP_NAME,
-            status=StepStatus.PASS,
+            status=StepStatus.SKIP,
             message="No revocation mechanism declared — credential is not revocable",
         )
 

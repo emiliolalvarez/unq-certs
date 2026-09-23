@@ -31,6 +31,7 @@ class VerificationRunner:
 
         for step_def in self.step_defs:
             unmet = [d for d in step_def.depends_on if d not in passed_steps]
+            ran = not unmet
             if unmet:
                 result = StepResult(
                     name=step_def.name,
@@ -50,7 +51,11 @@ class VerificationRunner:
                     )
 
             ctx.steps.append(result)
-            if result.status == StepStatus.PASS:
+            # A step that actually ran satisfies its dependents when it passed or
+            # when it concluded it did not apply. The SKIP produced above for unmet
+            # dependencies is different: that step never ran, so anything downstream
+            # lacks the data it would have produced and must stay blocked.
+            if ran and result.status in (StepStatus.PASS, StepStatus.SKIP):
                 passed_steps.add(step_def.name)
 
         return ctx
