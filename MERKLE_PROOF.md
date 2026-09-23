@@ -121,6 +121,56 @@ La transacción se firma con la clave privada del emisor y se envía a la red. E
 
 **Costo**: una sola transacción para todo el batch (1 cert o 1000 certs, mismo costo de gas).
 
+#### Costo de gas medido
+
+Medición sobre BFA (20 corridas, 5 repeticiones por tamaño de lote):
+
+| Lote | Transacciones | Gas | Gas por certificado |
+|---:|---:|---:|---:|
+| 1 | 1 | 23.176 | 23.176 |
+| 10 | 1 | 23.176 | 2.318 |
+| 50 | 1 | 23.176 | 464 |
+| 100 | 1 | 23.176 | 232 |
+
+El gas es constante porque lo único que viaja a la cadena son los 32 bytes de la raíz de Merkle, sin importar cuántos certificados la compongan. El costo por certificado decae de forma hiperbólica.
+
+#### Diferencia de reglas EVM: BFA opera pre-Istanbul
+
+El desglose del gas revela qué conjunto de reglas aplica la red:
+
+```
+23.176 = 21.000 (base) + 32 bytes × 68 gas/byte      ← BFA
+21.512 = 21.000 (base) + 32 bytes × 16 gas/byte      ← Ethereum post-Istanbul
+```
+
+**EIP-2028** (Istanbul, diciembre de 2019) redujo el costo del calldata no nulo de 68 a 16 gas por byte. Los valores medidos en BFA ajustan exactamente a 68, de modo que **el nodo opera con un conjunto de reglas anterior a Istanbul**. Una corrida con un byte nulo en la raíz lo confirma: `23.112 = 21.000 + 31×68 + 1×4`, donde 4 es el costo del byte nulo, invariante entre ambas versiones.
+
+#### El costo de anclaje revela el nivel de fork de cada red
+
+Medir el gas de la misma transacción en dos redes expone qué reglas aplica cada una. La transacción es idéntica —*self-send* de valor cero con 32 bytes de calldata—, así que toda diferencia proviene del conjunto de reglas EVM vigente:
+
+| Red | Gas | Regla de calldata | Fork |
+|---|---:|---|---|
+| **BFA** | 23.176 | 68 gas por byte no nulo | anterior a Istanbul (2019) |
+| *Ethereum entre Istanbul y Pectra* | *21.512* | *16 gas por byte no nulo (EIP-2028)* | *Istanbul … Cancun* |
+| **Sepolia** | 22.280 | piso de 10 gas por token (EIP-7623) | Pectra (2025) o posterior |
+
+Verificación aritmética:
+
+```
+BFA      23.176 = 21.000 + 32 bytes × 68 gas          (pre-Istanbul)
+mínimo   21.512 = 21.000 + 32 bytes × 16 gas          (EIP-2028)
+Sepolia  22.280 = 21.000 + max(128×4, 128×10)         (EIP-7623)
+                  tokens = 4 por byte no nulo = 128
+                  estándar 128×4 = 512 | piso 128×10 = 1.280 → prevalece el piso
+```
+
+**EIP-7623** introdujo un costo mínimo por calldata para desalentar el uso de Ethereum como capa de disponibilidad de datos. Una transacción como esta —poca computación y calldata pura— cae justo en el caso que el EIP encarece: paga el piso, no el precio estándar.
+
+El resultado es que las dos redes están en extremos opuestos de la línea de forks, y **ninguna de las dos cobra el precio "moderno" intermedio**. BFA consume un 7,7 % más que ese mínimo por ser anterior a Istanbul; Sepolia, un 3,6 % más por el piso de Pectra. Entre sí difieren apenas un 4,0 %.
+
+Consecuencia práctica: el costo de gas del anclaje es esencialmente equivalente en ambas redes. Lo que las diferencia no es el precio sino **cómo se obtiene el gas** —BFA lo aprovisiona a las cuentas registradas; en una red pública hay que conseguirlo—. Debe tenerse en cuenta al dimensionar saldos y al comparar mediciones entre redes.
+
 ### Paso 4: Generar proof individual
 
 Para cada certificado, se genera su Merkle path (camino de hashes hermanos desde la hoja hasta la raíz) y se codifica como CBOR + base58btc:
