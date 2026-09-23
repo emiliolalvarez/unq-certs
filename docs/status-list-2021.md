@@ -111,6 +111,9 @@ La **inmutabilidad** viene del proof blockchain. La **revocación** se gestiona 
 │                     unq-cert-verifier                    │
 │                                                          │
 │  s12 - Check revocation:                                 │
+│    0. Si el certificado no declara credentialStatus,     │
+│       aprueba: la credencial no es revocable (el campo    │
+│       es opcional en el modelo W3C VC)                    │
 │    1. Lee statusListCredential y statusListIndex del     │
 │       propio certificado firmado (no consulta la DB)     │
 │    2. Fetch de la StatusList2021Credential               │

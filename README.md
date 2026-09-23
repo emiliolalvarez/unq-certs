@@ -314,7 +314,7 @@ Canonicalize (URDNA2015)
 | s09 Extract public key | s08 | Extraer publicKeyJwk del DID document |
 | s10 Derive ETH address | s09 | Derivar dirección Ethereum desde public key |
 | s11 Compare issuer address | s07, s10 | Comparar issuer address vs. tx from |
-| s12 Check revocation | s08 | Descargar StatusList2021, validar firma, leer bit |
+| s12 Check revocation | s08 | Si no hay `credentialStatus`, aprueba (credencial no revocable). Si lo hay: descargar StatusList2021, validar firma, leer bit |
 | s13 Check expiration | s01 | Validar expirationDate |
 | s14 Verify validity start | s01 | Validar issuanceDate no es futura |
 | s15 Verify VM validity | s08, s09 | Validar verificationMethod activo |

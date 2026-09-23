@@ -37,7 +37,16 @@ def _apply_host_remap(url: str, remap: str) -> str:
 async def check_revocation(ctx: VerificationContext) -> StepResult:
     status = ctx.certificate.get("credentialStatus")
     if status is None:
-        return StepResult(name=STEP_NAME, status=StepStatus.FAIL, message="No revocation status defined")
+        # credentialStatus is optional in the W3C VC data model. A credential
+        # that does not declare one is simply not revocable — a valid state,
+        # not a verification error. Blockcerts certificates issued by the
+        # reference implementation carry none, so failing here would reject
+        # every one of them.
+        return StepResult(
+            name=STEP_NAME,
+            status=StepStatus.PASS,
+            message="No revocation mechanism declared — credential is not revocable",
+        )
 
     if not isinstance(status, dict):
         return StepResult(name=STEP_NAME, status=StepStatus.FAIL, message="Invalid credentialStatus format")

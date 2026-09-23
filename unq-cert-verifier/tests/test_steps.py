@@ -202,8 +202,28 @@ async def test_s11_address_mismatch(base_ctx):
 
 # ─── Step 12: Check revocation ───────────────────────────────────────────
 
-async def test_s12_no_revocation(base_ctx):
+async def test_s12_no_credential_status_passes(base_ctx):
+    """A credential without credentialStatus is simply not revocable.
+
+    credentialStatus is optional in the W3C VC data model, so its absence is a
+    valid state, not a verification error. Blockcerts certificates issued by the
+    reference implementation carry no credentialStatus at all; failing here
+    would reject every one of them. Mirrors test_s14_no_date_passes.
+    """
     from unq_cert_verifier.steps.s12_check_revocation import check_revocation
+    base_ctx.certificate.pop("credentialStatus", None)
+    result = await check_revocation(base_ctx)
+    assert result.status == StepStatus.PASS
+    assert "no revocation" in result.message.lower()
+
+
+async def test_s12_malformed_credential_status_still_fails(base_ctx):
+    """Declaring credentialStatus and getting it wrong is still an error.
+
+    Absence is valid; a malformed declaration is not.
+    """
+    from unq_cert_verifier.steps.s12_check_revocation import check_revocation
+    base_ctx.certificate["credentialStatus"] = "not-an-object"
     result = await check_revocation(base_ctx)
     assert result.status == StepStatus.FAIL
 
