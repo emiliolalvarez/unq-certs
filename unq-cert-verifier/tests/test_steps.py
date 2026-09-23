@@ -267,25 +267,39 @@ def _status_list_payload(vm_id: str, encoded_list: str) -> dict:
             "encodedList": encoded_list,
         },
         "proof": {
-            "type": "DataIntegrityProof",
-            "cryptosuite": "ethereum-personal-sign-2023",
+            "type": "EcdsaSecp256k1Signature2019",
             "proofPurpose": "assertionMethod",
             "created": now,
             "verificationMethod": vm_id,
-            "proofValue": "",
         },
     }
 
 
 def _sign_payload(payload: dict, private_key: keys.PrivateKey) -> dict:
-    signed_payload = copy.deepcopy(payload)
-    signed_payload.pop("proof", None)
-    text = json.dumps(signed_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    msg = text.encode("utf-8")
-    prefix = f"\x19Ethereum Signed Message:\n{len(msg)}".encode("utf-8")
-    message_hash = keccak(prefix + msg)
-    signature = private_key.sign_msg_hash(message_hash)
-    payload["proof"]["proofValue"] = signature.to_bytes().hex()
+    """Sign a status list the way the issuer does: EcdsaSecp256k1Signature2019.
+
+    LD-Signatures verify data is sha256(proof) || sha256(document), carried in a
+    detached JWS. Kept in sync with unq_cert_issuer.revocation_status_list.
+    """
+    import hashlib
+
+    from unq_cert_verifier.steps.s12_check_revocation import _build_verify_data
+
+    proof_options = {
+        "type": "EcdsaSecp256k1Signature2019",
+        "created": payload["proof"]["created"],
+        "verificationMethod": payload["proof"]["verificationMethod"],
+        "proofPurpose": "assertionMethod",
+    }
+    credential = {k: v for k, v in payload.items() if k != "proof"}
+    verify_data = _build_verify_data(credential=credential, proof_options=proof_options)
+
+    header = _b64url(json.dumps({"alg": "ES256K", "b64": False, "crit": ["b64"]},
+                                separators=(",", ":")).encode("utf-8"))
+    digest = hashlib.sha256(f"{header}.".encode("utf-8") + verify_data).digest()
+    signature = private_key.sign_msg_hash(digest)
+
+    payload["proof"] = {**proof_options, "jws": f"{header}..{_b64url(signature.to_bytes()[:64])}"}
     return payload
 
 

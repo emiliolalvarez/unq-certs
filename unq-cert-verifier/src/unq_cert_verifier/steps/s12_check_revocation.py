@@ -117,8 +117,8 @@ def _validate_status_list_credential(payload: dict, *, expected_url: str, ctx: V
     proof = payload.get("proof")
     if not isinstance(proof, dict):
         return False, "Missing proof"
-    if proof.get("cryptosuite") != "ethereum-personal-sign-2023":
-        return False, "Unsupported status list cryptosuite"
+    if proof.get("type") != "EcdsaSecp256k1Signature2019":
+        return False, "Unsupported status list proof type"
     vm_id = proof.get("verificationMethod")
     if not isinstance(vm_id, str) or not vm_id:
         return False, "Missing verificationMethod in proof"
@@ -144,20 +144,42 @@ def _validate_status_list_credential(payload: dict, *, expected_url: str, ctx: V
     except Exception as exc:
         return False, f"Invalid DID public key: {exc}"
 
-    proof_value = proof.get("proofValue")
-    if not isinstance(proof_value, str) or not proof_value:
-        return False, "Missing proofValue"
+    jws = proof.get("jws")
+    if not isinstance(jws, str) or ".." not in jws:
+        return False, "Missing or malformed detached jws"
 
     try:
-        signed_payload = dict(payload)
-        signed_payload.pop("proof", None)
-        message_hash = _eth_personal_sign_hash(_canonical_payload(signed_payload))
-        signature = _parse_signature(proof_value)
-        recovered = signature.recover_public_key_from_msg_hash(message_hash)
+        import hashlib
+
+        encoded_header, encoded_signature = jws.split("..", 1)
+        header = json.loads(_b64url_to_bytes(encoded_header))
+        if header.get("alg") != "ES256K" or header.get("b64") is not False:
+            return False, "Unexpected JWS header for EcdsaSecp256k1Signature2019"
+
+        verify_data = _build_verify_data(
+            credential=payload,
+            proof_options={k: v for k, v in proof.items() if k != "jws"},
+        )
+        digest = hashlib.sha256(f"{encoded_header}.".encode("utf-8") + verify_data).digest()
+
+        signature = _b64url_to_bytes(encoded_signature)
+        if len(signature) != 64:
+            return False, "Signature must be 64 bytes (compact r||s)"
+
+        # The suite signs without a recovery byte, so try both parities and
+        # compare the recovered key against the one published in the DID document.
+        matched = False
+        for parity in (0, 1):
+            try:
+                if keys.Signature(signature + bytes([parity])).recover_public_key_from_msg_hash(digest) == vk:
+                    matched = True
+                    break
+            except Exception:
+                continue
     except Exception as exc:
         return False, f"Invalid status list signature: {exc}"
 
-    if recovered != vk:
+    if not matched:
         return False, "Status list signature does not match DID key"
 
     return True, None
@@ -195,6 +217,33 @@ def _parse_signature(proof_value: str) -> Signature:
     if sig_bytes[64] >= 27:
         sig_bytes[64] -= 27
     return Signature(bytes(sig_bytes))
+
+
+def _build_verify_data(*, credential: dict, proof_options: dict) -> bytes:
+    """LD-Signatures verify data: sha256(proof) || sha256(document).
+
+    Mirrors unq_cert_issuer.revocation_status_list. Both halves are canonicalized
+    with URDNA2015 independently; the proof options borrow the document's
+    @context so their terms resolve, and `jws` is excluded because it is the
+    value being verified.
+    """
+    import hashlib
+    from pathlib import Path
+
+    from pyld import jsonld
+
+    from ..canonicalize import _build_document_loader
+
+    loader = _build_document_loader(Path("contexts"))
+    opts = {"algorithm": "URDNA2015", "format": "application/n-quads", "documentLoader": loader}
+
+    options = {k: v for k, v in proof_options.items() if k != "jws"}
+    options["@context"] = credential["@context"]
+    document = {k: v for k, v in credential.items() if k != "proof"}
+
+    proof_hash = hashlib.sha256(jsonld.normalize(options, opts).encode("utf-8")).digest()
+    doc_hash = hashlib.sha256(jsonld.normalize(document, opts).encode("utf-8")).digest()
+    return proof_hash + doc_hash
 
 
 def _find_verification_method(methods: list, proof_vm_id: str) -> dict | None:

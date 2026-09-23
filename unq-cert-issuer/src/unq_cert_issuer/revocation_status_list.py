@@ -7,8 +7,22 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from eth_account import Account
-from eth_account.messages import encode_defunct
+import hashlib
+
+from eth_keys import keys
+from pyld import jsonld
+
+from .actions.canonicalize import _build_document_loader
+
+# The status list is fetched and verified by third-party Blockcerts tooling, so
+# its signature must use a cryptosuite that tooling recognises. cert-verifier-js
+# supports EcdsaSecp256k1Signature2019 and not ethereum-personal-sign-2023, which
+# this module used previously — certificates were rejected for that reason alone.
+PROOF_TYPE = "EcdsaSecp256k1Signature2019"
+
+# Header fixed by @blockcerts/ecdsa-secp256k1-verification-key-2019: the payload
+# is signed raw (b64=false) and omitted from the JWS, hence the detached form.
+_JWS_HEADER = {"alg": "ES256K", "b64": False, "crit": ["b64"]}
 
 
 def encode_revocation_bits(*, capacity: int, revoked_indices: list[int]) -> str:
@@ -58,6 +72,34 @@ def build_unsigned_status_list_credential(
     }
 
 
+def _b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
+
+
+def _canonicalize(document: dict[str, Any]) -> str:
+    loader = _build_document_loader(Path("contexts"))
+    return jsonld.normalize(
+        document,
+        {"algorithm": "URDNA2015", "format": "application/n-quads", "documentLoader": loader},
+    )
+
+
+def _build_verify_data(*, credential: dict[str, Any], proof_options: dict[str, Any]) -> bytes:
+    """Reproduce the LD-Signatures verify data: sha256(proof) || sha256(document).
+
+    Both halves are canonicalized with URDNA2015 independently. The proof options
+    borrow the document's @context so their terms resolve; `jws` is excluded
+    because it is what we are about to produce.
+    """
+    options = {k: v for k, v in proof_options.items() if k != "jws"}
+    options["@context"] = credential["@context"]
+    document = {k: v for k, v in credential.items() if k != "proof"}
+
+    proof_hash = hashlib.sha256(_canonicalize(options).encode("utf-8")).digest()
+    doc_hash = hashlib.sha256(_canonicalize(document).encode("utf-8")).digest()
+    return proof_hash + doc_hash
+
+
 def sign_status_list_credential(
     *,
     credential: dict[str, Any],
@@ -65,19 +107,26 @@ def sign_status_list_credential(
     verification_method: str,
 ) -> dict[str, Any]:
     private_key = private_key_path.read_text(encoding="utf-8").strip()
-    payload = _canonical_payload(credential)
-    message = encode_defunct(text=payload)
-    signed = Account.sign_message(message, private_key=private_key)
+    if private_key.startswith("0x"):
+        private_key = private_key[2:]
 
-    proof = {
-        "type": "DataIntegrityProof",
-        "cryptosuite": "ethereum-personal-sign-2023",
-        "proofPurpose": "assertionMethod",
+    proof_options = {
+        "type": PROOF_TYPE,
         "created": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
         "verificationMethod": verification_method,
-        "proofValue": signed.signature.hex(),
+        "proofPurpose": "assertionMethod",
     }
 
+    verify_data = _build_verify_data(credential=credential, proof_options=proof_options)
+
+    encoded_header = _b64url(json.dumps(_JWS_HEADER, separators=(",", ":")).encode("utf-8"))
+    digest = hashlib.sha256(f"{encoded_header}.".encode("utf-8") + verify_data).digest()
+
+    signature = keys.PrivateKey(bytes.fromhex(private_key)).sign_msg_hash(digest)
+    # Compact r||s, dropping the recovery byte: the suite verifies against a known
+    # public key, so recovery is not needed and the format expects 64 bytes.
+    compact = signature.to_bytes()[:64]
+
     result = dict(credential)
-    result["proof"] = proof
+    result["proof"] = {**proof_options, "jws": f"{encoded_header}..{_b64url(compact)}"}
     return result

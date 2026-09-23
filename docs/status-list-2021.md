@@ -22,7 +22,7 @@
 - [Formato del bitmap](#formato-del-bitmap)
   - [Asignación de bits](#asignación-de-bits)
   - [Compresión y encoding](#compresión-y-encoding)
-- [Firma ECDSA (ethereum-personal-sign-2023)](#firma-ecdsa-ethereum-personal-sign-2023)
+- [Firma ECDSA (EcdsaSecp256k1Signature2019)](#firma-ecdsa-EcdsaSecp256k1Signature2019)
 
 ---
 
@@ -102,7 +102,7 @@ La **inmutabilidad** viene del proof blockchain. La **revocación** se gestiona 
 │    1. Lee los status_index con status_id = 1             │
 │    2. Materializa el bitmap en memoria                   │
 │    3. Construye StatusList2021Credential sin proof       │
-│    4. Firma con ethereum-personal-sign-2023              │
+│    4. Firma con EcdsaSecp256k1Signature2019              │
 │    5. Retorna la credential firmada                      │
 └──────────────────────────────────────────────────────────┘
          │
@@ -118,7 +118,7 @@ La **inmutabilidad** viene del proof blockchain. La **revocación** se gestiona 
 │    1. Lee statusListCredential y statusListIndex del     │
 │       propio certificado firmado (no consulta la DB)     │
 │    2. Fetch de la StatusList2021Credential               │
-│    3. Valida firma DI (ethereum-personal-sign-2023)      │
+│    3. Valida firma DI (EcdsaSecp256k1Signature2019)      │
 │       a. Canonicaliza el credential sin proof            │
 │       b. Recupera public key desde firma ECDSA           │
 │       c. Compara contra verificationMethod del issuer    │
@@ -293,7 +293,7 @@ El paso `s12` del verifier:
   },
   "proof": {
     "type": "DataIntegrityProof",
-    "cryptosuite": "ethereum-personal-sign-2023",
+    "cryptosuite": "EcdsaSecp256k1Signature2019",
     "proofPurpose": "assertionMethod",
     "created": "2026-04-15T03:02:03Z",
     "verificationMethod": "did:web:localhost:8007#key-1",
@@ -365,9 +365,9 @@ Lectura del bit en statusListIndex
 
 ---
 
-## Firma ECDSA (ethereum-personal-sign-2023)
+## Firma ECDSA (EcdsaSecp256k1Signature2019)
 
-La StatusList2021Credential se firma con el cryptosuite `ethereum-personal-sign-2023`, que usa firma ECDSA sobre secp256k1 (la misma curva de Ethereum).
+La StatusList2021Credential se firma con el cryptosuite `EcdsaSecp256k1Signature2019`, que usa firma ECDSA sobre secp256k1 (la misma curva de Ethereum).
 
 **Proceso de firma** (issuer):
 
@@ -384,7 +384,7 @@ signed = Account.sign_message(message, private_key=private_key)
 # 4. Agregar proof al credential
 proof = {
     "type": "DataIntegrityProof",
-    "cryptosuite": "ethereum-personal-sign-2023",
+    "cryptosuite": "EcdsaSecp256k1Signature2019",
     "proofPurpose": "assertionMethod",
     "verificationMethod": "did:web:... #key-1",
     "proofValue": signed.signature.hex(),
@@ -409,4 +409,4 @@ recovered_address = public_key.to_checksum_address()
 assert recovered_address == expected_issuer_address
 ```
 
-> **Nota**: La StatusList2021Credential usa `ethereum-personal-sign-2023` como cryptosuite, **no** `merkle-proof-2019`. Esto es porque la status list NO se ancla en blockchain. Usar la firma ECDSA directa evita el costo y la complejidad de una transacción por cada actualización de la lista. La lista puede regenerarse y refirmarse sin costo cada vez que se consulta.
+> **Nota**: La StatusList2021Credential usa `EcdsaSecp256k1Signature2019` como cryptosuite, **no** `merkle-proof-2019`. Esto es porque la status list NO se ancla en blockchain. Usar la firma ECDSA directa evita el costo y la complejidad de una transacción por cada actualización de la lista. La lista puede regenerarse y refirmarse sin costo cada vez que se consulta.
