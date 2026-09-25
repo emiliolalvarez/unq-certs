@@ -88,6 +88,8 @@ certificado JSON (sin proof)
 
 La canonicalización asegura que el mismo certificado siempre produce el mismo hash, independientemente del orden de las claves JSON o el formato.
 
+> Como el hash queda anclado y no se puede recalcular, cambiar la versión de la biblioteca de canonicalización, el `@context` de la plantilla o la clave del emisor tiene efecto **retroactivo** sobre lo ya emitido. Ver [Qué cambios invalidan certificados ya emitidos](docs/cambios-y-certificados-emitidos.md).
+
 ### Paso 2: Construir el Merkle tree
 
 Con los hashes de todos los certificados del batch, se construye un árbol binario:

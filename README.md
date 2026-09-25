@@ -225,6 +225,8 @@ El sistema cubre el ciclo de vida completo de una credencial Blockcerts v3:
 
 **Dependencias**: RabbitMQ, templates/ (filesystem), schemas/ (filesystem)
 
+> ⚠️ Antes de modificar la plantilla del certificado, la canonicalización o la identidad del emisor, ver [Qué cambios invalidan certificados ya emitidos](docs/cambios-y-certificados-emitidos.md): el hash queda anclado de forma inmutable y algunos cambios rompen lo ya emitido de forma retroactiva.
+
 > 📖 Para entender la estructura completa de un certificado Blockcerts v3 — incluyendo versiones, `@context`, `proof`, `credentialStatus`, JSON Schema de validación, y el formato de `proofValue` — ver [`docs/blockcerts-document-structure.md`](docs/blockcerts-document-structure.md).
 
 ### unq-cert-email

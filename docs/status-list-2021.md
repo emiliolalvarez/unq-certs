@@ -164,7 +164,7 @@ Ese contexto define `StatusList2021Entry`, `statusListCredential`, `statusListIn
 - `jsonld.js` se niega a canonicalizar un documento con campos no mapeados y aborta con *"Found unmapped fields during JSON-LD normalization"*. El certificado es rechazado por toda herramienta Blockcerts.
 - `pyld` los descarta **en silencio**, de modo que `credentialStatus` **no entra en el hash anclado**. El vínculo entre el certificado y su casilla de estado queda sin protección criptográfica: un certificado revocado puede reapuntarse a una lista controlada por un atacante conservando una prueba de Merkle válida.
 
-Como emisor y verificador propios descartan los mismos términos, los hashes coinciden y **nada parece anómalo desde adentro**. `unq-cert-issuer/tests/test_credential_status_is_hashed.py` fija la garantía.
+Como emisor y verificador propios descartan los mismos términos, los hashes coinciden y **nada parece anómalo desde adentro**. Corregir la plantilla arregla los certificados futuros pero no los ya emitidos: ver [Qué cambios invalidan certificados ya emitidos](cambios-y-certificados-emitidos.md). `unq-cert-issuer/tests/test_credential_status_is_hashed.py` fija la garantía.
 
 ### 2. El issuer profile debe declarar `publicKey`
 
