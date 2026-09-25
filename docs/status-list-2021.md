@@ -22,7 +22,7 @@
 - [Formato del bitmap](#formato-del-bitmap)
   - [Asignación de bits](#asignación-de-bits)
   - [Compresión y encoding](#compresión-y-encoding)
-- [Firma ECDSA (EcdsaSecp256k1Signature2019)](#firma-ecdsa-EcdsaSecp256k1Signature2019)
+- [Firma (EcdsaSecp256k1Signature2019)](#firma-ecdsasecp256k1signature2019)
 
 ---
 
@@ -312,12 +312,11 @@ El paso `s12` del verifier:
     "encodedList": "eJztzrENwCAQBMBNKP-__o8sY..."
   },
   "proof": {
-    "type": "DataIntegrityProof",
-    "cryptosuite": "EcdsaSecp256k1Signature2019",
-    "proofPurpose": "assertionMethod",
+    "type": "EcdsaSecp256k1Signature2019",
     "created": "2026-04-15T03:02:03Z",
     "verificationMethod": "did:web:localhost:8007#key-1",
-    "proofValue": "0xabc123def456..."
+    "proofPurpose": "assertionMethod",
+    "jws": "eyJhbGciOiJFUzI1NksiLCJiNjQiOmZhbHNlLCJjcml0IjpbImI2NCJdfQ..VYcJ0PCS4aMU..."
   }
 }
 ```
@@ -385,48 +384,71 @@ Lectura del bit en statusListIndex
 
 ---
 
-## Firma ECDSA (EcdsaSecp256k1Signature2019)
+## Firma (EcdsaSecp256k1Signature2019)
 
-La StatusList2021Credential se firma con el cryptosuite `EcdsaSecp256k1Signature2019`, que usa firma ECDSA sobre secp256k1 (la misma curva de Ethereum).
+La StatusList2021Credential se firma con **EcdsaSecp256k1Signature2019**: ECDSA sobre secp256k1 —la misma curva y la misma clave que usa el issuer para firmar transacciones on-chain—. Es uno de los siete cryptosuites que `cert-verifier-js` reconoce, lo que permite que un verificador de terceros valide la lista.
 
-**Proceso de firma** (issuer):
+A diferencia de `merkle-proof-2019`, aquí no hay anclaje en blockchain: la lista cambia con cada revocación, y anclarla costaría una transacción por cada cambio. La firma ECDSA directa lo evita, y la lista se regenera y refirma en cada consulta.
+
+Nótese que el suite **es** el tipo de la prueba: no hay envoltorio `DataIntegrityProof` con un campo `cryptosuite`, y la firma viaja en `jws`, no en `proofValue`.
+
+### Qué se firma
+
+Se sigue el esquema de LD-Signatures: el documento se parte en dos, cada mitad se canonicaliza con URDNA2015 y se hashea por separado.
 
 ```python
-# 1. Canonicalizar el credential sin proof
-payload = json.dumps(credential, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+# A — opciones de la prueba, sin `jws`, tomando prestado el @context del documento
+options = {k: v for k, v in proof_options.items() if k != "jws"}
+options["@context"] = credential["@context"]
 
-# 2. Crear mensaje EIP-191
-message = encode_defunct(text=payload)
+# B — el documento, sin el bloque `proof`
+document = {k: v for k, v in credential.items() if k != "proof"}
 
-# 3. Firmar con private key del issuer
-signed = Account.sign_message(message, private_key=private_key)
+verify_data = sha256(canonicalize(options)) + sha256(canonicalize(document))   # 64 bytes
+```
 
-# 4. Agregar proof al credential
+Incluir A es lo que impide reutilizar una firma válida en un bloque `proof` con otra fecha, otro `verificationMethod` u otro `proofPurpose`. Se excluye `jws` porque es el valor que se está calculando.
+
+### Construcción del JWS
+
+```python
+header = {"alg": "ES256K", "b64": False, "crit": ["b64"]}
+encoded_header = b64url(json.dumps(header, separators=(",", ":")).encode())
+
+digest = sha256(f"{encoded_header}.".encode() + verify_data)
+signature = PrivateKey(clave).sign_msg_hash(digest).to_bytes()[:64]   # r‖s compacto
+
 proof = {
-    "type": "DataIntegrityProof",
-    "cryptosuite": "EcdsaSecp256k1Signature2019",
+    "type": "EcdsaSecp256k1Signature2019",
+    "created": "2026-09-25T02:24:10Z",
+    "verificationMethod": "did:web:...#key-1",
     "proofPurpose": "assertionMethod",
-    "verificationMethod": "did:web:... #key-1",
-    "proofValue": signed.signature.hex(),
+    "jws": f"{encoded_header}..{b64url(signature)}",
 }
 ```
 
-**Proceso de verificación** (verifier, paso s12):
+`b64: false` indica que el payload se firma crudo. Los **dos puntos seguidos** marcan un JWS *separado*: el payload no viaja dentro, porque quien verifica lo reconstruye desde el documento que descargó.
+
+Se descarta el byte de recuperación que devuelve `eth_keys` (65 → 64 bytes): el formato JOSE no lo contempla y no hace falta, porque el verificador ya sabe qué clave esperar.
+
+### Verificación (paso s12)
 
 ```python
-# 1. Extraer credential sin proof y proof
-# 2. Canonicalizar credential sin proof (mismo algoritmo)
-# 3. Recuperar public key desde firma ECDSA
-from eth_keys import keys
-signature = keys.Signature(bytes.fromhex(proof["proofValue"]))
-message_hash = encode_defunct(text=canonical_payload)
-public_key = signature.recover_public_key_from_msg(message_hash)
+encoded_header, encoded_signature = jws.split("..")
+verify_data = build_verify_data(credential=payload, proof_options=proof_sin_jws)
+digest = sha256(f"{encoded_header}.".encode() + verify_data)
 
-# 4. Derivar dirección Ethereum desde public key recuperada
-recovered_address = public_key.to_checksum_address()
-
-# 5. Comparar contra verificationMethod del issuer
-assert recovered_address == expected_issuer_address
+# El suite firma sin byte de recuperación: se prueban ambas paridades y se
+# compara contra la clave que publica el documento DID.
+for parity in (0, 1):
+    if Signature(signature + bytes([parity])).recover_public_key_from_msg_hash(digest) == vk:
+        return True
 ```
 
-> **Nota**: La StatusList2021Credential usa `EcdsaSecp256k1Signature2019` como cryptosuite, **no** `merkle-proof-2019`. Esto es porque la status list NO se ancla en blockchain. Usar la firma ECDSA directa evita el costo y la complejidad de una transacción por cada actualización de la lista. La lista puede regenerarse y refirmarse sin costo cada vez que se consulta.
+Cualquier alteración del `encodedList` cambia el hash de B y la firma deja de validar. `unq-cert-verifier/tests/test_status_list_signature.py` lo comprueba.
+
+### Por qué no `ethereum-personal-sign-2023`
+
+Era el suite anterior: canonicalización por `json.dumps(sort_keys=True)`, mensaje con el prefijo EIP-191 y firma hexadecimal en `proofValue`. Funcionaba entre nuestros propios servicios, pero **no está entre los que reconoce `cert-verifier-js`**, de modo que todo certificado nuestro que declarara `credentialStatus` era rechazado por herramientas Blockcerts — con independencia de que el certificado en sí fuera correcto.
+
+La decisión original se había justificado frente a `merkle-proof-2019`, correctamente, pero sin evaluar el suite estándar de firma directa que cumplía el mismo requisito y además era interoperable.
