@@ -11,6 +11,7 @@
 - [¿Qué es StatusList2021?](#qué-es-statuslist2021)
 - [Relación con Blockcerts](#relación-con-blockcerts)
 - [Arquitectura en UNQ-Cert](#arquitectura-en-unq-cert)
+- [**Requisitos de interoperabilidad**](#requisitos-de-interoperabilidad)
 - [Flujo completo](#flujo-completo)
   - [1. Asignación de slot en emisión](#1-asignación-de-slot-en-emisión)
   - [2. Revocación](#2-revocación)
@@ -133,6 +134,69 @@ La **inmutabilidad** viene del proof blockchain. La **revocación** se gestiona 
 │    6. Si bit=1 → REVOKED | Si bit=0 → NOT_REVOKED        │
 └──────────────────────────────────────────────────────────┘
 ```
+
+---
+
+## Requisitos de interoperabilidad
+
+Declarar revocación tiene una consecuencia que conviene tener presente: **la sola presencia de `credentialStatus` en un certificado hace que las herramientas Blockcerts disparen una cadena de verificación completa sobre la lista de estado**. `cert-verifier-js` la descarga, la instancia como credencial verificable y le corre `verify()` entera antes de leer un solo bit.
+
+Por eso dos archivos de configuración deben cumplir requisitos que **nuestro propio verificador no necesita**, y cuya ausencia no produce ningún síntoma local.
+
+### 1. La plantilla del certificado debe declarar el vocabulario de status list
+
+En `unq-cert-tools/templates/academic-degree.json`, el `@context` **debe incluir**:
+
+```json
+"@context": [
+  "https://www.w3.org/2018/credentials/v1",
+  { "…campos propios de la UNQ…" },
+  "https://w3id.org/security/data-integrity/v2",
+  "https://w3id.org/vc/status-list/2021/v1",     ← obligatorio
+  "https://w3id.org/blockcerts/v3.1"
+]
+```
+
+Ese contexto define `StatusList2021Entry`, `statusListCredential`, `statusListIndex` y `statusPurpose`. Sin él, JSON-LD los trata como términos no mapeados.
+
+**Las consecuencias son dos, y la segunda es de seguridad:**
+
+- `jsonld.js` se niega a canonicalizar un documento con campos no mapeados y aborta con *"Found unmapped fields during JSON-LD normalization"*. El certificado es rechazado por toda herramienta Blockcerts.
+- `pyld` los descarta **en silencio**, de modo que `credentialStatus` **no entra en el hash anclado**. El vínculo entre el certificado y su casilla de estado queda sin protección criptográfica: un certificado revocado puede reapuntarse a una lista controlada por un atacante conservando una prueba de Merkle válida.
+
+Como emisor y verificador propios descartan los mismos términos, los hashes coinciden y **nada parece anómalo desde adentro**. `unq-cert-issuer/tests/test_credential_status_is_hashed.py` fija la garantía.
+
+### 2. El issuer profile debe declarar `publicKey`
+
+En `shared/did/issuer-profile.json.template`:
+
+```json
+"publicKey": [
+  { "id": "ecdsa-koblitz-pubkey:{{ISSUING_ADDRESS}}" }
+]
+```
+
+La información es **redundante** para nosotros: `unq-cert-verifier` obtiene la clave resolviendo el documento DID, y nunca consulta este campo. Pero `parseIssuerKeys` de `cert-verifier-js` lee `publicKey` o `publicKeys` del perfil y falla con *"Unable to parse JSON out of issuer identification data"* si no está, porque intenta recorrer un array indefinido.
+
+> No agregar un campo `created` con un placeholder: el wizard no sustituye `{{ISSUER_KEY_CREATED}}` y quedaría literal en el archivo generado. `created` es opcional; si se quiere incluir, debe escribirse con una fecha real.
+
+### 3. La lista debe ser alcanzable desde otro origen
+
+`unq-cert-microsite/nginx.conf` debe enviar CORS en la ruta de la lista, igual que ya lo hace para `did.json` y el issuer profile:
+
+```nginx
+location /status/revocation/ {
+    auth_request off;
+    add_header Access-Control-Allow-Origin * always;
+    ...
+}
+```
+
+Un verificador de terceros corre **en el navegador del usuario**, en un origen distinto. Sin esa cabecera el navegador bloquea la lectura y el verificador informa *"no status list could be found"* aunque el endpoint devuelva 200. Es invisible a `curl`, a la biblioteca ejecutada desde Node y a toda la suite de tests.
+
+### 4. La lista debe superar la longitud mínima
+
+`revocation_list_capacity` debe ser **≥ 131.072**. Es el mínimo que fija la especificación W3C por privacidad de rebaño, y `cert-verifier-js` lo hace cumplir: rechaza listas más cortas sin siquiera leerlas.
 
 ---
 

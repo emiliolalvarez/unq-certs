@@ -11,8 +11,7 @@
   "image": "{{ISSUER_IMAGE}}",
   "publicKey": [
     {
-      "id": "ecdsa-koblitz-pubkey:{{ISSUING_ADDRESS}}",
-      "created": "{{ISSUER_KEY_CREATED}}"
+      "id": "ecdsa-koblitz-pubkey:{{ISSUING_ADDRESS}}"
     }
   ]
 }

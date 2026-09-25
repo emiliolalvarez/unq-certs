@@ -75,11 +75,13 @@ El sistema cubre el ciclo de vida completo de una credencial Blockcerts v3:
 | **Emisión** | Generar certificados unsigned basados en templates + placeholders        |
 | **Firma blockchain** | Firmar, anclar en blockchain (Ethereum / BFA), generar pruebas Merkle    |
 | **Verificación** | Validar firma, cadena de anclaje, DID, estado de revocación, fechas      |
-| **Revocación** | Marcar certificados como revocados mediante StatusList2021               |
+| **Revocación** | Marcar certificados como revocados mediante StatusList2021¹              |
 | **Microsite** | Portal web SPA con panel de administración y explorador de transacciones |
 | **DID:web** | Resolución de identidad descentralizada mediante did:web                 |
 | **Autenticación** | Login JWT, roles admin/usuario, authentication request |
 | **Envío de emails** | Cuentas SMTP múltiples, Fernet-encrypted, envío async por RabbitMQ |
+
+> ¹ Declarar `credentialStatus` impone requisitos sobre la plantilla del certificado, el issuer profile y nginx, sin los cuales las herramientas Blockcerts rechazan el certificado — y uno de ellos deja el vínculo con la lista sin protección criptográfica. Ver [Requisitos de interoperabilidad](docs/status-list-2021.md#requisitos-de-interoperabilidad).
 
 ---
 
