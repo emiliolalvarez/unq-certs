@@ -71,6 +71,12 @@ La URL identifica **únicamente a la lista** (`{revocation_base_url}/{list_numbe
 
 Esto importa por el orden del pipeline: `PrepareRevocationStatusAction` es la **primera** acción, anterior a `CanonicalizeAction` y `HashAction` (ver `pipeline/factory.py`). Por lo tanto el bloque `credentialStatus` entra en la canonicalización URDNA2015, en el hash, en el árbol de Merkle y termina anclado on-chain. El par **(URL de la lista, posición en la lista)** queda tan inmutable como el certificado mismo y no puede alterarlo ni el emisor.
 
+> **Requisito para que eso se cumpla.** El `@context` del certificado **debe declarar** `https://w3id.org/vc/status-list/2021/v1`. JSON-LD descarta los términos no mapeados durante la canonicalización, así que sin ese contexto `credentialStatus` **no entra en el hash** y el vínculo deja de estar protegido: un certificado revocado podría reapuntarse a una lista ajena conservando una prueba de Merkle válida.
+>
+> Los certificados emitidos antes del 2026-09-25 **no lo declaran** y tienen ese defecto. No es reparable —su hash está anclado—; requiere reemisión. La plantilla `unq-cert-tools/templates/academic-degree.json` ya fue corregida, y `unq-cert-issuer/tests/test_credential_status_is_hashed.py` fija la garantía.
+>
+> Peculiaridad que lo mantuvo oculto: `pyld` descarta los términos no mapeados **en silencio**, mientras que `jsonld.js` aborta. Como emisor y verificador propios los descartaban igual, los hashes coincidían y nada parecía anómalo. Solo se reveló al verificar con `cert-verifier-js`.
+
 La **inmutabilidad** viene del proof blockchain. La **revocación** se gestiona off-chain mediante StatusList2021. Esto es intencional: lo que se ancla en blockchain es la existencia del certificado y su casilla de estado, no el estado vigente en sí. Lo único mutable es esa casilla, en la base de datos del issuer. Una institución puede revocar un certificado sin pagar gas fees.
 
 ---
