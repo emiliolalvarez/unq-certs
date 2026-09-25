@@ -2,21 +2,30 @@
   "@context": [
     "https://www.w3.org/2018/credentials/v1",
     {
-      "alumniOf": {"@id": "https://schema.org/alumniOf", "@type": "@id"},
+      "alumniOf": {
+        "@id": "https://schema.org/alumniOf",
+        "@type": "@id"
+      },
       "finalGrade": "https://schema.org/gradeValue",
       "name": "https://schema.org/name",
       "educationalCredentialAwarded": "https://schema.org/educationalCredentialAwarded"
     },
     "https://w3id.org/security/data-integrity/v2",
+    "https://w3id.org/vc/status-list/2021/v1",
     "https://w3id.org/blockcerts/v3.1"
   ],
-  "type": ["VerifiableCredential", "BlockcertsCredential"],
+  "type": [
+    "VerifiableCredential",
+    "BlockcertsCredential"
+  ],
   "issuer": "*|ISSUER_ID|*",
   "issuanceDate": "*|DATE|*",
   "id": "urn:uuid:*|CERTUID|*",
   "credentialSubject": {
     "id": "ecdsa-koblitz-pubkey:*|PUBKEY|*",
-    "alumniOf": {"id": "*|ALUMNI_OF|*"},
+    "alumniOf": {
+      "id": "*|ALUMNI_OF|*"
+    },
     "finalGrade": "*|FINAL_GRADE|*",
     "educationalCredentialAwarded": "*|DEGREE_NAME|*",
     "name": "*|RECIPIENT_NAME|*"

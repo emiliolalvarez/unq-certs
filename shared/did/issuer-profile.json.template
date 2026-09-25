@@ -8,5 +8,11 @@
   "name": "{{ISSUER_NAME}}",
   "url": "{{PUBLIC_BASE_URL}}",
   "email": "{{ISSUER_EMAIL}}",
-  "image": "{{ISSUER_IMAGE}}"
+  "image": "{{ISSUER_IMAGE}}",
+  "publicKey": [
+    {
+      "id": "ecdsa-koblitz-pubkey:{{ISSUING_ADDRESS}}",
+      "created": "{{ISSUER_KEY_CREATED}}"
+    }
+  ]
 }
