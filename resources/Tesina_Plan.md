@@ -12,8 +12,9 @@
 |---|---|
 | **0** · Cierre de la propuesta | ⏳ **Bloqueada** — esperando respuesta de Dirección sobre el Director |
 | **1** · Experimentos y evidencia | ✅ **Completa** — E1, E2 y E3 cerrados y documentados |
-| **2** · Estructura fina y plantilla | ▶️ **Siguiente** |
-| **3-8** · Escritura y entrega | ⬜ Sin empezar |
+| **2** · Estructura fina y plantilla | ✅ **Completa** — el documento compila en `resources/tesina/` |
+| **5** · Parte III — Resultados | ▶️ **Siguiente**, empezando por el capítulo 16 |
+| **3, 4, 6-8** · Resto de la escritura y entrega | ⬜ Sin empezar |
 
 **Lo producido en la Fase 1**
 
@@ -24,6 +25,18 @@
 | **E3** · Trazabilidad del proceso | H3 | **Confirmada con dos calificaciones**: git no prueba precedencia, y el proceso no detecta defectos entre servicios | `E3_trazabilidad.md` |
 
 Evidencia archivada y versionada: 8 CSV de mediciones, 6 reportes de verificación, 5 logs de campaña.
+
+**Lo producido en la Fase 2**
+
+El documento vive en `resources/tesina/` y compila a PDF con `./build.sh`. Quedaron resueltas la forma exigida por el Anexo III —A4, hojas numeradas, portada del modelo, índices de contenido, figuras y tablas—, la estructura fina de los 18 capítulos y los 5 anexos, el registro de escritura (`ESTILO.md`) y la bibliografía.
+
+Cada sección sin escribir lleva una nota que dice qué va ahí y de dónde sale el material, de modo que el PDF muestra en todo momento lo escrito y lo que falta. El avance se mide contando esas notas:
+
+```bash
+grep -rho '^> \*\*Pendiente' resources/tesina/cuerpo | wc -l
+```
+
+Punto de partida: **122**.
 
 ---
 
@@ -145,24 +158,25 @@ Anexos  [11]
 |---|---|---|---|
 | **0** | Cierre de la propuesta: Director, presentación, resolución | Respuesta de Dirección | ⏳ bloqueada |
 | **1** | **Experimentos E1, E2, E3** y archivo de evidencia | — | ✅ completa |
-| **2** | Estructura fina, registro de escritura, plantilla del documento | — | ▶️ siguiente |
-| **3** | Parte I — Marco teórico-conceptual | Fase 2 | ⬜ |
-| **4** | Parte II — Desarrollo | Fase 2 | ⬜ |
-| **5** | Parte III — Resultados | **Fase 1** ✅ | ⬜ |
+| **2** | Estructura fina, registro de escritura, plantilla del documento | — | ✅ completa |
+| **5** | Parte III — Resultados | Fases 1 ✅ y 2 ✅ | ▶️ siguiente |
+| **3** | Parte I — Marco teórico-conceptual | Fase 2 ✅ | ⬜ |
+| **4** | Parte II — Desarrollo | Fase 2 ✅ | ⬜ |
 | **6** | Anexos A y B (diseño, instalación/configuración/uso) | Fase 2 | ⬜ |
 | **7** | Resumen, Introducción, Conclusiones, Índices | Fases 3-6 | ⬜ |
 | **8** | Forma, PDF, entrega digital, nota de jurados | Fase 7 | ⬜ |
 
-Dos observaciones sobre el orden:
+Tres observaciones sobre el orden:
 
 - **La Fase 1 no espera a la Fase 0.** Los experimentos pueden correrse mientras se define la dirección. Es el trabajo con mayor tiempo de espera.
 - **Resumen, Introducción y Conclusiones se escriben al final**, aunque encabecen el documento. Antes de tener los resultados no se sabe qué se está introduciendo ni qué se concluye.
+- **La Fase 5 se adelanta a las Fases 3 y 4** (decisión del 2026-09-26, que altera el orden original 3 → 4 → 5). Dos razones. La Parte III es lo único que no existía: en el inventario del §2 los ítems 5, 7 y 8 están en estado B —ya escritos, hay que traducirlos de registro técnico a académico— mientras que el ítem 6 era el único D, y es además lo que el reglamento define como el núcleo. Y el detalle de los experimentos está fresco: dentro de dos meses se reconstruye leyendo los informes, hoy se escribe de corrido. El marco teórico, por lo demás, se beneficia de saber ya qué hay que fundamentar.
 
 ---
 
 ## 6. Trabajo con tiempo de espera, en paralelo
 
-- **Jurado (Art. 35).** Tres integrantes: dos de la UNQ —al menos uno de la Licenciatura en Informática— y uno externo de trayectoria reconocida. Ni el Director, ni el Codirector, ni la Directora de Carrera pueden integrarlo. Conviene ir pensando nombres desde ahora.
+- **Jurado (Art. 35 y Anexo IV).** El jurado lo integran tres personas: dos de la UNQ —al menos una de la Licenciatura en Informática— y una externa, profesional, investigadora o docente de trayectoria reconocida y especialista en el tema. Ni el Director, ni el Codirector, ni la Directora de Carrera pueden integrarlo. **La nota del Anexo IV pide además dos suplentes y el CV de las cinco personas**, y va firmada por el estudiante y avalada por el Director y el Codirector. Son cinco nombres y cinco CV a conseguir, no tres: conviene empezar ya.
 - **Portada.** El modelo del Anexo III dice *"Tecnicatura Universitaria en Programación Informática"*. Es un error de copiado en la resolución. Consultarlo con Dirección antes de imprimir.
 - **Diagramas.** Los diagramas ASCII del repo sirven para leer en terminal, no para un documento impreso A4. Hay que rehacerlos como imágenes vectoriales.
 
@@ -178,7 +192,7 @@ Registro único. Lo que estaba disperso entre memorias, mensajes de commit y con
 |---|---|---|---|
 | 1 | **Director del Seminario** | Respuesta de Dirección de Carrera | La propuesta no se presenta; el plazo del Art. 11 no empieza a correr |
 | 2 | Completar los dos marcadores de la propuesta (nombre del Director, fecha) y regenerar el PDF | (1) | — |
-| 3 | Proponer tres nombres de jurado | — | Se pide al presentar |
+| 3 | **Cinco nombres de jurado, con CV de cada uno** | — | Se pide junto con el informe final |
 
 ### Decisión institucional pendiente
 
@@ -220,7 +234,7 @@ Registro único. Lo que estaba disperso entre memorias, mensajes de commit y con
 | Herramienta | Uso | Cuándo |
 |---|---|---|
 | `archify` | Diagramas de arquitectura, secuencia del pipeline y grafo de pasos de verificación, exportables para impresión | Fases 3-6 |
-| `cognitive-doc-design` | Progresión y legibilidad de los capítulos | Fase 2 |
+| `cognitive-doc-design` | Progresión y legibilidad de los capítulos | Fases 3-6 |
 | `skill-creator` | Skill propia del proyecto que fije registro, estructura de capítulo y origen de la evidencia | **Después** del primer capítulo, no antes |
 
 La skill propia se difiere deliberadamente: crearla ahora sería codificar suposiciones sobre un patrón que todavía no observamos. Se destila del primer capítulo escrito.

@@ -1,0 +1,25 @@
+---
+# Metadatos del informe final. La plantilla los inyecta en la portada.
+
+title: "UNQ-Cert"
+subtitle: "Diseño e implementación de un sistema de emisión, verificación y revocación de credenciales académicas digitales verificables con anclaje en Blockchain Federal Argentina"
+
+departamento: "Departamento de Ciencia y Tecnología"
+
+# El modelo de portada del Anexo III dice «Tecnicatura Universitaria en
+# Programación Informática». Es un error de copiado en la resolución: el
+# reglamento es el del Seminario Final de la Licenciatura en Informática.
+# PENDIENTE: confirmar con Dirección de Carrera antes de la entrega.
+carrera: "Licenciatura en Informática"
+
+autor: "Emilio Luciano Álvarez"
+director: "«Título, Nombre y Apellido»"      # PENDIENTE: respuesta de Dirección
+codirector: "Daniel Palazzo"
+
+date: "Bernal, «mes» de «año»"               # PENDIENTE: fecha de entrega
+
+lang: es-AR
+toc-depth: 2
+bibliographystyle: ieee
+bibliography: referencias.bib
+---

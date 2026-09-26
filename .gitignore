@@ -6,6 +6,7 @@ config.yml
 # .md), los respaldos de configuración tomados durante las pruebas, y los
 # patches (se regeneran desde los commits).
 resources/*.pdf
+resources/tesina/*.pdf
 resources/**/backup/
 resources/**/*.bak
 resources/patches/
