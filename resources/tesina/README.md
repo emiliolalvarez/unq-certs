@@ -13,6 +13,12 @@ Requiere `pandoc` y `typst`. Las fuentes (Libertinus Serif, DejaVu Sans Mono) vi
 
 El PDF no se versiona —se reconstruye en un segundo y ensuciaría el historial con binarios en cada corrida.
 
+> **Cuidado con dejarlo abierto en Vista Previa.** Vista Previa escribe sobre el archivo: una rotación accidental (⌘R) o cualquier anotación se guardan encima del PDF construido, en modo incremental. Pasó una vez: la página del capítulo 1 quedó apaisada y no había nada mal en la plantilla.
+>
+> Cómo se reconoce: `pdfinfo Tesina.pdf` muestra un `Producer` de macOS y una `ModDate` posterior a la `CreationDate`. Las páginas con la bandera puesta salen con `pdfinfo -f 1 -l 999 Tesina.pdf | grep 'rot:'`.
+>
+> Cómo se arregla: `rm Tesina.pdf && ./build.sh`. Conviene cerrar el documento en Vista Previa antes, o puede volver a escribir su versión encima.
+
 ## Archivos
 
 | Archivo | Qué es |
