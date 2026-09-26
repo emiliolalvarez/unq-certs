@@ -17,9 +17,11 @@ El criterio tiene dos partes verificables por separado: **precedencia y correspo
 | Especificaciones vigentes | 2 (`chain-identification`, `email-service`) |
 | Documentos de diseño previos | 6 (`docs/superpowers/`) |
 | Total de artefactos | **6.931 líneas** en `docs/openspec/` y `docs/superpowers/` |
-| Reglas de proyecto para agentes | `AGENTS.md` (143 líneas), `.atl/skill-registry.md` |
-| Historial de código | 50 commits |
+| Reglas de proyecto para agentes | **8 archivos `AGENTS.md`, 817 líneas** — uno general (143) y uno por servicio —, más `.atl/skill-registry.md` |
+| Historial de código | **342 commits**, de noviembre de 2025 a septiembre de 2026; **323** hasta junio de 2026, que es el desarrollo del sistema |
 | Memoria de sesiones | Observaciones con marca temporal en Engram |
+
+> **Corrección (2026-09-26).** Una versión anterior consignaba «50 commits» y un solo `AGENTS.md`. Recontado sobre el repositorio: 342 commits (`git rev-list --count HEAD`), repartidos en 18 · 60 · 3 · 49 · 90 · 103 · 1 · 18 por mes desde 2025-11, y ocho archivos de reglas. El corpus es casi siete veces mayor de lo que se había declarado.
 
 ---
 
@@ -103,22 +105,31 @@ El ciclo completo —defecto escapa, se detecta en uso, se corrige, se agrega re
 
 Conteo realizado sobre el código, no sobre la documentación:
 
+Recontado el 2026-09-26:
+
 | Servicio | Archivos | Tests |
 |---|---:|---:|
-| `unq-cert-issuer` | 17 | 103 |
-| `unq-cert-verifier` | 5 | 62 |
+| `unq-cert-issuer` | 19 | 110 |
+| `unq-cert-verifier` | 6 | 69 |
 | `unq-cert-tools` | 4 | 36 |
 | `unq-cert-auth` | 2 | 35 |
 | `unq-cert-email` | 6 | 22 |
-| `scripts/setup` (Go) | — | 20 |
+| `unq-cert-microsite` | 0 | **0** |
 | `unq-did-resolver` | 0 | **0** |
-| **Total** | | **278** |
+| `scripts/setup` (Go, no es un servicio) | — | 20 |
+| **Total** | | **292** |
 
-**El criterio se cumple en 6 de 7 servicios.** `unq-did-resolver` no tiene pruebas automatizadas: la documentación consigna `node --check src/index.js`, que es una verificación sintáctica, no una prueba. Es el único componente que incumple la segunda mitad del criterio de H3.
+**El criterio se cumple en 5 de los 7 servicios de aplicación.** Son siete los servicios de `docker-compose.yml` sin contar la base y la cola: resolver, tools, issuer, auth, microsite, email y verifier.
+
+Dos no tienen ninguna prueba automatizada. `unq-did-resolver` consigna en su documentación `node --check src/index.js`, que es una verificación sintáctica y no una prueba. `unq-cert-microsite` es la interfaz de operación: 17 componentes `.tsx` y 8 módulos `.ts`, sin cobertura.
+
+**Son exactamente los dos componentes en JavaScript y TypeScript.** Los cinco en Python tienen batería de pruebas; los dos que no están en Python no tienen ninguna. La disciplina se sostuvo donde el conjunto de herramientas era uniforme y se interrumpió donde cambió.
+
+> **Corrección (2026-09-26).** Una versión anterior afirmaba «6 de 7 servicios» y señalaba a `unq-did-resolver` como el único incumplimiento. El conteo incluía `scripts/setup` —que es una herramienta de instalación, no un servicio— y **omitía el microsite**, que tampoco tiene pruebas. El total de 278 correspondía a la fecha del análisis; las 14 pruebas de diferencia provienen de las correcciones de interoperabilidad de E1.
 
 ### 5.1. Deriva documental
 
-El README declara 221 tests; el conteo real da 258 en los servicios Python. La diferencia se concentra en `issuer` (103 contra 79 declarados) y `verifier` (62 contra 49). La documentación quedó rezagada respecto del código —en la dirección menos dañina, subdeclarando— pero evidencia que **el mantenimiento de la documentación no está automatizado ni verificado**, a diferencia de las pruebas.
+El README declara 79 pruebas para `issuer` y 49 para `verifier`; el conteo real da 110 y 69. La documentación quedó rezagada respecto del código —en la dirección menos dañina, subdeclarando— pero evidencia que **el mantenimiento de la documentación no está automatizado ni verificado**, a diferencia de las pruebas.
 
 ---
 
@@ -131,13 +142,13 @@ La hipótesis se sostiene **con dos calificaciones explícitas**.
 1. Existe un registro de especificación previo a la implementación, con cadena temporal verificable en al menos un cambio completo y artefactos contrastables contra el código en los tres.
 2. Las decisiones de diseño permanecieron a cargo del desarrollador: los artefactos de propuesta y diseño anteceden a la implementación y son los que la determinan.
 3. La fase de verificación tiene eficacia real —7 defectos críticos detectados— e incluye autoauditoría del propio cumplimiento del método.
-4. La cobertura de pruebas existe y es sustantiva: 278 pruebas automatizadas ejecutables sin infraestructura.
+4. La cobertura de pruebas existe y es sustantiva: 292 pruebas automatizadas ejecutables sin infraestructura.
 
 **Lo que la evidencia limita:**
 
 1. **La precedencia temporal no es demostrable con git**, porque los artefactos se incorporaron en bloque. Depende de Engram, que es un registro externo al repositorio. Para una entrega evaluable, los artefactos deberían versionarse junto con el código que especifican.
 2. **El proceso no detecta defectos de integración entre servicios.** El caso `pyld` muestra que un cambio puede pasar especificación, implementación, pruebas y verificación, y aun así romper una funcionalidad central del sistema. La verificación acotada al cambio no sustituye pruebas de integración de extremo a extremo.
-3. **Un servicio de siete carece de pruebas**, de modo que la segunda mitad del criterio se cumple parcialmente.
+3. **Dos servicios de siete carecen de pruebas** —y son los dos que no están en Python—, de modo que la segunda mitad del criterio se cumple parcialmente.
 
 **Formulación ajustada, sostenible con esta evidencia:**
 

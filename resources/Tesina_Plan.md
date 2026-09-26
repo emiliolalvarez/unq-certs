@@ -13,8 +13,9 @@
 | **0** · Cierre de la propuesta | ⏳ **Bloqueada** — esperando respuesta de Dirección sobre el Director |
 | **1** · Experimentos y evidencia | ✅ **Completa** — E1, E2 y E3 cerrados y documentados |
 | **2** · Estructura fina y plantilla | ✅ **Completa** — el documento compila en `resources/tesina/` |
-| **5** · Parte III — Resultados | ▶️ **En curso** — capítulos 16 y 17 escritos; falta el 18 |
-| **3, 4, 6-8** · Resto de la escritura y entrega | ⬜ Sin empezar |
+| **5** · Parte III — Resultados | ✅ **Completa** — capítulos 16, 17 y 18 escritos |
+| **3** · Parte I — Marco teórico-conceptual | ▶️ **Siguiente** |
+| **4, 6-8** · Resto de la escritura y entrega | ⬜ Sin empezar |
 
 **Lo producido en la Fase 1**
 
@@ -36,7 +37,7 @@ Cada sección sin escribir lleva una nota que dice qué va ahí y de dónde sale
 grep -rho '^> \*\*Pendiente' resources/tesina/cuerpo | wc -l
 ```
 
-Punto de partida: **122**. Hoy: **105** — los capítulos 16 y 17 están escritos.
+Punto de partida: **122**. Hoy: **98** — la Parte III está escrita completa.
 
 ---
 
@@ -159,8 +160,8 @@ Anexos  [11]
 | **0** | Cierre de la propuesta: Director, presentación, resolución | Respuesta de Dirección | ⏳ bloqueada |
 | **1** | **Experimentos E1, E2, E3** y archivo de evidencia | — | ✅ completa |
 | **2** | Estructura fina, registro de escritura, plantilla del documento | — | ✅ completa |
-| **5** | Parte III — Resultados | Fases 1 ✅ y 2 ✅ | ▶️ en curso (2 de 3 capítulos) |
-| **3** | Parte I — Marco teórico-conceptual | Fase 2 ✅ | ⬜ |
+| **5** | Parte III — Resultados | Fases 1 ✅ y 2 ✅ | ✅ completa |
+| **3** | Parte I — Marco teórico-conceptual | Fase 2 ✅ | ▶️ siguiente |
 | **4** | Parte II — Desarrollo | Fase 2 ✅ | ⬜ |
 | **6** | Anexos A y B (diseño, instalación/configuración/uso) | Fase 2 | ⬜ |
 | **7** | Resumen, Introducción, Conclusiones, Índices | Fases 3-6 | ⬜ |
@@ -207,7 +208,7 @@ Registro único. Lo que estaba disperso entre memorias, mensajes de commit y con
 | 5 | **Corrección 2 del verificador**: quitar `"Check revocation"` de los 10 pasos que hoy lo declaran como dependencia (`verifier.py:85-95`) | E1. Diferido por decisión de diseño: con la semántica SKIP incorporada, la dependencia se satisface igual. Es limpieza, no defecto |
 | 6 | Sin migración automatizada para la capacidad de las listas de revocación | Se ejecutó un `UPDATE` manual para llevar la lista 1 de 100.000 a 131.072 bits. Documentado en `resources/patches/INSTRUCCIONES.md` |
 | 7 | Sin proceso de limpieza para slots de revocación huérfanos | Descubierto al revisar el modelo de revocación |
-| 8 | `unq-did-resolver` sin pruebas (único servicio de los 7 sin cobertura) | E3 |
+| 8 | **Dos** servicios sin pruebas: `unq-did-resolver` y `unq-cert-microsite` —los dos que no están en Python— | E3 |
 | 9 | Deriva documental: el README declara 221 pruebas, el conteo real supera 278 | E3 |
 
 ### Contribuciones upstream identificadas (opcionales, valiosas para la tesis)
