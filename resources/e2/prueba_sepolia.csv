@@ -1,0 +1,2 @@
+timestamp,chain,chain_id,batch_size,repetition,certs_requested,certs_confirmed,n_transactions,certs_per_tx,tx_hash,block_number,gas_used,effective_gas_price_wei,fee_wei,fee_per_cert_wei,consumer_batch_size,consumer_batch_timeout,t_submit,t_block,t_visible,submit_to_block_s,observed_latency_s,post_block_s,git_rev
+2026-09-03T02:15:27+00:00,ethereum,11155111,1,1,1,1,1,1.0,72347695590787505949e928df3f88e3e254438fd01ec1cacc7e1287086c1a73,11623597,22280,1057693908,23565420270240,23565420270240.0,100,2.0,1788401716.345,1788401724,1788401727.134,7.66,10.79,3.13,848db1e

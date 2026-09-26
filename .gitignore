@@ -1,6 +1,15 @@
 .env
 config.yml
-resources/
+# Material de la tesina: se versiona, salvo lo derivado.
+# Los informes y los datos de los experimentos son la base de evidencia de la
+# Parte III y necesitan historial. Quedan fuera los PDF (se regeneran desde el
+# .md), los respaldos de configuración tomados durante las pruebas, y los
+# patches (se regeneran desde los commits).
+resources/*.pdf
+resources/**/backup/
+resources/**/*.bak
+resources/patches/
+
 /shared/private/*
 /setup
 scripts/setup/go.sum

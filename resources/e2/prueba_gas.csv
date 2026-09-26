@@ -1,0 +1,2 @@
+timestamp,chain,chain_id,batch_size,repetition,certs_requested,certs_confirmed,n_transactions,certs_per_tx,tx_hash,block_number,gas_used,effective_gas_price_wei,fee_wei,fee_per_cert_wei,consumer_batch_size,consumer_batch_timeout,t_submit,t_block,t_visible,submit_to_block_s,observed_latency_s,post_block_s,git_rev
+2026-09-03T00:26:39+00:00,bfa,99118822,1,1,1,1,1,1.0,6996d49468396d96d99e37be98243e2de94e430f0319b0a4c69a0af11fd78967,40157152,23176,1000000000,23176000000000,23176000000000.0,100,2.0,1788395189.962,1788395196,1788395199.687,6.04,9.72,3.69,848db1e
