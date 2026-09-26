@@ -194,11 +194,11 @@ Registro único. Lo que estaba disperso entre memorias, mensajes de commit y con
 | 2 | Completar los dos marcadores de la propuesta (nombre del Director, fecha) y regenerar el PDF | (1) | — |
 | 3 | **Cinco nombres de jurado, con CV de cada uno** | — | Se pide junto con el informe final |
 
-### Decisión institucional pendiente
+### Regla de operación a comunicar (ya no es una decisión pendiente)
 
-| # | Pendiente | Detalle |
+| # | Asunto | Detalle |
 |---|---|---|
-| 4 | **Reemisión de los certificados ya emitidos** | Los ~3.500 certificados emitidos antes del 2026-09-25 llevan el defecto 3 de E1: `credentialStatus` quedó fuera del hash anclado, de modo que su estado de revocación es alterable sin romper la prueba de integridad. La corrección no es retroactiva: el defecto está horneado en el documento emitido. Documentado en `docs/cambios-y-certificados-emitidos.md`, categoría B. **Es una decisión de la institución, no técnica.** |
+| 4 | Certificados anteriores a las correcciones de E1 | Los **2.814** emitidos antes de las correcciones llevan el defecto de la revocación fuera del hash: `credentialStatus` quedó fuera del hash anclado y su estado de revocación es alterable sin romper la prueba de integridad. La corrección no es retroactiva. **Pero son todos de prueba**: 2.108 provienen de la campaña de medición de E2 y el resto de corridas descartadas. No hubo emisión institucional, así que no hay reemisión que decidir. Lo que sí hay que comunicar antes de emitir en producción es la clasificación de cambios de `docs/cambios-y-certificados-emitidos.md`. Contado en la base el 2026-09-26; una versión anterior del plan decía «~3.500» y planteaba una decisión institucional que no existe. |
 
 ### Deuda técnica conocida
 

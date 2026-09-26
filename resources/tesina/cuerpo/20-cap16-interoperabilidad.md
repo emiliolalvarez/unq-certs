@@ -95,13 +95,13 @@ La dirección B falló de entrada, y siguió fallando cuatro veces más. Cada co
 
 Los cinco aparecen a continuación en el orden en que se revelaron, que es también el orden en que aumenta el realismo del método que hizo falta para encontrarlos. Esa correspondencia no es casual y es el hallazgo metodológico del capítulo.
 
-| # | Defecto | Método que lo reveló |
-|:-----|:-----------------------------------------------------|:---------------------------------------|
-| 1 | La lista de revocación se firmaba con una suite criptográfica que el verificador de referencia no reconoce | Leer el código ajeno |
-| 2 | La lista de revocación era más corta que el mínimo exigido | Leer el código ajeno |
-| 3 | `credentialStatus` quedaba fuera del hash anclado | Ejecutar la biblioteca ajena |
-| 4 | El perfil del emisor no declaraba `publicKey` | Ejecutar la biblioteca ajena |
-| 5 | La lista de revocación no enviaba cabeceras de intercambio de recursos entre orígenes | Ejecutar en un navegador, desde otro origen |
+| Defecto | Qué fallaba | Método que lo reveló |
+|:-----------------------------|:-------------------------------------------|:-------------------------|
+| **Suite de firma no reconocida** | La lista de revocación se firmaba con una suite que el verificador de referencia no admite | Leer el código ajeno |
+| **Lista más corta que el mínimo** | La capacidad de la lista estaba por debajo del piso que exige la especificación | Leer el código ajeno |
+| **Revocación fuera del hash** | Los términos de `credentialStatus` no entraban en el hash anclado | Ejecutar la biblioteca ajena |
+| **Emisor sin clave pública** | El perfil del emisor no declaraba `publicKey` | Ejecutar la biblioteca ajena |
+| **Lista sin CORS** | La lista de revocación no autorizaba la lectura desde otro origen | Ejecutar en un navegador, desde otro origen |
 
 : Los cinco defectos de interoperabilidad y el método que reveló a cada uno.
 
@@ -111,35 +111,35 @@ Los cinco aparecen a continuación en el orden en que se revelaron, que es tambi
 
 ### Los dos que se anticiparon leyendo
 
-**Defecto 1.** La lista de revocación se firmaba con `ethereum-personal-sign-2023`, que no figura entre las suites que `cert-verifier-js` reconoce. Como la sola presencia de `credentialStatus` dispara la verificación completa de la lista, **todo certificado propio era rechazado**, con independencia de su propia corrección.
+**Suite de firma no reconocida.** La lista de revocación se firmaba con `ethereum-personal-sign-2023`, que no figura entre las suites que `cert-verifier-js` reconoce. Como la sola presencia de `credentialStatus` dispara la verificación completa de la lista, **todo certificado propio era rechazado**, con independencia de su propia corrección.
 
 La migración a `EcdsaSecp256k1Signature2019` usa la misma curva y la misma clave. Vale la pena señalar por qué el defecto existió: la decisión original se había justificado frente a `merkle-proof-2019` —correctamente, porque la lista no se ancla— pero sin evaluar la suite estándar de firma directa, que cumplía el mismo requisito y además era interoperable. El error no estuvo en la comparación sino en el conjunto de alternativas que se comparó.
 
-**Defecto 2.** El verificador de referencia exige una longitud mínima de 131.072 posiciones y rechaza las listas más cortas sin leerlas. La capacidad propia era de 100.000. El mínimo responde a la exigencia de privacidad de rebaño de la especificación [@w3c-status-list]: una lista corta identifica a quien la consulta.
+**Lista más corta que el mínimo.** El verificador de referencia exige una longitud mínima de 131.072 posiciones y rechaza las listas más cortas sin leerlas. La capacidad propia era de 100.000. El mínimo responde a la exigencia de privacidad de rebaño de la especificación [@w3c-status-list]: una lista corta identifica a quien la consulta.
 
 Ambos defectos se anticiparon leyendo el código del verificador ajeno antes de ejecutar nada. Los tres siguientes no eran legibles.
 
 ### Los dos que aparecieron al ejecutar
 
-**Defecto 3.** La primera ejecución real falló en el tercer paso, al calcular el hash local, con un mensaje sobre campos no mapeados durante la normalización JSON-LD: `StatusList2021Entry`, `statusListCredential`, `statusListIndex`, `statusPurpose`.
+**Revocación fuera del hash.** La primera ejecución real falló en el tercer paso, al calcular el hash local, con un mensaje sobre campos no mapeados durante la normalización JSON-LD: `StatusList2021Entry`, `statusListCredential`, `statusListIndex`, `statusPurpose`.
 
 El contexto del certificado no declaraba el vocabulario de la lista de estado. JSON-LD descarta los términos que no puede mapear durante la canonicalización, y las dos implementaciones difieren en cómo lo hacen: **la implementación en JavaScript aborta; la implementación en Python los descarta en silencio.** Esa asimetría es lo que mantuvo oculto el defecto, y lo que lo convierte en una vulnerabilidad. La sección siguiente lo trata aparte.
 
-**Defecto 4.** Corregido el contexto y reemitido el certificado, la verificación avanzó hasta el noveno paso y falló al interpretar las claves del emisor. La rutina correspondiente lee un campo `publicKey` del perfil del emisor y falla al recorrer un arreglo indefinido.
+**Emisor sin clave pública.** Corregido el contexto y reemitido el certificado, la verificación avanzó hasta el noveno paso y falló al interpretar las claves del emisor. La rutina correspondiente lee un campo `publicKey` del perfil del emisor y falla al recorrer un arreglo indefinido.
 
 El perfil propio no declaraba ese campo porque `unq-cert-verifier` obtiene la clave resolviendo el documento DID y nunca lo consulta. Es un caso instructivo: el campo es redundante **para quien implementó ambos extremos**, y por eso se omitió. Para un tercero no lo es.
 
 ### El que solo aparece en un navegador
 
-**Defecto 5.** Con los cuatro anteriores corregidos, la verificación por biblioteca dio resultado positivo. La interfaz web, en cambio, informó que no había podido encontrar la lista de estado en la dirección indicada.
+**Lista sin CORS.** Con los cuatro anteriores corregidos, la verificación por biblioteca dio resultado positivo. La interfaz web, en cambio, informó que no había podido encontrar la lista de estado en la dirección indicada.
 
 El mensaje es engañoso: el punto de acceso respondía correctamente. Lo que faltaba era la cabecera que autoriza la lectura desde otro origen. Un verificador de terceros se ejecuta **en el navegador de quien verifica**, en un origen distinto del nuestro, y el navegador bloqueaba la respuesta. El documento DID y el perfil del emisor ya enviaban esa cabecera; el punto de acceso de la lista de revocación, no.
 
 Es invisible para una consulta por línea de comandos, para la biblioteca ejecutada desde Node y para toda la suite de pruebas del proyecto: los tres ignoran esa política, que es una restricción del navegador y no del protocolo.
 
-## El defecto 3 como vulnerabilidad
+## Una vulnerabilidad: la revocación fuera del hash anclado
 
-De los cinco, el tercero merece tratamiento aparte, porque no es un problema de compatibilidad con consecuencias de compatibilidad: es un problema de compatibilidad con consecuencias de seguridad.
+De los cinco, este merece tratamiento aparte, porque no es un problema de compatibilidad con consecuencias de compatibilidad: es un problema de compatibilidad con consecuencias de seguridad.
 
 Al descartarse en silencio durante la canonicalización, los términos de `credentialStatus` **nunca entraron en el hash anclado**. El campo viajaba dentro del documento, pero fuera de lo que la prueba de Merkle protege. Sobre el mismo certificado, modificando únicamente la posición en la lista y la dirección de la lista misma:
 
@@ -154,11 +154,13 @@ Ninguna prueba interna podía encontrarlo. El emisor y el verificador descartaba
 
 Esta es la razón por la que el capítulo sostiene que la interoperabilidad no se verifica leyendo especificaciones.
 
-### Consecuencia sobre lo ya emitido
+### Alcance de lo ya emitido
 
-Aquí el resultado deja de ser técnico. Los cuatro defectos restantes son del despliegue: se corrigen una vez y la corrección alcanza a todos los certificados, incluidos los ya emitidos. El tercero **viaja dentro de cada certificado**, en el contexto que quedó comprendido en el hash anclado. No se corrige: se reemite.
+Aquí el resultado deja de ser técnico. Los otros cuatro defectos son del despliegue: se corrigen una vez y la corrección alcanza a todos los certificados, incluidos los ya emitidos. Este **viaja dentro de cada certificado**, en el contexto que quedó comprendido en el hash anclado. No se corrige: se reemite.
 
-Unos **3.500 certificados emitidos antes del 25 de septiembre de 2026** lo conservan. Su vínculo con la casilla de revocación que les corresponde carece de protección criptográfica. Reemitirlos es una decisión institucional, no técnica, y el trabajo la plantea sin resolverla.
+Los **2.814 certificados emitidos antes de las correcciones** lo conservan. Conviene precisar qué son, porque de eso depende la gravedad: casi todos provienen de la campaña de medición del capítulo siguiente —2.108 figuran en los archivos de mediciones y el resto corresponde a corridas descartadas o interrumpidas—, y los tres restantes son emisiones de prueba anteriores. **El sistema no emitió todavía ninguna credencial institucional.** No hay egresados con un título afectado.
+
+Eso le quita urgencia al problema, no importancia. El defecto estuvo presente durante todo el desarrollo y se habría horneado en cada credencial si el sistema hubiera entrado en producción antes de este experimento. Lo que el resultado deja para la institución no es una decisión de reemisión sino una regla de operación: existe una clase de cambios cuyo efecto no alcanza a lo ya emitido, y hay que saber cuáles son **antes** de emitir en serio, no después. Esa clasificación se produjo como consecuencia del experimento y es lo que convierte un defecto encontrado a tiempo en una garantía de proceso.
 
 Un contraste ilustra por qué el problema era indetectable desde adentro. Verificados los dos certificados —uno anterior y otro posterior a las correcciones— contra el mismo entorno ya corregido:
 
@@ -231,10 +233,10 @@ La hipótesis se confirma en las dos direcciones: los seis certificados del ecos
 
 Pero el experimento deja un resultado que no estaba previsto al diseñarlo y que vale más que la confirmación.
 
-**La interoperabilidad no se verifica leyendo especificaciones: se verifica ejecutando contra una implementación ajena.** Los cinco defectos exigieron métodos de detección crecientes en realismo, y tres de ellos —incluida la vulnerabilidad— eran estructuralmente indetectables para cualquier prueba interna, porque en cada caso el emisor y el verificador propios compartían el mismo malentendido. El defecto 3 lo muestra en su forma más nítida: dos implementaciones que descartan los mismos términos producen hashes que coinciden, y nada delata que ambas estén equivocadas.
+**La interoperabilidad no se verifica leyendo especificaciones: se verifica ejecutando contra una implementación ajena.** Los cinco defectos exigieron métodos de detección crecientes en realismo, y tres de ellos —incluida la vulnerabilidad— eran estructuralmente indetectables para cualquier prueba interna, porque en cada caso el emisor y el verificador propios compartían el mismo malentendido. La revocación fuera del hash lo muestra en su forma más nítida: dos implementaciones que descartan los mismos términos producen hashes que coinciden, y nada delata que ambas estén equivocadas.
 
 Esto no es una crítica a la suite de pruebas del proyecto. Es una limitación estructural de la autovalidación, y se sostiene con independencia de cuántas pruebas se escriban: **un sistema que solo se prueba contra sí mismo puede ser internamente consistente y externamente incompatible sin que nada lo delate.** La única prueba que falsa esa condición es la ejecución contra código que no se escribió.
 
-Hay una consecuencia de diseño que excede a este trabajo. El defecto 4 —el campo redundante en el perfil del emisor— existió porque quien implementa los dos extremos elimina naturalmente lo que le resulta redundante. La redundancia que sobra dentro de un sistema es, muchas veces, lo que permite que otro lo lea.
+Hay una consecuencia de diseño que excede a este trabajo. El defecto del emisor sin clave pública —un campo redundante— existió porque quien implementa los dos extremos elimina naturalmente lo que le resulta redundante. La redundancia que sobra dentro de un sistema es, muchas veces, lo que permite que otro lo lea.
 
 Por último, el capítulo deja planteada una disyuntiva que el siguiente vuelve más aguda. La interoperabilidad quedó demostrada sobre Sepolia; anclar en BFA hoy implica renunciar a la verificación por herramientas estándar, hasta que exista soporte aguas arriba o quien verifica se configure explícitamente contra un nodo autenticado. La Universidad elige, por ahora, entre una red que le conviene operativamente y una que sus contrapartes pueden verificar sin configuración previa. La vía para eliminar la disyuntiva está identificada y es acotada, pero no depende del proyecto.

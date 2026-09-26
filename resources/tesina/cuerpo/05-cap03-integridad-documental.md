@@ -16,7 +16,7 @@
 
 ## Hashing del documento canonizado
 
-> **Pendiente.** De la N-Quads al digest. Qué queda dentro y qué queda fuera del hash —esta distinción es la que después explica el defecto 3 del capítulo 16.
+> **Pendiente.** De la N-Quads al digest. Qué queda dentro y qué queda fuera del hash —esta distinción es la que después explica la vulnerabilidad de la revocación fuera del hash, en el capítulo 16.
 
 ## Riesgo de divergencia entre implementaciones
 

@@ -356,7 +356,25 @@ Esto no es una crítica a la suite de 217 pruebas del proyecto: es una limitaci�
 
 ### Consecuencia pendiente
 
-Unos **3.500 certificados emitidos antes del 2026-09-25** conservan el defecto 3. No son reparables —su hash está anclado— y su vínculo con la casilla de revocación carece de protección criptográfica. Reemitirlos es una decisión institucional que el informe debe plantear.
+**2.814 certificados emitidos antes de las correcciones** conservan el defecto 3. No son reparables: su hash está anclado.
+
+Conviene precisar qué son, porque determina la gravedad. Contados en la base el 2026-09-26:
+
+| Fecha | Emitidos |
+|---|---|
+| 2026-08-28 | 3 |
+| 2026-09-02 | 907 |
+| 2026-09-03 | 1.158 |
+| 2026-09-04 | 746 |
+| 2026-09-25 | 1 (posterior a las correcciones) |
+
+Los tres días de septiembre son la ventana de la campaña de medición de E2. Sumando `certs_requested` en los archivos de `resources/e2/` dan 2.108; el resto corresponde a corridas descartadas o interrumpidas —la de gas agotado, las anteriores a las correcciones del instrumento—.
+
+**El sistema no emitió ninguna credencial institucional.** No hay egresados con un título afectado, y por lo tanto **no hay una decisión de reemisión que tomar**.
+
+> **Corrección.** Una versión anterior de este informe afirmaba «unos 3.500 certificados» y planteaba la reemisión como decisión institucional pendiente. La cifra no tenía respaldo —nunca se contó— y el encuadre era erróneo. Queda consignado porque el error se propagó al plan de la tesina y al capítulo 16 antes de detectarse.
+
+Lo que el resultado sí deja es una regla de operación: existe una clase de cambios cuyo efecto no alcanza a lo ya emitido, y hay que conocerla **antes** de emitir en producción. Esa clasificación está en `docs/cambios-y-certificados-emitidos.md` y es un producto del experimento.
 
 ---
 
