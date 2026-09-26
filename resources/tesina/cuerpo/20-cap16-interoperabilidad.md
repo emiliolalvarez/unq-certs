@@ -154,13 +154,15 @@ Ninguna prueba interna podía encontrarlo. El emisor y el verificador descartaba
 
 Esta es la razón por la que el capítulo sostiene que la interoperabilidad no se verifica leyendo especificaciones.
 
-### Alcance de lo ya emitido
+### Solo se corrige reemitiendo
 
-Aquí el resultado deja de ser técnico. Los otros cuatro defectos son del despliegue: se corrigen una vez y la corrección alcanza a todos los certificados, incluidos los ya emitidos. Este **viaja dentro de cada certificado**, en el contexto que quedó comprendido en el hash anclado. No se corrige: se reemite.
+Aquí el resultado deja de ser técnico. Los otros cuatro defectos son del despliegue: se corrigen una vez y la corrección alcanza a todos los certificados, incluidos los ya emitidos. Este **viaja dentro de cada certificado**, en el contexto que quedó comprendido en el hash anclado. Es una diferencia de naturaleza, no de grado.
 
-Los **2.814 certificados emitidos antes de las correcciones** lo conservan. Conviene precisar qué son, porque de eso depende la gravedad: casi todos provienen de la campaña de medición del capítulo siguiente —2.108 figuran en los archivos de mediciones y el resto corresponde a corridas descartadas o interrumpidas—, y los tres restantes son emisiones de prueba anteriores. **El sistema no emitió todavía ninguna credencial institucional.** No hay egresados con un título afectado.
+**Todo certificado emitido antes de la corrección debe reemitirse.** No hay reparación posible: el hash está anclado y cualquier modificación del documento lo invalida, de modo que el vínculo con su casilla de revocación no puede adquirir protección criptográfica sin emitir el documento de nuevo. Cuántos sean es indiferente —cinco o cinco mil—: el efecto sobre cada uno es el mismo y la consecuencia no admite grados.
 
-Eso le quita urgencia al problema, no importancia. El defecto estuvo presente durante todo el desarrollo y se habría horneado en cada credencial si el sistema hubiera entrado en producción antes de este experimento. Lo que el resultado deja para la institución no es una decisión de reemisión sino una regla de operación: existe una clase de cambios cuyo efecto no alcanza a lo ya emitido, y hay que saber cuáles son **antes** de emitir en serio, no después. Esa clasificación se produjo como consecuencia del experimento y es lo que convierte un defecto encontrado a tiempo en una garantía de proceso.
+En este caso la reemisión no tuvo costo institucional, porque el sistema todavía no había emitido ninguna credencial real: los certificados afectados provenían del desarrollo y de la campaña de medición del capítulo siguiente. Pero eso es una circunstancia afortunada y no una atenuante. El defecto estuvo presente durante todo el desarrollo y habría alcanzado a cada credencial emitida si el sistema hubiera entrado en producción antes de este experimento.
+
+De ahí la regla que el resultado deja para la operación: hay cambios cuyo efecto no alcanza a lo ya emitido y que solo se subsanan reemitiendo. Conocer cuáles son **antes** de emitir en producción, y no después, es lo que convierte un defecto encontrado a tiempo en una garantía de proceso. Esa clasificación se produjo como consecuencia del experimento.
 
 Un contraste ilustra por qué el problema era indetectable desde adentro. Verificados los dos certificados —uno anterior y otro posterior a las correcciones— contra el mismo entorno ya corregido:
 

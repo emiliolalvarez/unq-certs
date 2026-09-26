@@ -356,9 +356,9 @@ Esto no es una crítica a la suite de 217 pruebas del proyecto: es una limitaci�
 
 ### Consecuencia pendiente
 
-**2.814 certificados emitidos antes de las correcciones** conservan el defecto 3. No son reparables: su hash está anclado.
+**Todo certificado emitido antes de las correcciones debe reemitirse.** El defecto no es reparable: el hash está anclado y cualquier modificación del documento lo invalida, de modo que el vínculo con la casilla de revocación no puede adquirir protección criptográfica sin emitir de nuevo. La cantidad no altera la conclusión —el efecto sobre cada certificado es el mismo—, pero se consigna por ser el dato de la campaña.
 
-Conviene precisar qué son, porque determina la gravedad. Contados en la base el 2026-09-26:
+Contados en la base el 2026-09-26: **2.815 en total, 2.814 anteriores a las correcciones**.
 
 | Fecha | Emitidos |
 |---|---|
@@ -370,9 +370,9 @@ Conviene precisar qué son, porque determina la gravedad. Contados en la base el
 
 Los tres días de septiembre son la ventana de la campaña de medición de E2. Sumando `certs_requested` en los archivos de `resources/e2/` dan 2.108; el resto corresponde a corridas descartadas o interrumpidas —la de gas agotado, las anteriores a las correcciones del instrumento—.
 
-**El sistema no emitió ninguna credencial institucional.** No hay egresados con un título afectado, y por lo tanto **no hay una decisión de reemisión que tomar**.
+**El sistema no emitió ninguna credencial institucional**, de modo que la reemisión no tiene costo: no hay egresados con un título afectado. Es una circunstancia afortunada, no una atenuante — el defecto habría alcanzado a cada credencial si el sistema hubiera entrado en producción antes de este experimento.
 
-> **Corrección.** Una versión anterior de este informe afirmaba «unos 3.500 certificados» y planteaba la reemisión como decisión institucional pendiente. La cifra no tenía respaldo —nunca se contó— y el encuadre era erróneo. Queda consignado porque el error se propagó al plan de la tesina y al capítulo 16 antes de detectarse.
+> **Corrección.** Una versión anterior de este informe afirmaba «unos 3.500 certificados» y presentaba la reemisión como una decisión institucional a tomar. La cifra no tenía respaldo —nunca se contó— y el encuadre era erróneo por partida doble: no son credenciales institucionales, y la reemisión no es una decisión sino la única corrección posible. Queda consignado porque el error se propagó al plan de la tesina y al capítulo 16 antes de detectarse.
 
 Lo que el resultado sí deja es una regla de operación: existe una clase de cambios cuyo efecto no alcanza a lo ya emitido, y hay que conocerla **antes** de emitir en producción. Esa clasificación está en `docs/cambios-y-certificados-emitidos.md` y es un producto del experimento.
 

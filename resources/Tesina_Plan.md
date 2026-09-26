@@ -194,11 +194,11 @@ Registro único. Lo que estaba disperso entre memorias, mensajes de commit y con
 | 2 | Completar los dos marcadores de la propuesta (nombre del Director, fecha) y regenerar el PDF | (1) | — |
 | 3 | **Cinco nombres de jurado, con CV de cada uno** | — | Se pide junto con el informe final |
 
-### Regla de operación a comunicar (ya no es una decisión pendiente)
+### Consecuencia de las correcciones de E1
 
 | # | Asunto | Detalle |
 |---|---|---|
-| 4 | Certificados anteriores a las correcciones de E1 | Los **2.814** emitidos antes de las correcciones llevan el defecto de la revocación fuera del hash: `credentialStatus` quedó fuera del hash anclado y su estado de revocación es alterable sin romper la prueba de integridad. La corrección no es retroactiva. **Pero son todos de prueba**: 2.108 provienen de la campaña de medición de E2 y el resto de corridas descartadas. No hubo emisión institucional, así que no hay reemisión que decidir. Lo que sí hay que comunicar antes de emitir en producción es la clasificación de cambios de `docs/cambios-y-certificados-emitidos.md`. Contado en la base el 2026-09-26; una versión anterior del plan decía «~3.500» y planteaba una decisión institucional que no existe. |
+| 4 | **Reemitir todo lo emitido antes de las correcciones** | Esos certificados llevan el defecto de la revocación fuera del hash: `credentialStatus` quedó fuera del hash anclado y su estado de revocación es alterable sin romper la prueba de integridad. **No es reparable** —el hash está anclado—, así que reemitir es la única corrección; la cantidad no cambia la conclusión. En este caso la reemisión no tiene costo, porque todos los afectados son de prueba: no hubo emisión institucional. Lo que hay que comunicar antes de emitir en producción es la clasificación de cambios de `docs/cambios-y-certificados-emitidos.md`. Una versión anterior del plan decía «~3.500» y lo planteaba como una decisión institucional; la cifra no tenía respaldo y la reemisión no es opcional. |
 
 ### Deuda técnica conocida
 
