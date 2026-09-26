@@ -39,9 +39,23 @@ $endif$
 #set par(justify: true, leading: 0.72em, spacing: 1.1em, first-line-indent: 0pt)
 #set heading(numbering: "1.1")
 #show raw: set text(font: "DejaVu Sans Mono", size: 9pt)
+#show raw.where(block: true): it => block(
+  width: 100%,
+  fill: luma(248),
+  stroke: (left: 2pt + luma(200)),
+  inset: (x: 10pt, y: 8pt),
+  radius: 2pt,
+  it,
+)
 #show link: set text(fill: rgb("#1a4a7a"))
 #set table(inset: 6pt, stroke: 0.4pt + luma(160))
 #show table: set text(size: 9.5pt)
+// pandoc emite `align: auto` para las celdas, y `auto` hereda del contexto, que
+// es el `align(center)` con el que envuelve la tabla. Sin esto, todo el texto de
+// todas las tablas queda centrado.
+#show table: set align(left)
+#show table: set par(justify: false)
+#show table.cell.where(y: 0): set text(weight: "bold")
 
 // El divisor es un título de nivel 1 sin numerar, para que aparezca en el
 // índice; un indicador de estado le avisa a la regla de estilo de arriba que

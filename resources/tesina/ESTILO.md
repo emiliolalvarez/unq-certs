@@ -59,6 +59,26 @@ Las amenazas a la validez no son una formalidad. Un capítulo de resultados sin 
 
 - Toda figura y toda tabla se menciona en el texto antes de aparecer. Si no se menciona, sobra.
 - El pie de tabla va arriba; el de figura, abajo. La plantilla ya lo hace.
+- **Una tabla sin pie no entra en el índice de tablas**, que el Anexo III exige. El pie se escribe en la línea siguiente a la tabla, empezando con dos puntos:
+
+  ```markdown
+  | Garantía | Qué prueba |
+  |:---------|:-----------------------|
+  | …        | …                      |
+
+  : Lo que la tabla muestra.
+  ```
+
+- **El ancho de las columnas sale de la cantidad de guiones del separador**, en proporción. Una columna `#` con seis guiones y una de texto con cincuenta quedan en esa relación. Sin eso, pandoc las reparte en partes iguales y una tabla con una columna angosta y otra larga se lee mal.
+- Para referirse a una tabla por su número, se le pone etiqueta y se la cita:
+
+  ~~~markdown
+  Como muestra la `#ref(<tbl-defectos>)`{=typst}, …
+
+  ```{=typst}
+  <tbl-defectos>
+  ```
+  ~~~
 - Los diagramas van vectoriales. Los diagramas en texto del repositorio sirven en una terminal, no en una hoja A4.
 - El pie dice qué hay que mirar, no repite el título de la sección.
 
