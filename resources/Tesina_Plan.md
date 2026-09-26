@@ -6,6 +6,27 @@
 
 ---
 
+## 0. Estado — actualizado 2026-09-26
+
+| Fase | Estado |
+|---|---|
+| **0** · Cierre de la propuesta | ⏳ **Bloqueada** — esperando respuesta de Dirección sobre el Director |
+| **1** · Experimentos y evidencia | ✅ **Completa** — E1, E2 y E3 cerrados y documentados |
+| **2** · Estructura fina y plantilla | ▶️ **Siguiente** |
+| **3-8** · Escritura y entrega | ⬜ Sin empezar |
+
+**Lo producido en la Fase 1**
+
+| Experimento | Hipótesis | Resultado | Informe |
+|---|---|---|---|
+| **E1** · Interoperabilidad | H1 | **Confirmada en ambas direcciones.** Cinco defectos encontrados y corregidos, uno de ellos una vulnerabilidad | `E1_interoperabilidad.md` |
+| **E2** · BFA frente a Sepolia | H2 | **Confirmada con matiz.** Costo equivalente, BFA más previsible; pero anclar en BFA cuesta interoperabilidad | `E2_protocolo.md` |
+| **E3** · Trazabilidad del proceso | H3 | **Confirmada con dos calificaciones**: git no prueba precedencia, y el proceso no detecta defectos entre servicios | `E3_trazabilidad.md` |
+
+Evidencia archivada y versionada: 8 CSV de mediciones, 6 reportes de verificación, 5 logs de campaña.
+
+---
+
 ## 1. Qué exige el reglamento
 
 El **Anexo III** es obligatorio, a diferencia del Anexo II de la propuesta: *"En todos los casos deberá incluir"*. Once ítems.
@@ -120,17 +141,17 @@ Anexos  [11]
 
 ## 5. Fases de trabajo
 
-| Fase | Contenido | Depende de |
-|---|---|---|
-| **0** | Cierre de la propuesta: Director, presentación, resolución | Respuesta de Dirección |
-| **1** | **Experimentos E1, E2, E3** y archivo de evidencia | — (arranca ya) |
-| **2** | Estructura fina, registro de escritura, plantilla del documento | — |
-| **3** | Parte I — Marco teórico-conceptual | Fase 2 |
-| **4** | Parte II — Desarrollo | Fase 2 |
-| **5** | Parte III — Resultados | **Fase 1** |
-| **6** | Anexos A y B (diseño, instalación/configuración/uso) | Fase 2 |
-| **7** | Resumen, Introducción, Conclusiones, Índices | Fases 3-6 |
-| **8** | Forma, PDF, entrega digital, nota de jurados | Fase 7 |
+| Fase | Contenido | Depende de | Estado |
+|---|---|---|---|
+| **0** | Cierre de la propuesta: Director, presentación, resolución | Respuesta de Dirección | ⏳ bloqueada |
+| **1** | **Experimentos E1, E2, E3** y archivo de evidencia | — | ✅ completa |
+| **2** | Estructura fina, registro de escritura, plantilla del documento | — | ▶️ siguiente |
+| **3** | Parte I — Marco teórico-conceptual | Fase 2 | ⬜ |
+| **4** | Parte II — Desarrollo | Fase 2 | ⬜ |
+| **5** | Parte III — Resultados | **Fase 1** ✅ | ⬜ |
+| **6** | Anexos A y B (diseño, instalación/configuración/uso) | Fase 2 | ⬜ |
+| **7** | Resumen, Introducción, Conclusiones, Índices | Fases 3-6 | ⬜ |
+| **8** | Forma, PDF, entrega digital, nota de jurados | Fase 7 | ⬜ |
 
 Dos observaciones sobre el orden:
 
@@ -144,6 +165,53 @@ Dos observaciones sobre el orden:
 - **Jurado (Art. 35).** Tres integrantes: dos de la UNQ —al menos uno de la Licenciatura en Informática— y uno externo de trayectoria reconocida. Ni el Director, ni el Codirector, ni la Directora de Carrera pueden integrarlo. Conviene ir pensando nombres desde ahora.
 - **Portada.** El modelo del Anexo III dice *"Tecnicatura Universitaria en Programación Informática"*. Es un error de copiado en la resolución. Consultarlo con Dirección antes de imprimir.
 - **Diagramas.** Los diagramas ASCII del repo sirven para leer en terminal, no para un documento impreso A4. Hay que rehacerlos como imágenes vectoriales.
+
+---
+
+## 6 bis. Pendientes abiertos
+
+Registro único. Lo que estaba disperso entre memorias, mensajes de commit y conversación.
+
+### Bloqueantes para la entrega
+
+| # | Pendiente | Depende de | Impacto si no se resuelve |
+|---|---|---|---|
+| 1 | **Director del Seminario** | Respuesta de Dirección de Carrera | La propuesta no se presenta; el plazo del Art. 11 no empieza a correr |
+| 2 | Completar los dos marcadores de la propuesta (nombre del Director, fecha) y regenerar el PDF | (1) | — |
+| 3 | Proponer tres nombres de jurado | — | Se pide al presentar |
+
+### Decisión institucional pendiente
+
+| # | Pendiente | Detalle |
+|---|---|---|
+| 4 | **Reemisión de los certificados ya emitidos** | Los ~3.500 certificados emitidos antes del 2026-09-25 llevan el defecto 3 de E1: `credentialStatus` quedó fuera del hash anclado, de modo que su estado de revocación es alterable sin romper la prueba de integridad. La corrección no es retroactiva: el defecto está horneado en el documento emitido. Documentado en `docs/cambios-y-certificados-emitidos.md`, categoría B. **Es una decisión de la institución, no técnica.** |
+
+### Deuda técnica conocida
+
+| # | Pendiente | Origen |
+|---|---|---|
+| 5 | **Corrección 2 del verificador**: quitar `"Check revocation"` de los 10 pasos que hoy lo declaran como dependencia (`verifier.py:85-95`) | E1. Diferido por decisión de diseño: con la semántica SKIP incorporada, la dependencia se satisface igual. Es limpieza, no defecto |
+| 6 | Sin migración automatizada para la capacidad de las listas de revocación | Se ejecutó un `UPDATE` manual para llevar la lista 1 de 100.000 a 131.072 bits. Documentado en `resources/patches/INSTRUCCIONES.md` |
+| 7 | Sin proceso de limpieza para slots de revocación huérfanos | Descubierto al revisar el modelo de revocación |
+| 8 | `unq-did-resolver` sin pruebas (único servicio de los 7 sin cobertura) | E3 |
+| 9 | Deriva documental: el README declara 221 pruebas, el conteo real supera 278 | E3 |
+
+### Contribuciones upstream identificadas (opcionales, valiosas para la tesis)
+
+| # | Contribución | Repositorio |
+|---|---|---|
+| 10 | Cabeceras HTTP personalizadas en el parser RPC genérico — **la más valiosa, y no es específica de BFA**: sin ella ningún nodo con autenticación por token es consultable | `cert-verifier-js` |
+| 11 | Registrar BFA en el enum `SupportedChains` | `cert-verifier-js` |
+| 12 | Soporte de BFA en el emisor | `cert-issuer` |
+
+> Las tres son el contenido del §5 ter de E1: la pérdida de interoperabilidad al anclar en BFA existe, está medida, y la vía para eliminarla está identificada. Concretar aunque sea la (10) convertiría un resultado descriptivo en una contribución.
+
+### Higiene
+
+| # | Pendiente |
+|---|---|
+| 13 | Rotar la clave de API de Infura (quedó expuesta en conversación) |
+| 14 | `config.yml` quedó apuntando a Sepolia para las pruebas de interoperabilidad. El respaldo de BFA está en `resources/e1/backup/config.yml.bak` |
 
 ---
 
