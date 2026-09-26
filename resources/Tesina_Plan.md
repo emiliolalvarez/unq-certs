@@ -13,7 +13,7 @@
 | **0** · Cierre de la propuesta | ⏳ **Bloqueada** — esperando respuesta de Dirección sobre el Director |
 | **1** · Experimentos y evidencia | ✅ **Completa** — E1, E2 y E3 cerrados y documentados |
 | **2** · Estructura fina y plantilla | ✅ **Completa** — el documento compila en `resources/tesina/` |
-| **5** · Parte III — Resultados | ▶️ **En curso** — capítulo 16 escrito; faltan el 17 y el 18 |
+| **5** · Parte III — Resultados | ▶️ **En curso** — capítulos 16 y 17 escritos; falta el 18 |
 | **3, 4, 6-8** · Resto de la escritura y entrega | ⬜ Sin empezar |
 
 **Lo producido en la Fase 1**
@@ -36,7 +36,7 @@ Cada sección sin escribir lleva una nota que dice qué va ahí y de dónde sale
 grep -rho '^> \*\*Pendiente' resources/tesina/cuerpo | wc -l
 ```
 
-Punto de partida: **122**. Hoy: **112** — el capítulo 16 está escrito.
+Punto de partida: **122**. Hoy: **105** — los capítulos 16 y 17 están escritos.
 
 ---
 
@@ -159,7 +159,7 @@ Anexos  [11]
 | **0** | Cierre de la propuesta: Director, presentación, resolución | Respuesta de Dirección | ⏳ bloqueada |
 | **1** | **Experimentos E1, E2, E3** y archivo de evidencia | — | ✅ completa |
 | **2** | Estructura fina, registro de escritura, plantilla del documento | — | ✅ completa |
-| **5** | Parte III — Resultados | Fases 1 ✅ y 2 ✅ | ▶️ en curso (1 de 3 capítulos) |
+| **5** | Parte III — Resultados | Fases 1 ✅ y 2 ✅ | ▶️ en curso (2 de 3 capítulos) |
 | **3** | Parte I — Marco teórico-conceptual | Fase 2 ✅ | ⬜ |
 | **4** | Parte II — Desarrollo | Fase 2 ✅ | ⬜ |
 | **6** | Anexos A y B (diseño, instalación/configuración/uso) | Fase 2 | ⬜ |

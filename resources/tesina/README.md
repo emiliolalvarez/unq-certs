@@ -21,7 +21,7 @@ El PDF no se versiona —se reconstruye en un segundo y ensuciaría el historial
 | `plantilla.typ` | Plantilla typst: portada del Anexo III, índices, numeración, estilos. |
 | `referencias.bib` | Bibliografía, en BibTeX. Se cita con `[@clave]`. |
 | `cuerpo/*.md` | Los capítulos. |
-| `figuras/` | Imágenes. Vectoriales. |
+| `figuras/` | Imágenes, vectoriales. Las del capítulo 17 las genera `scripts/e2_figuras.py` a partir de los CSV de mediciones: ninguna cifra se escribe a mano, así que si una medición cambia, la figura cambia con ella. |
 | `ESTILO.md` | Registro de escritura: persona, tiempo verbal, terminología, evidencia. |
 
 ## Orden de los capítulos
