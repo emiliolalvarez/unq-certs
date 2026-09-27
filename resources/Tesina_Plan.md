@@ -125,7 +125,7 @@ PARTE I — Marco teórico-conceptual  [5]
 
 PARTE II — Desarrollo  [4]
   7.  El ecosistema Blockcerts original: puesta en marcha y containerización
-  8.  Incompatibilidades encontradas y contribución upstream
+  8.  Incompatibilidades encontradas y la contribución pendiente
   9.  Análisis crítico: por qué reimplementar
   10. Arquitectura de UNQ-Cert
   11. El pipeline de emisión
@@ -212,15 +212,18 @@ Registro único. Lo que estaba disperso entre memorias, mensajes de commit y con
 | 8 | **Dos** servicios sin pruebas: `unq-did-resolver` y `unq-cert-microsite` —los dos que no están en Python— | E3 |
 | 9 | Deriva documental: el README declara 221 pruebas, el conteo real supera 278 | E3 |
 
-### Contribuciones upstream identificadas (opcionales, valiosas para la tesis)
+### Contribuciones aguas arriba — cuatro identificadas, cero enviadas
 
-| # | Contribución | Repositorio |
-|---|---|---|
-| 10 | Cabeceras HTTP personalizadas en el parser RPC genérico — **la más valiosa, y no es específica de BFA**: sin ella ningún nodo con autenticación por token es consultable | `cert-verifier-js` |
-| 11 | Registrar BFA en el enum `SupportedChains` | `cert-verifier-js` |
-| 12 | Soporte de BFA en el emisor | `cert-issuer` |
+| # | Contribución | Repositorio | Origen |
+|---|---|---|---|
+| **10** | **Parches de compatibilidad con `web3.py`** — renombramientos y el cambio de contrato del objeto de transacción firmada | `cert-issuer` | **Fase 1.** Es un *entregable declarado* de la propuesta, no una mejora opcional |
+| 11 | Cabeceras HTTP personalizadas en el consultor RPC genérico — la más valiosa y **no específica de BFA**: sin ella ningún nodo con autenticación es consultable | `cert-verifier-js` | E1 §5 ter |
+| 12 | Registrar BFA en el enum `SupportedChains` | `cert-verifier-js` | E1 §5 ter |
+| 13 | Soporte de BFA en el emisor | `cert-issuer` | E1 §5 ter |
 
-> Las tres son el contenido del §5 ter de E1: la pérdida de interoperabilidad al anclar en BFA existe, está medida, y la vía para eliminarla está identificada. Concretar aunque sea la (10) convertiría un resultado descriptivo en una contribución.
+> **La (10) es la urgente**, y de otra naturaleza que las demás. El objetivo 3 de la propuesta dice «contribuyendo los parches al proyecto upstream mediante Pull Request», y los entregables de la Fase 1 incluyen «Pull Request de compatibilidad enviado al proyecto upstream». No se envió. Las otras tres son mejoras valiosas; esta es un objetivo declarado sin cumplir, y el capítulo 8 lo reporta como tal.
+>
+> Patrón observado en el capítulo 8: las cuatro se identificaron al resolver un problema propio y ninguna sobrevivió al momento en que el parche local empezó a funcionar.
 
 ### Higiene
 

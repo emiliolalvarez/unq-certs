@@ -1,17 +1,58 @@
 # El ecosistema Blockcerts original: puesta en marcha y containerización
 
-## Los componentes upstream
+Esta parte empieza donde empezó el trabajo: no escribiendo código propio, sino poniendo a funcionar el ajeno. La primera pregunta de desarrollo de la propuesta lo plantea así:
 
-> **Pendiente.** `cert-tools`, `cert-issuer`, `cert-verifier-js`, `blockcerts-verifier`: qué hace cada uno y cómo encajan.
+> ¿Es posible poner en funcionamiento el ecosistema Blockcerts original sobre versiones actuales de sus dependencias, y completar con él un flujo íntegro de generación, emisión y verificación de una credencial académica?
 
-## Puesta en marcha: dependencias y obstáculos
+El orden importa y es una decisión metodológica, no una casualidad. Entender un estándar desde su especificación deja fuera todo lo que la especificación no dice y la implementación de referencia sí decide —y es mucho—. Reimplementar antes de haber ejecutado el original habría sido reimplementar un documento, no un sistema.
 
-> **Pendiente.** Qué costó levantarlo. Versiones, dependencias abandonadas, supuestos no documentados.
+## Los componentes
+
+El ecosistema se compone de módulos independientes, mantenidos por separado [@blockcerts], cada uno con su propio ciclo de vida:
+
+| Módulo | Lenguaje | Qué hace |
+|:--------------------------|:-----------|:------------------------------------------------------|
+| `cert-tools` | Python | Genera credenciales sin firmar a partir de una plantilla y un listado de destinatarios |
+| `cert-issuer` | Python | Canoniza, hashea, construye el árbol, ancla la raíz en la red e inserta la prueba en cada credencial |
+| `cert-verifier-js` | JavaScript | Biblioteca de verificación |
+| `blockcerts-verifier` | JavaScript | Interfaz web que usa la biblioteca anterior |
+
+: Los módulos del ecosistema Blockcerts y su función en el flujo.
+
+```{=typst}
+<tbl-modulos-upstream>
+```
+
+La comunicación entre los dos primeros ocurre por el sistema de archivos: uno escribe credenciales sin firmar en un directorio y el otro las lee de ahí. Es suficiente para una herramienta de línea de comandos y es, como observa el capítulo 9, una de las razones por las que el conjunto no constituye un sistema.
+
+A esos cuatro se sumó después un quinto, un **resolvedor de identidad**, cuando se configuró `did:web` como método de verificación. No forma parte del ecosistema Blockcerts: fue necesario para que la verificación pudiera resolver la identidad del emisor.
+
+Conviene señalar que este tramo del trabajo no partió de cero. Continuaba una implementación iniciada por personal de la propia Universidad, y su objetivo era consolidarla hasta obtener un flujo completo.
+
+## Puesta en marcha
+
+El obstáculo principal no fue conceptual sino de dependencias, y es el que el capítulo siguiente trata en detalle: los módulos no funcionaban sobre versiones actuales de las bibliotecas que usan. El desarrollo de cada uno sigue su propio ritmo, y ese ritmo no está sincronizado con el de sus dependencias.
+
+Hubo, además, una lección de método que conviene contar porque se aprendió por las malas. El trabajo comenzó apuntando a la rama principal de cada repositorio, que es lo natural cuando se quiere «la última versión». El resultado fue que **el entorno cambiaba sin que nadie lo cambiara**: una construcción que funcionaba un día podía fallar al siguiente porque alguien, en otro proyecto, había publicado algo. Diagnosticar un fallo en esas condiciones es imposible, porque no se sabe si lo que cambió es el código propio o el ajeno.
+
+La corrección fue **fijar cada repositorio a un commit determinado**, de modo que el entorno quedara congelado y reproducible. Es una práctica elemental, y la razón por la que vale mencionarla es que el trabajo la adoptó después de necesitarla, no antes. El capítulo 18 documenta el mismo patrón en otro contexto: una divergencia de versiones entre dos servicios propios que rompió la verificación de todas las credenciales nuevas.
 
 ## Containerización
 
-> **Pendiente.** Qué se containerizó y con qué criterio. Reproducibilidad como objetivo.
+Todo el conjunto se llevó a contenedores, con una definición de composición que levanta los servicios y un volumen compartido para el traspaso de credenciales entre la generación y la emisión.
 
-## Emisión de un primer certificado de prueba
+El objetivo no era el despliegue sino la **reproducibilidad**. Un ecosistema de módulos con dependencias incompatibles y requisitos de entorno propios es, sin contenedores, una configuración que existe en una sola máquina y que nadie puede reconstruir —ni siquiera quien la construyó, seis meses después—. Con contenedores, las dependencias quedan declaradas, congeladas y verificables, y los parches de compatibilidad quedan escritos en la definición de la imagen en lugar de aplicados a mano.
 
-> **Pendiente.** El hito que cierra la fase: un certificado emitido y verificado con las herramientas originales.
+Esa última propiedad resultó más valiosa de lo previsto. Los parches del capítulo siguiente no son notas en un documento: **son líneas ejecutables dentro de la construcción de cada imagen**, y por eso siguen disponibles y verificables casi un año después, cuando el capítulo 16 necesitó volver a levantar este mismo entorno para el experimento de interoperabilidad.
+
+## El flujo completo
+
+El hito que cierra esta etapa es un flujo íntegro: un listado de destinatarios y una plantilla producen credenciales sin firmar; el emisor las canoniza, construye el árbol y ancla la raíz en Ethereum Sepolia; la interfaz web verifica el certificado resultante y consulta la transacción en la red.
+
+La respuesta a la primera pregunta de desarrollo es, entonces, **sí**, con dos salvedades que quedan registradas como resultado.
+
+La primera es que llegar ahí exigió parches, y que sin ellos el ecosistema no funciona sobre versiones actuales de sus dependencias.
+
+La segunda es más interesante y reaparece mucho más adelante. Al configurar `did:web` se observó que **la verificación no resolvía completamente la clave pública desde el documento DID**, y que el flujo terminaba dependiendo de un campo del perfil del emisor que no forma parte del esquema estándar de ese documento. En su momento quedó anotada como una limitación del verificador ajeno y como trabajo futuro.
+
+Vale la pena detenerse en lo que ocurrió después con esa observación, porque es un ejemplo de algo que la Parte III convierte en argumento. La misma dependencia reapareció casi un año más tarde, invertida: el sistema propio, que obtiene la clave del documento DID y nunca consulta ese campo, lo omitió de su perfil por considerarlo redundante. Fue el cuarto de los cinco defectos de interoperabilidad del capítulo 16. **La limitación del ecosistema original estaba documentada desde la Fase 1, y aun así no impidió cometer su reflejo exacto.** Anotar un hallazgo no equivale a incorporarlo.

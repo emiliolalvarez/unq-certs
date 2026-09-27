@@ -1,19 +1,69 @@
 # Análisis crítico: por qué reimplementar
 
-> Capítulo bisagra: justifica la existencia de la Parte II. Si este argumento no se sostiene, el trabajo es un fork y no un desarrollo.
+Este capítulo es la bisagra de la parte. Los dos anteriores describieron la puesta en marcha del ecosistema original y las incompatibilidades que hubo que resolver para completar con él un flujo de extremo a extremo. La pregunta que sigue es la que la propuesta formuló como segunda pregunta de desarrollo:
 
-## Límites del ecosistema original para el caso UNQ
+> Una vez comprendido el estándar en profundidad, ¿resulta más sostenible para la Universidad mantener un conjunto de módulos de terceros parcheados, o desarrollar una implementación propia que respete el mismo estándar?
 
-> **Pendiente.** Qué necesita la Universidad que el ecosistema original no da: operación institucional, emisión masiva, revocación, integración con la identidad del dominio.
+Si el argumento de este capítulo no se sostiene, lo que sigue es un fork con funcionalidad agregada, no un desarrollo. Conviene entonces exponerlo con su costo, y no solo con sus razones.
 
-## Alternativas consideradas
+## Qué no da el ecosistema original
 
-> **Pendiente.** Fork, adaptación por configuración, reimplementación. Costos de cada una.
+El punto de partida no es una crítica al ecosistema Blockcerts, que hace bien lo que se propone hacer. Es una constatación sobre la distancia entre **una implementación de referencia** y **un sistema en operación**, que son cosas distintas y no se juzgan con el mismo criterio.
 
-## Criterios de decisión
+El ecosistema está compuesto por módulos independientes: uno genera credenciales sin firmar a partir de una plantilla y un listado, otro construye el árbol, ancla y firma, y un tercero verifica en una interfaz web. Cada uno resuelve su parte correctamente. Lo que no existe entre ellos es **un sistema**.
 
-> **Pendiente.** Por qué se eligió reimplementar conservando el formato. La decisión clave: **compatibilidad a nivel de documento, independencia a nivel de código**.
+**No hay integración.** Cada módulo tiene sus propias dependencias, su propia configuración y sus propios requisitos de entorno. El capítulo 7 documenta lo que costó hacerlos convivir, y el 8, las incompatibilidades que hubo que corregir para que funcionaran sobre versiones actuales de sus dependencias. La comunicación entre módulos ocurre por directorios compartidos, que es suficiente para una demostración y no para un servicio.
+
+**No hay capa de operación institucional.** No hay autenticación ni gestión de usuarios, no hay panel administrativo, no hay persistencia de lo emitido —el sistema no recuerda qué certificados existen— y no hay entrega al titular. Para una universidad, esa capa no es un accesorio: es casi todo lo que su personal administrativo va a tocar. El estándar y su implementación de referencia se ocupan del documento; la institución necesita ocuparse del trámite.
+
+**No hay implementación de la revocación.** Esta es la ausencia más significativa, y conviene decirla con precisión porque es fácil confundir dos cosas. El estándar **sí** especifica el mecanismo: el formato de la lista de estado, cómo el documento apunta a su posición, cómo se comprueba. Lo que no existe es **la implementación**: la asignación de posiciones, la persistencia del estado, la publicación y firma de la lista. El capítulo 16 confirma esta ausencia empíricamente —los seis certificados emitidos por la herramienta original no declaran estado de revocación en absoluto—.
+
+**El soporte de identidad descentralizada es parcial.** Ya durante la puesta en marcha se observó que la verificación no resolvía completamente la clave pública desde el documento DID, y que el flujo terminaba dependiendo de un campo del perfil del emisor. Conviene retener esta observación, porque el capítulo 16 la reencuentra desde el otro lado: lo que en la Fase 1 apareció como una limitación del verificador ajeno reapareció, años después, como un defecto propio de interoperabilidad.
+
+## Las alternativas
+
+Reconocido ese diagnóstico, había tres caminos, y los tres eran viables. Enunciarlos con su costo es lo que vuelve la decisión discutible en lugar de inevitable.
+
+**Mantener forks parcheados.** Bifurcar cada módulo, aplicarle las correcciones necesarias y agregarle lo que falta. Es el camino más corto para llegar a algo que funcione, y tiene un costo que crece con el tiempo en lugar de disminuir: cada actualización aguas arriba obliga a reconciliar, y cada parche local aumenta la distancia. La institución queda atada al ritmo de mantenimiento de proyectos externos sobre los que no decide, con módulos en dos lenguajes y cuatro cadenas de dependencias distintas.
+
+**Adaptar por configuración.** Usar los módulos tal como están y construir alrededor la capa que falta. Evita el costo del fork, y choca con un límite concreto: buena parte de lo que hacía falta no es configurable. La revocación no está implementada, de modo que no hay parámetro que la habilite. La persistencia no existe. La integración entre módulos pasa por directorios compartidos, que no es una interfaz sobre la que se pueda construir un servicio.
+
+**Reimplementar conservando el formato.** Escribir una implementación propia y homogénea que produzca y consuma exactamente los mismos documentos. Es el camino más largo, y el que carga con el riesgo evidente: **reimplementar un estándar es volver a cometer los errores que la implementación de referencia ya había cometido y corregido.**
+
+## Los criterios
+
+Elegí el tercer camino, y las razones fueron tres.
+
+**Control del ciclo de vida.** Una credencial académica tiene una vida útil que se mide en décadas. El sistema que la emite tiene que poder evolucionar, auditarse y adaptarse a los procesos administrativos de la institución durante ese plazo. Con módulos de terceros parcheados, cada una de esas tres capacidades depende de decisiones ajenas. Con una implementación propia, dependen de la Universidad.
+
+**Homogeneidad.** Un sistema en dos lenguajes, con cuatro cadenas de dependencias y sin interfaces entre módulos, es difícil de operar y más difícil de transferir. Que la institución pueda sostener el sistema después de este trabajo es una condición, no un deseo, y la homogeneidad es lo que la hace plausible.
+
+**El estándar es el contrato, no el código.** Este es el criterio que ordena a los otros dos, y merece enunciarse como decisión:
+
+> **Compatibilidad a nivel de documento; independencia a nivel de código.**
+
+El valor que la Universidad necesita preservar no es la implementación de referencia sino la **interoperabilidad**: que una credencial emitida hoy pueda verificarse mañana con herramientas que no sabemos cuáles serán. Eso lo garantiza el formato del documento y el protocolo de verificación, no compartir código. Y al revés: compartir código no garantiza interoperabilidad —el capítulo 16 muestra que se puede partir del mismo estándar y no interoperar—.
+
+## El costo de la decisión, y lo que se hizo con él
+
+La objeción a este argumento es seria y hay que responderla: **si el estándar es el contrato, ¿quién verifica que el contrato se cumple?** Una implementación propia puede creer que respeta el formato y no hacerlo, y desde adentro no hay manera de notarlo.
+
+Esa objeción no es hipotética. Es exactamente lo que ocurrió, y el capítulo 16 lo documenta: al comenzar el experimento de interoperabilidad, la implementación **no era interoperable**, y cinco defectos lo impedían. Uno de ellos era una vulnerabilidad. Ninguno era visible desde adentro.
+
+De modo que la decisión de reimplementar trae consigo una obligación que el fork no tiene, y que conviene declarar como parte de la decisión y no como un hallazgo posterior: **quien reimplementa un estándar asume la carga de probar que lo cumple, contra una implementación que no escribió.** Ese es el sentido del experimento del capítulo 16, y es la razón por la que ocupa el lugar que ocupa en este trabajo.
+
+Con esa prueba hecha, el argumento se sostiene. Sin ella, no se habría sostenido —y es honesto decir que durante buena parte del desarrollo no se sostenía, aunque nada lo delatara—.
 
 ## Qué se conserva del original
 
-> **Pendiente.** El formato del documento y el protocolo de verificación. Esto es lo que después permite que el capítulo 16 sea siquiera formulable.
+Reimplementar no es empezar de cero, y precisar qué se conserva evita una lectura exagerada de la decisión.
+
+Se conserva **el formato del documento**, íntegramente: la estructura, el vocabulario, la forma de la prueba, la codificación del valor de prueba. Un certificado emitido por este sistema es indistinguible en estructura de uno emitido por la herramienta original, salvo por los campos que esta no implementa.
+
+Se conserva **el protocolo de verificación**: la misma secuencia de comprobaciones, los mismos criterios, la misma manera de resolver la identidad del emisor.
+
+Se conserva, sobre todo, **lo aprendido de la implementación de referencia**. El orden de este trabajo no es casual: primero se puso en funcionamiento el ecosistema original y se completó con él un flujo íntegro, y recién después se reimplementó. Entender el estándar desde su implementación de referencia —incluidas sus decisiones no documentadas, que son muchas— fue lo que hizo posible reimplementarlo.
+
+Lo que **no** se conserva es el código, y con él se dejan las dependencias, las incompatibilidades y el ritmo de mantenimiento ajenos.
+
+Esa conservación deliberada del formato es, además, lo que vuelve formulable la primera hipótesis del trabajo. Si se hubiera reimplementado apartándose del estándar, la pregunta del capítulo 16 —si dos implementaciones sin una línea de código en común producen documentos mutuamente verificables— no tendría sentido siquiera plantearla.
