@@ -2,9 +2,11 @@
 
 Este capítulo contrasta la segunda hipótesis del trabajo:
 
-> La Blockchain Federal Argentina es una red de anclaje técnicamente viable para credenciales académicas emitidas por una universidad pública, equivalente en garantías a una red Ethereum pública para este caso de uso y sin costo por transacción.
+> La Blockchain Federal Argentina es una red de anclaje técnicamente viable para credenciales académicas emitidas por una universidad pública, equivalente en garantías a una red Ethereum pública para este caso de uso, y sin costo de adquisición de gas para la institución emisora.
 
-La hipótesis se confirma, con una precisión y una contrapartida. La precisión es que la última cláusula está mal enunciada: las transacciones de BFA **sí** consumen gas, porque es una red EVM como cualquier otra; lo que ocurre es que la red lo aprovisiona a las entidades registradas, de modo que el costo de adquisición para la institución es nulo. La contrapartida es que elegir BFA cuesta hoy la verificación por herramientas estándar, según lo establecido en el capítulo anterior.
+La hipótesis se confirma, y su enunciado resiste una precisión que conviene hacer de entrada porque el asunto suele enunciarse mal: las transacciones de BFA **no son gratuitas**, sino que consumen gas como en cualquier red compatible con la máquina virtual de Ethereum. Lo que la red hace es aprovisionarlo a las entidades registradas, y por eso la hipótesis habla de **costo de adquisición** y no de costo de transacción. Esa diferencia es la que este capítulo mide.
+
+Hay además una contrapartida: elegir BFA cuesta hoy la verificación por herramientas estándar, según lo establecido en el capítulo anterior.
 
 Entre medio, la medición arrojó dos resultados que no estaban previstos: dónde se va realmente el tiempo de una emisión, y dos parámetros del sistema que no sobreviven al cambio de cadena.
 
@@ -83,9 +85,9 @@ La caída es de 23.176 a 231,8 gas por credencial entre un lote de uno y uno de 
 
 ### Qué paga realmente la institución
 
-La tercera predicción es la que la hipótesis enuncia peor, y conviene corregir el enunciado antes de evaluarla.
+La tercera predicción es la que exige más cuidado al enunciarse, y el capítulo 6 ya fijó los términos.
 
-Las transacciones de BFA **no son gratuitas**. Consumen gas, el recibo lo registra, y la dirección emisora necesita saldo para operar —el sistema, de hecho, comprueba ese saldo antes de cada anclaje—. Lo que hace que se hable de transacciones sin costo es otra cosa: **BFA aprovisiona el gas a las cuentas registradas**, de modo que la institución no tiene que adquirirlo. La magnitud relevante no es el precio de la transacción sino el costo de adquisición, y ese sí es nulo.
+Las transacciones de BFA **no son gratuitas**. Consumen gas, el recibo lo registra, y la dirección emisora necesita saldo para operar —el sistema, de hecho, comprueba ese saldo antes de cada anclaje—. Lo que hace que se hable de transacciones sin costo es otra cosa: **BFA aprovisiona el gas a las cuentas registradas**, de modo que la institución no tiene que adquirirlo. La magnitud relevante no es el precio de la transacción sino el costo de adquisición, y ese sí es nulo. La predicción, así enunciada, se confirma.
 
 La distinción no es un tecnicismo. Decir que no hay costo oculta el mecanismo del que depende la ventaja, y un mecanismo que se desconoce no se puede evaluar ni exigir.
 

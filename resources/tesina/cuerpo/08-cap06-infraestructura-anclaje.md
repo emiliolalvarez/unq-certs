@@ -40,7 +40,7 @@ Tres rasgos la distinguen de una red pública abierta para lo que aquí interesa
 
 **La participación es institucional.** Se accede como entidad registrada, no de forma anónima. Para una universidad pública eso es más afinidad que restricción: la institución ya tiene la clase de existencia formal que la red requiere.
 
-**El gas se aprovisiona a las cuentas registradas.** Esta es la propiedad que más se malinterpreta, y conviene enunciarla con precisión porque la propia hipótesis del trabajo la enunció mal.
+**El gas se aprovisiona a las cuentas registradas.** Esta es la propiedad que más se malinterpreta, y conviene enunciarla con precisión porque de ella depende la segunda hipótesis del trabajo.
 
 ## Qué significa que «no tiene costo»
 

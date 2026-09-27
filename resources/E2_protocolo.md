@@ -1,7 +1,9 @@
 # E2 — Protocolo de medición: BFA frente a Ethereum Sepolia
 
 > Experimento que sustenta el capítulo 17 (Parte III — Resultados) y contrasta la **H2** de la propuesta:
-> *"La Blockchain Federal Argentina es una red de anclaje técnicamente viable para credenciales académicas emitidas por una universidad pública, equivalente en garantías a una red Ethereum pública para este caso de uso y sin costo por transacción."*
+> *"La Blockchain Federal Argentina es una red de anclaje técnicamente viable para credenciales académicas emitidas por una universidad pública, equivalente en garantías a una red Ethereum pública para este caso de uso, y sin costo de adquisición de gas para la institución emisora."*
+>
+> *(Redacción vigente de la propuesta. Una versión anterior de este informe citaba «sin costo por transacción», que es la redacción previa a la corrección de la propuesta.)*  *""*
 >
 > Criterio de contrastación declarado: completar el ciclo de emisión, anclaje, consulta on-chain y verificación de un lote de certificados sobre BFA, y documentar comparativamente **costo, latencia de confirmación y disponibilidad de consulta** frente a Ethereum Sepolia.
 

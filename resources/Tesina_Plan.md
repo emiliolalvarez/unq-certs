@@ -17,8 +17,8 @@
 | **3** · Parte I — Marco teórico-conceptual | ✅ **Completa** — los 6 capítulos escritos |
 | **4** · Parte II — Desarrollo | ✅ **Completa** — los 9 capítulos escritos |
 | **6** · Anexos A a E | ✅ **Completa** |
-| **7** · Resumen, Introducción, Conclusiones | ▶️ **Siguiente** |
-| **8** · Forma y entrega | ⬜ Sin empezar |
+| **7** · Resumen, Introducción, Conclusiones | ✅ **Completa** |
+| **8** · Forma y entrega | ▶️ **Siguiente** — es lo único que queda |
 
 **Lo producido en la Fase 1**
 
@@ -40,7 +40,9 @@ Cada sección sin escribir lleva una nota que dice qué va ahí y de dónde sale
 grep -rho '^> \*\*Pendiente' resources/tesina/cuerpo | wc -l
 ```
 
-Punto de partida: **122**. Hoy: **15** — las tres partes y los cinco anexos están escritos. Falta el cierre: resumen, introducción y conclusiones.
+Punto de partida: **122**. Hoy: **0**.
+
+**El documento está escrito**: 104 páginas, 35.600 palabras, 18 capítulos, 5 anexos, 5 figuras y 26 tablas. Lo que queda es la Fase 8 —forma y entrega— y los pendientes que no dependen de la escritura.
 
 ---
 
@@ -167,8 +169,8 @@ Anexos  [11]
 | **3** | Parte I — Marco teórico-conceptual | Fase 2 ✅ | ▶️ siguiente |
 | **4** | Parte II — Desarrollo | Fase 2 ✅ | ✅ completa |
 | **6** | Anexos A y B (diseño, instalación/configuración/uso) | Fase 2 ✅ | ✅ completa |
-| **7** | Resumen, Introducción, Conclusiones, Índices | Fases 3-6 ✅ | ▶️ siguiente |
-| **8** | Forma, PDF, entrega digital, nota de jurados | Fase 7 | ⬜ |
+| **7** | Resumen, Introducción, Conclusiones, Índices | Fases 3-6 ✅ | ✅ completa |
+| **8** | Forma, PDF, entrega digital, nota de jurados | Fase 7 ✅ | ▶️ siguiente |
 
 Tres observaciones sobre el orden:
 

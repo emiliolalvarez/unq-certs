@@ -2,4 +2,6 @@
 #parte("I", "Marco teórico-conceptual")
 ```
 
-> **Pendiente.** Ítem 5 del Anexo III: *«describir los antecedentes teórico-conceptuales que se han utilizado para desarrollar el trabajo»*. Criterio de recorte: acá va solo lo que después se usa. Si un concepto no se invoca en la Parte II o III, no pertenece a esta parte.
+Esta parte establece los antecedentes teórico-conceptuales sobre los que se apoya el desarrollo, con un criterio de recorte explícito: **entra únicamente lo que las partes siguientes usan**. Si un concepto no se invoca después, no pertenece acá.
+
+Los seis capítulos forman una cadena. Cada uno abre sobre el problema que el anterior dejó planteado, y el último conduce directamente a la decisión de infraestructura que la Parte III somete a medición.
