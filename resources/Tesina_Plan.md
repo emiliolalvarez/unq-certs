@@ -16,8 +16,9 @@
 | **5** · Parte III — Resultados | ✅ **Completa** — capítulos 16, 17 y 18 escritos |
 | **3** · Parte I — Marco teórico-conceptual | ✅ **Completa** — los 6 capítulos escritos |
 | **4** · Parte II — Desarrollo | ✅ **Completa** — los 9 capítulos escritos |
-| **6** · Anexos A y B | ▶️ **Siguiente** |
-| **7-8** · Cierre y entrega | ⬜ Sin empezar |
+| **6** · Anexos A a E | ✅ **Completa** |
+| **7** · Resumen, Introducción, Conclusiones | ▶️ **Siguiente** |
+| **8** · Forma y entrega | ⬜ Sin empezar |
 
 **Lo producido en la Fase 1**
 
@@ -39,7 +40,7 @@ Cada sección sin escribir lleva una nota que dice qué va ahí y de dónde sale
 grep -rho '^> \*\*Pendiente' resources/tesina/cuerpo | wc -l
 ```
 
-Punto de partida: **122**. Hoy: **27** — las tres partes están escritas completas. Faltan los anexos y el cierre.
+Punto de partida: **122**. Hoy: **15** — las tres partes y los cinco anexos están escritos. Falta el cierre: resumen, introducción y conclusiones.
 
 ---
 
@@ -165,8 +166,8 @@ Anexos  [11]
 | **5** | Parte III — Resultados | Fases 1 ✅ y 2 ✅ | ✅ completa |
 | **3** | Parte I — Marco teórico-conceptual | Fase 2 ✅ | ▶️ siguiente |
 | **4** | Parte II — Desarrollo | Fase 2 ✅ | ✅ completa |
-| **6** | Anexos A y B (diseño, instalación/configuración/uso) | Fase 2 ✅ | ▶️ siguiente |
-| **7** | Resumen, Introducción, Conclusiones, Índices | Fases 3-6 | ⬜ |
+| **6** | Anexos A y B (diseño, instalación/configuración/uso) | Fase 2 ✅ | ✅ completa |
+| **7** | Resumen, Introducción, Conclusiones, Índices | Fases 3-6 ✅ | ▶️ siguiente |
 | **8** | Forma, PDF, entrega digital, nota de jurados | Fase 7 | ⬜ |
 
 Tres observaciones sobre el orden:
