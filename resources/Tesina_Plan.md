@@ -14,8 +14,9 @@
 | **1** · Experimentos y evidencia | ✅ **Completa** — E1, E2 y E3 cerrados y documentados |
 | **2** · Estructura fina y plantilla | ✅ **Completa** — el documento compila en `resources/tesina/` |
 | **5** · Parte III — Resultados | ✅ **Completa** — capítulos 16, 17 y 18 escritos |
-| **3** · Parte I — Marco teórico-conceptual | ▶️ **Siguiente** |
-| **4, 6-8** · Resto de la escritura y entrega | ⬜ Sin empezar |
+| **3** · Parte I — Marco teórico-conceptual | ✅ **Completa** — los 6 capítulos escritos |
+| **4** · Parte II — Desarrollo | ▶️ **Siguiente** — 9 capítulos |
+| **6-8** · Anexos, cierre y entrega | ⬜ Sin empezar |
 
 **Lo producido en la Fase 1**
 
@@ -37,7 +38,7 @@ Cada sección sin escribir lleva una nota que dice qué va ahí y de dónde sale
 grep -rho '^> \*\*Pendiente' resources/tesina/cuerpo | wc -l
 ```
 
-Punto de partida: **122**. Hoy: **98** — la Parte III está escrita completa.
+Punto de partida: **122**. Hoy: **68** — las Partes I y III están escritas completas.
 
 ---
 
@@ -162,7 +163,7 @@ Anexos  [11]
 | **2** | Estructura fina, registro de escritura, plantilla del documento | — | ✅ completa |
 | **5** | Parte III — Resultados | Fases 1 ✅ y 2 ✅ | ✅ completa |
 | **3** | Parte I — Marco teórico-conceptual | Fase 2 ✅ | ▶️ siguiente |
-| **4** | Parte II — Desarrollo | Fase 2 ✅ | ⬜ |
+| **4** | Parte II — Desarrollo | Fase 2 ✅ | ▶️ siguiente |
 | **6** | Anexos A y B (diseño, instalación/configuración/uso) | Fase 2 | ⬜ |
 | **7** | Resumen, Introducción, Conclusiones, Índices | Fases 3-6 | ⬜ |
 | **8** | Forma, PDF, entrega digital, nota de jurados | Fase 7 | ⬜ |
