@@ -7,6 +7,7 @@ config.yml
 # patches (se regeneran desde los commits).
 resources/*.pdf
 resources/tesina/*.pdf
+resources/tesina/notas/*.pdf
 resources/**/backup/
 resources/**/*.bak
 resources/patches/

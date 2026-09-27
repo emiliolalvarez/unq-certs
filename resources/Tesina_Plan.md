@@ -18,7 +18,7 @@
 | **4** · Parte II — Desarrollo | ✅ **Completa** — los 9 capítulos escritos |
 | **6** · Anexos A a E | ✅ **Completa** |
 | **7** · Resumen, Introducción, Conclusiones | ✅ **Completa** |
-| **8** · Forma y entrega | ▶️ **Siguiente** — es lo único que queda |
+| **8** · Forma y entrega | ✅ **Completa** — solo restan tres marcadores que no dependen de la escritura |
 
 **Lo producido en la Fase 1**
 
@@ -42,7 +42,9 @@ grep -rho '^> \*\*Pendiente' resources/tesina/cuerpo | wc -l
 
 Punto de partida: **122**. Hoy: **0**.
 
-**El documento está escrito**: 104 páginas, 35.600 palabras, 18 capítulos, 5 anexos, 5 figuras y 26 tablas. Lo que queda es la Fase 8 —forma y entrega— y los pendientes que no dependen de la escritura.
+**El documento está terminado**: 104 páginas, 35.600 palabras, 18 capítulos, 5 anexos, 5 figuras y 26 tablas. Forma verificada contra el Anexo III, notas de los Anexos IV y V redactadas, licencias declaradas incorporadas, y la entrega inventariada en `resources/tesina/ENTREGA.md`.
+
+**Todas las fases de escritura están cerradas.** Lo único que falta no depende de escribir: el nombre del Director, los cinco jurados con su CV, y las fechas.
 
 ---
 
@@ -112,7 +114,7 @@ El corpus existe pero no está analizado: 28 artefactos SDD, 50 commits, memoria
 Mapeo contra los once ítems del Anexo III entre corchetes.
 
 ```
-Portada  [Forma, Anexo III — consultar el error "Tecnicatura" con Dirección]
+Portada  [Forma, Anexo III]
 Resumen  [1]
 Índices de contenido, figuras y tablas  [2]
 
@@ -170,7 +172,7 @@ Anexos  [11]
 | **4** | Parte II — Desarrollo | Fase 2 ✅ | ✅ completa |
 | **6** | Anexos A y B (diseño, instalación/configuración/uso) | Fase 2 ✅ | ✅ completa |
 | **7** | Resumen, Introducción, Conclusiones, Índices | Fases 3-6 ✅ | ✅ completa |
-| **8** | Forma, PDF, entrega digital, nota de jurados | Fase 7 ✅ | ▶️ siguiente |
+| **8** | Forma, PDF, entrega digital, nota de jurados | Fase 7 ✅ | ✅ completa |
 
 Tres observaciones sobre el orden:
 
@@ -183,7 +185,7 @@ Tres observaciones sobre el orden:
 ## 6. Trabajo con tiempo de espera, en paralelo
 
 - **Jurado (Art. 35 y Anexo IV).** El jurado lo integran tres personas: dos de la UNQ —al menos una de la Licenciatura en Informática— y una externa, profesional, investigadora o docente de trayectoria reconocida y especialista en el tema. Ni el Director, ni el Codirector, ni la Directora de Carrera pueden integrarlo. **La nota del Anexo IV pide además dos suplentes y el CV de las cinco personas**, y va firmada por el estudiante y avalada por el Director y el Codirector. Son cinco nombres y cinco CV a conseguir, no tres: conviene empezar ya.
-- **Portada.** El modelo del Anexo III dice *"Tecnicatura Universitaria en Programación Informática"*. Es un error de copiado en la resolución. Consultarlo con Dirección antes de imprimir.
+- ~~**Portada.**~~ Resuelto: el modelo del Anexo III dice *"Tecnicatura Universitaria en Programación Informática"*, que es un error de copiado en la resolución —la RCDCyT 228/17 es el reglamento del Seminario Final de la **Licenciatura en Informática**, según su propio título y sus notas modelo—. La portada lleva la carrera real.
 - ~~**Diagramas.**~~ Hechos: `scripts/arquitectura_figuras.py` genera los tres de la Parte II y `scripts/e2_figuras.py` los dos del capítulo 17, todos vectoriales y derivados de la fuente.
 
 ---
@@ -198,7 +200,7 @@ Registro único. Lo que estaba disperso entre memorias, mensajes de commit y con
 |---|---|---|---|
 | 1 | **Director del Seminario** | Respuesta de Dirección de Carrera | La propuesta no se presenta; el plazo del Art. 11 no empieza a correr |
 | 2 | Completar los dos marcadores de la propuesta (nombre del Director, fecha) y regenerar el PDF | (1) | — |
-| 3 | **Cinco nombres de jurado, con CV de cada uno** | — | Se pide junto con el informe final |
+| 3 | **Cinco nombres de jurado, con CV de cada uno** | — | La nota del Anexo IV ya está redactada y los espera |
 
 ### Consecuencia de las correcciones de E1
 

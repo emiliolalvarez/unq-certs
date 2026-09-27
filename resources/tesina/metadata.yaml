@@ -7,16 +7,17 @@ subtitle: "Diseño e implementación de un sistema de emisión, verificación y 
 departamento: "Departamento de Ciencia y Tecnología"
 
 # El modelo de portada del Anexo III dice «Tecnicatura Universitaria en
-# Programación Informática». Es un error de copiado en la resolución: el
-# reglamento es el del Seminario Final de la Licenciatura en Informática.
-# PENDIENTE: confirmar con Dirección de Carrera antes de la entrega.
+# Programación Informática». Es un error de copiado en la resolución: la
+# RCDCyT 228/17 es el reglamento del Seminario Final de la Licenciatura en
+# Informática, y así lo dice su propio título y cada una de sus notas modelo.
+# Resuelto: va la carrera real.
 carrera: "Licenciatura en Informática"
 
 autor: "Emilio Luciano Álvarez"
-director: "«Título, Nombre y Apellido»"      # PENDIENTE: respuesta de Dirección
+director: "«Director»"                       # marcador: a la espera de Dirección
 codirector: "Daniel Palazzo"
 
-date: "Bernal, «mes» de «año»"               # PENDIENTE: fecha de entrega
+date: "Bernal, «mes» de «año»"               # marcador: fecha de entrega
 
 lang: es-AR
 toc-depth: 2
