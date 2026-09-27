@@ -1,21 +1,55 @@
 # El pipeline de emisión
 
+La emisión es el recorrido que va de una planilla de egresados a un conjunto de credenciales firmadas, ancladas y entregadas. Este capítulo lo describe como lo que es: una secuencia de acciones sobre un contexto compartido, donde cada una agrega algo y ninguna vuelve atrás.
+
+![Las trece acciones del pipeline, agrupadas por dónde se va el tiempo. Las proporciones son las medidas en el capítulo 17.](figuras/pipeline-emision.svg){width=100%}
+
+```{=typst}
+<fig-pipeline>
+```
+
+La figura ya adelanta el resultado que el capítulo 17 estableció y que conviene tener presente al leer lo que sigue: **el trabajo propio del sistema es una fracción mínima del tiempo de una emisión**. Todo lo que se describe en las dos primeras secciones ocupa, en régimen, menos del dos por ciento.
+
 ## De la plantilla al certificado sin firmar
 
-> **Pendiente.** La plantilla y sus puntos de sustitución. Mencionar el requisito de contexto que el capítulo 16 vuelve crítico.
+Una plantilla es un certificado completo con marcadores en los lugares donde van los datos de cada persona. El servicio de generación la copia por cada destinatario, sustituye los marcadores y valida el resultado contra el esquema del formato.
+
+Dos decisiones de este tramo tienen consecuencias que aparecen mucho más adelante.
+
+La primera es que **la plantilla lleva el contexto final y el emisor no lo modifica**. Es lo correcto —quien define la plantilla define el alcance de la prueba, como establece el capítulo 3— y es también lo que convirtió un vocabulario faltante en la plantilla en una vulnerabilidad que el capítulo 16 documenta. Lo que la plantilla omite, el pipeline no lo repara.
+
+La segunda es que la validación contra el esquema comprueba **estructura**, no interoperabilidad. Un certificado puede satisfacer el esquema y ser rechazado por una herramienta ajena, que es exactamente lo que ocurrió durante casi todo el desarrollo.
 
 ## Encolado y consumo por lotes
 
-> **Pendiente.** Tamaño de lote y tiempo de espera: los dos parámetros que gobiernan el compromiso entre costo y latencia. El capítulo 17 los mide.
+La generación publica los certificados sin firmar en una cola; el emisor los consume. El consumidor acumula mensajes hasta llenar un lote o hasta agotar un tiempo de espera, lo que ocurra primero.
 
-## Construcción del árbol y emisión de la transacción
+Esos dos parámetros gobiernan el compromiso central del sistema. **Un lote más grande abarata cada credencial y demora más en cerrarse**; uno más chico responde antes y cuesta más por unidad. El capítulo 17 mide las dos mitades: el costo por credencial decae en proporción inversa al tamaño del lote, y el tiempo de espera es configuración y no red.
 
-> **Pendiente.** Del lote a la raíz, de la raíz al calldata.
+Ese segundo punto se descubrió midiendo, y vale registrarlo. Una emisión de un solo certificado con la configuración por defecto tardaba treinta y cuatro segundos, de los cuales treinta eran el consumidor esperando mensajes que nunca iban a llegar. **Lo que parecía latencia de la red era un tiempo de espera mal dimensionado para el caso de uso**, y no se habría detectado sin instrumentar la emisión desde afuera.
 
-## Inserción de la prueba
+## Del lote a la cadena
 
-> **Pendiente.** Cómo vuelve la prueba a cada documento del lote.
+Con el lote reunido, el emisor canoniza cada documento, lo hashea, y construye con los hashes el árbol de Merkle del capítulo 4. La implementación del árbol es propia y breve, deliberadamente: es un algoritmo de pocas líneas, y depender de una biblioteca para él habría agregado una dependencia sin reducir nada que valga la pena.
 
-## Entrega
+Luego comprueba el saldo de la cuenta emisora, arma la transacción de anclaje —el envío a sí mismo con la raíz por contenido—, la firma, la difunde y espera la confirmación.
 
-> **Pendiente.** Microsite, PDF con código QR, notificación por correo.
+Tres observaciones sobre este tramo, las tres surgidas de medirlo.
+
+**La comprobación de saldo usa un umbral absoluto.** El capítulo 17 muestra que no es portable entre cadenas: lo que en una red equivale a varios anclajes de margen, en otra no alcanza para uno.
+
+**La espera de confirmación también.** Y su falla es peor, porque cuando expira **la escritura ya ocurrió**: el sistema trata «todavía no sé» como «falló», descarta los certificados y deja un anclaje huérfano en la cadena.
+
+**El sistema no usa una biblioteca de cliente para hablar con la red.** Hace las llamadas directamente. La decisión evita la clase de incompatibilidad que el capítulo 8 documenta —la migración de interfaz que rompió el emisor original— a cambio de escribir a mano lo que la biblioteca haría.
+
+## La inserción de la prueba
+
+Confirmada la transacción, el emisor genera para cada certificado su camino de inclusión, lo reúne con la raíz, el hash y la referencia a la transacción, lo codifica y lo inserta en el documento.
+
+Recién entonces el certificado está completo, y a partir de ahí **es inmutable en el sentido fuerte**: cualquier modificación posterior, incluso una que parezca inocua, lo invalida. Es el momento en el que las reglas del capítulo 3 empiezan a regir para ese documento.
+
+## La entrega
+
+Lo último no es criptográfico y es lo que la persona egresada realmente ve. El certificado se persiste y queda disponible en una dirección pública; se genera un PDF con un código que lleva a esa dirección; y se encola una notificación al titular.
+
+Vale señalar qué es y qué no es ese PDF, porque induce a confusión. **No es la credencial**: es una representación imprimible de ella. La credencial es el documento firmado, y el código del PDF es el puente entre el objeto que una persona reconoce como un diploma y el dato que un sistema puede verificar. Que el PDF exista es una concesión a cómo funcionan hoy las instituciones, no una parte del modelo.

@@ -15,8 +15,9 @@
 | **2** · Estructura fina y plantilla | ✅ **Completa** — el documento compila en `resources/tesina/` |
 | **5** · Parte III — Resultados | ✅ **Completa** — capítulos 16, 17 y 18 escritos |
 | **3** · Parte I — Marco teórico-conceptual | ✅ **Completa** — los 6 capítulos escritos |
-| **4** · Parte II — Desarrollo | ▶️ **Siguiente** — 9 capítulos |
-| **6-8** · Anexos, cierre y entrega | ⬜ Sin empezar |
+| **4** · Parte II — Desarrollo | ✅ **Completa** — los 9 capítulos escritos |
+| **6** · Anexos A y B | ▶️ **Siguiente** |
+| **7-8** · Cierre y entrega | ⬜ Sin empezar |
 
 **Lo producido en la Fase 1**
 
@@ -38,7 +39,7 @@ Cada sección sin escribir lleva una nota que dice qué va ahí y de dónde sale
 grep -rho '^> \*\*Pendiente' resources/tesina/cuerpo | wc -l
 ```
 
-Punto de partida: **122**. Hoy: **68** — las Partes I y III están escritas completas.
+Punto de partida: **122**. Hoy: **27** — las tres partes están escritas completas. Faltan los anexos y el cierre.
 
 ---
 
@@ -163,8 +164,8 @@ Anexos  [11]
 | **2** | Estructura fina, registro de escritura, plantilla del documento | — | ✅ completa |
 | **5** | Parte III — Resultados | Fases 1 ✅ y 2 ✅ | ✅ completa |
 | **3** | Parte I — Marco teórico-conceptual | Fase 2 ✅ | ▶️ siguiente |
-| **4** | Parte II — Desarrollo | Fase 2 ✅ | ▶️ siguiente |
-| **6** | Anexos A y B (diseño, instalación/configuración/uso) | Fase 2 | ⬜ |
+| **4** | Parte II — Desarrollo | Fase 2 ✅ | ✅ completa |
+| **6** | Anexos A y B (diseño, instalación/configuración/uso) | Fase 2 ✅ | ▶️ siguiente |
 | **7** | Resumen, Introducción, Conclusiones, Índices | Fases 3-6 | ⬜ |
 | **8** | Forma, PDF, entrega digital, nota de jurados | Fase 7 | ⬜ |
 
@@ -180,7 +181,7 @@ Tres observaciones sobre el orden:
 
 - **Jurado (Art. 35 y Anexo IV).** El jurado lo integran tres personas: dos de la UNQ —al menos una de la Licenciatura en Informática— y una externa, profesional, investigadora o docente de trayectoria reconocida y especialista en el tema. Ni el Director, ni el Codirector, ni la Directora de Carrera pueden integrarlo. **La nota del Anexo IV pide además dos suplentes y el CV de las cinco personas**, y va firmada por el estudiante y avalada por el Director y el Codirector. Son cinco nombres y cinco CV a conseguir, no tres: conviene empezar ya.
 - **Portada.** El modelo del Anexo III dice *"Tecnicatura Universitaria en Programación Informática"*. Es un error de copiado en la resolución. Consultarlo con Dirección antes de imprimir.
-- **Diagramas.** Los diagramas ASCII del repo sirven para leer en terminal, no para un documento impreso A4. Hay que rehacerlos como imágenes vectoriales.
+- ~~**Diagramas.**~~ Hechos: `scripts/arquitectura_figuras.py` genera los tres de la Parte II y `scripts/e2_figuras.py` los dos del capítulo 17, todos vectoriales y derivados de la fuente.
 
 ---
 

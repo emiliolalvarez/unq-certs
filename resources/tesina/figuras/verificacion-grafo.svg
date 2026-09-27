@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="340" viewBox="0 0 560 340">
+<defs><marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1a1a1a"/></marker></defs>
+<rect width="560" height="340" fill="#ffffff"/>
+<line x1="280.0" y1="54.0" x2="116.0" y2="74.0" stroke="#c9c9c9" stroke-width="1"/>
+<line x1="280.0" y1="54.0" x2="198.0" y2="74.0" stroke="#c9c9c9" stroke-width="1"/>
+<line x1="280.0" y1="54.0" x2="280.0" y2="74.0" stroke="#c9c9c9" stroke-width="1"/>
+<line x1="280.0" y1="54.0" x2="362.0" y2="74.0" stroke="#c9c9c9" stroke-width="1"/>
+<line x1="280.0" y1="54.0" x2="444.0" y2="74.0" stroke="#c9c9c9" stroke-width="1"/>
+<line x1="116.0" y1="102.0" x2="157.0" y2="122.0" stroke="#c9c9c9" stroke-width="1"/>
+<line x1="198.0" y1="102.0" x2="157.0" y2="122.0" stroke="#c9c9c9" stroke-width="1"/>
+<line x1="116.0" y1="102.0" x2="239.0" y2="122.0" stroke="#c9c9c9" stroke-width="1"/>
+<line x1="280.0" y1="102.0" x2="321.0" y2="122.0" stroke="#c9c9c9" stroke-width="1"/>
+<line x1="280.0" y1="102.0" x2="403.0" y2="122.0" stroke="#c9c9c9" stroke-width="1"/>
+<line x1="116.0" y1="102.0" x2="198.0" y2="170.0" stroke="#c9c9c9" stroke-width="1"/>
+<line x1="157.0" y1="150.0" x2="198.0" y2="170.0" stroke="#c9c9c9" stroke-width="1"/>
+<line x1="321.0" y1="150.0" x2="280.0" y2="170.0" stroke="#c9c9c9" stroke-width="1"/>
+<line x1="280.0" y1="102.0" x2="362.0" y2="170.0" stroke="#c9c9c9" stroke-width="1"/>
+<line x1="321.0" y1="150.0" x2="362.0" y2="170.0" stroke="#c9c9c9" stroke-width="1"/>
+<line x1="198.0" y1="198.0" x2="280.0" y2="218.0" stroke="#c9c9c9" stroke-width="1"/>
+<line x1="239.0" y1="150.0" x2="280.0" y2="218.0" stroke="#c9c9c9" stroke-width="1"/>
+<line x1="280.0" y1="246.0" x2="280.0" y2="266.0" stroke="#c9c9c9" stroke-width="1"/>
+<line x1="280.0" y1="198.0" x2="280.0" y2="266.0" stroke="#c9c9c9" stroke-width="1"/>
+<rect x="243.0" y="28" width="74" height="26" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="280.0" y="39.0" font-family="DejaVu Sans Mono, monospace" font-size="8" font-weight="bold" fill="#1a1a1a" text-anchor="middle">s01</text>
+<text x="280.0" y="49.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">parsear</text>
+<rect x="79.0" y="76" width="74" height="26" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="116.0" y="87.0" font-family="DejaVu Sans Mono, monospace" font-size="8" font-weight="bold" fill="#1a1a1a" text-anchor="middle">s02</text>
+<text x="116.0" y="97.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">decodificar</text>
+<rect x="161.0" y="76" width="74" height="26" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="198.0" y="87.0" font-family="DejaVu Sans Mono, monospace" font-size="8" font-weight="bold" fill="#1a1a1a" text-anchor="middle">s03</text>
+<text x="198.0" y="97.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">hash local</text>
+<rect x="243.0" y="76" width="74" height="26" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="280.0" y="87.0" font-family="DejaVu Sans Mono, monospace" font-size="8" font-weight="bold" fill="#1a1a1a" text-anchor="middle">s08</text>
+<text x="280.0" y="97.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">resolver DID</text>
+<rect x="325.0" y="76" width="74" height="26" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="362.0" y="87.0" font-family="DejaVu Sans Mono, monospace" font-size="8" font-weight="bold" fill="#1a1a1a" text-anchor="middle">s13</text>
+<text x="362.0" y="97.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">expiración</text>
+<rect x="407.0" y="76" width="74" height="26" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="444.0" y="87.0" font-family="DejaVu Sans Mono, monospace" font-size="8" font-weight="bold" fill="#1a1a1a" text-anchor="middle">s14</text>
+<text x="444.0" y="97.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">vigencia</text>
+<rect x="120.0" y="124" width="74" height="26" rx="3" fill="#eeeeee" stroke="#1a1a1a" stroke-width="1.6"/>
+<text x="157.0" y="135.0" font-family="DejaVu Sans Mono, monospace" font-size="8" font-weight="bold" fill="#1a1a1a" text-anchor="middle">s04</text>
+<text x="157.0" y="145.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">comparar</text>
+<rect x="202.0" y="124" width="74" height="26" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="239.0" y="135.0" font-family="DejaVu Sans Mono, monospace" font-size="8" font-weight="bold" fill="#1a1a1a" text-anchor="middle">s06</text>
+<text x="239.0" y="145.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">transacción</text>
+<rect x="284.0" y="124" width="74" height="26" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="321.0" y="135.0" font-family="DejaVu Sans Mono, monospace" font-size="8" font-weight="bold" fill="#1a1a1a" text-anchor="middle">s09</text>
+<text x="321.0" y="145.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">clave</text>
+<rect x="366.0" y="124" width="74" height="26" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="403.0" y="135.0" font-family="DejaVu Sans Mono, monospace" font-size="8" font-weight="bold" fill="#1a1a1a" text-anchor="middle">s12</text>
+<text x="403.0" y="145.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">revocación</text>
+<rect x="161.0" y="172" width="74" height="26" rx="3" fill="#eeeeee" stroke="#1a1a1a" stroke-width="1.6"/>
+<text x="198.0" y="183.0" font-family="DejaVu Sans Mono, monospace" font-size="8" font-weight="bold" fill="#1a1a1a" text-anchor="middle">s05</text>
+<text x="198.0" y="193.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">Merkle</text>
+<rect x="243.0" y="172" width="74" height="26" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="280.0" y="183.0" font-family="DejaVu Sans Mono, monospace" font-size="8" font-weight="bold" fill="#1a1a1a" text-anchor="middle">s10</text>
+<text x="280.0" y="193.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">dirección</text>
+<rect x="325.0" y="172" width="74" height="26" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="362.0" y="183.0" font-family="DejaVu Sans Mono, monospace" font-size="8" font-weight="bold" fill="#1a1a1a" text-anchor="middle">s15</text>
+<text x="362.0" y="193.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">método</text>
+<rect x="243.0" y="220" width="74" height="26" rx="3" fill="#eeeeee" stroke="#1a1a1a" stroke-width="1.6"/>
+<text x="280.0" y="231.0" font-family="DejaVu Sans Mono, monospace" font-size="8" font-weight="bold" fill="#1a1a1a" text-anchor="middle">s07</text>
+<text x="280.0" y="241.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">ancla</text>
+<rect x="243.0" y="268" width="74" height="26" rx="3" fill="#eeeeee" stroke="#1a1a1a" stroke-width="1.6"/>
+<text x="280.0" y="279.0" font-family="DejaVu Sans Mono, monospace" font-size="8" font-weight="bold" fill="#1a1a1a" text-anchor="middle">s11</text>
+<text x="280.0" y="289.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">emisor</text>
+<text x="280.0" y="314.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="8.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">Sombreados: el núcleo criptográfico. Un paso corre si sus dependencias se satisfacen,</text>
+<text x="280.0" y="327.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="8.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">de modo que un fallo no impide diagnosticar las ramas independientes.</text>
+</svg>

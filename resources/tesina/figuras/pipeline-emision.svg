@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="300" viewBox="0 0 560 300">
+<defs><marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1a1a1a"/></marker></defs>
+<rect width="560" height="300" fill="#ffffff"/>
+<text x="280.0" y="18.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="9" font-weight="normal" fill="#7a7a7a" text-anchor="middle">Una sola transacción por lote, cualquiera sea su tamaño</text>
+<text x="20.0" y="52.5" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="9.5" font-weight="bold" fill="#1a1a1a" text-anchor="start">Preparación local</text>
+<rect x="130.0" y="34" width="132.7" height="30" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="196.3" y="52.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#1a1a1a" text-anchor="middle">Canonicalizar</text>
+<line x1="262.7" y1="49.0" x2="267.7" y2="49.0" stroke="#1a1a1a" stroke-width="1" marker-end="url(#punta)"/>
+<rect x="268.7" y="34" width="132.7" height="30" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="335.0" y="52.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#1a1a1a" text-anchor="middle">Hashear</text>
+<line x1="401.3" y1="49.0" x2="406.3" y2="49.0" stroke="#1a1a1a" stroke-width="1" marker-end="url(#punta)"/>
+<rect x="407.3" y="34" width="132.7" height="30" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="473.7" y="52.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#1a1a1a" text-anchor="middle">Construir el árbol</text>
+<text x="540.0" y="78.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="8.5" font-weight="normal" fill="#7a7a7a" text-anchor="end">≤ 1,4 % del tiempo</text>
+<line x1="280.0" y1="78.0" x2="280.0" y2="90.0" stroke="#7a7a7a" stroke-width="1" marker-end="url(#punta)"/>
+<text x="20.0" y="112.5" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="9.5" font-weight="bold" fill="#1a1a1a" text-anchor="start">Interacción con la red</text>
+<rect x="130.0" y="94" width="77.2" height="30" rx="3" fill="#f4f4f4" stroke="#1a1a1a" stroke-width="1"/>
+<text x="168.6" y="112.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#1a1a1a" text-anchor="middle">Comprobar saldo</text>
+<line x1="207.2" y1="109.0" x2="212.2" y2="109.0" stroke="#1a1a1a" stroke-width="1" marker-end="url(#punta)"/>
+<rect x="213.2" y="94" width="77.2" height="30" rx="3" fill="#f4f4f4" stroke="#1a1a1a" stroke-width="1"/>
+<text x="251.8" y="112.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#1a1a1a" text-anchor="middle">Crear la transacción</text>
+<line x1="290.4" y1="109.0" x2="295.4" y2="109.0" stroke="#1a1a1a" stroke-width="1" marker-end="url(#punta)"/>
+<rect x="296.4" y="94" width="77.2" height="30" rx="3" fill="#f4f4f4" stroke="#1a1a1a" stroke-width="1"/>
+<text x="335.0" y="112.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#1a1a1a" text-anchor="middle">Firmar</text>
+<line x1="373.6" y1="109.0" x2="378.6" y2="109.0" stroke="#1a1a1a" stroke-width="1" marker-end="url(#punta)"/>
+<rect x="379.6" y="94" width="77.2" height="30" rx="3" fill="#f4f4f4" stroke="#1a1a1a" stroke-width="1"/>
+<text x="418.2" y="112.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#1a1a1a" text-anchor="middle">Difundir</text>
+<line x1="456.8" y1="109.0" x2="461.8" y2="109.0" stroke="#1a1a1a" stroke-width="1" marker-end="url(#punta)"/>
+<rect x="462.8" y="94" width="77.2" height="30" rx="3" fill="#f4f4f4" stroke="#1a1a1a" stroke-width="1"/>
+<text x="501.4" y="112.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#1a1a1a" text-anchor="middle">Esperar confirmación</text>
+<text x="540.0" y="138.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="8.5" font-weight="normal" fill="#7a7a7a" text-anchor="end">≈ 98,6 % del tiempo</text>
+<line x1="280.0" y1="138.0" x2="280.0" y2="150.0" stroke="#7a7a7a" stroke-width="1" marker-end="url(#punta)"/>
+<text x="20.0" y="172.5" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="9.5" font-weight="bold" fill="#1a1a1a" text-anchor="start">Cierre</text>
+<rect x="130.0" y="154" width="77.2" height="30" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="168.6" y="172.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#1a1a1a" text-anchor="middle">Generar pruebas</text>
+<line x1="207.2" y1="169.0" x2="212.2" y2="169.0" stroke="#1a1a1a" stroke-width="1" marker-end="url(#punta)"/>
+<rect x="213.2" y="154" width="77.2" height="30" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="251.8" y="172.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#1a1a1a" text-anchor="middle">Insertarlas</text>
+<line x1="290.4" y1="169.0" x2="295.4" y2="169.0" stroke="#1a1a1a" stroke-width="1" marker-end="url(#punta)"/>
+<rect x="296.4" y="154" width="77.2" height="30" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="335.0" y="172.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#1a1a1a" text-anchor="middle">Persistir</text>
+<line x1="373.6" y1="169.0" x2="378.6" y2="169.0" stroke="#1a1a1a" stroke-width="1" marker-end="url(#punta)"/>
+<rect x="379.6" y="154" width="77.2" height="30" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="418.2" y="172.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#1a1a1a" text-anchor="middle">Guardar</text>
+<line x1="456.8" y1="169.0" x2="461.8" y2="169.0" stroke="#1a1a1a" stroke-width="1" marker-end="url(#punta)"/>
+<rect x="462.8" y="154" width="77.2" height="30" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1"/>
+<text x="501.4" y="172.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="7.5" font-weight="normal" fill="#1a1a1a" text-anchor="middle">PDF con QR</text>
+<text x="280.0" y="222.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="8.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">El trabajo local no crece de forma apreciable con el tamaño del lote:</text>
+<text x="280.0" y="236.0" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="8.5" font-weight="normal" fill="#7a7a7a" text-anchor="middle">lo que se espera es que la red produzca un bloque.</text>
+</svg>
