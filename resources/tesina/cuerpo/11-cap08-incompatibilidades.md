@@ -1,6 +1,6 @@
-# Incompatibilidades encontradas y la contribución pendiente
+# Incompatibilidades encontradas y contribución al proyecto de origen
 
-El capítulo anterior estableció que el ecosistema original funciona, pero no sobre versiones actuales de sus dependencias. Este documenta qué había que corregir, cómo se corrigió y —con la franqueza que el caso exige— qué se hizo y qué no se hizo con esas correcciones.
+El capítulo anterior estableció que el ecosistema original funciona, pero no sobre versiones actuales de sus dependencias. Este documenta qué había que corregir, cómo se corrigió, y qué se hizo con esas correcciones —que es la parte que distingue un parche local de una contribución—.
 
 ## Las incompatibilidades
 
@@ -40,16 +40,18 @@ Las correcciones se aplicaron **dentro de la construcción de cada imagen**, com
 
 Aplicarlas en la construcción mantiene visible qué se cambió y por qué, ya que cada parche es una línea con su propósito a la vista; evita sostener bifurcaciones de cuatro repositorios ajenos; y deja el conjunto reproducible, ya que quien construya las imágenes obtiene exactamente el mismo resultado. El costo es que los parches son frágiles frente a un cambio aguas arriba —dependen de la forma del código, no de su significado—, y por eso solo son viables con los repositorios fijados a un commit determinado, como el capítulo anterior explica.
 
-## La contribución pendiente
+## La contribución al proyecto de origen
 
-Acá el capítulo tiene que reportar un objetivo no cumplido, y corresponde hacerlo sin rodeos.
+Un parche local resuelve el problema de quien lo escribe. El mismo parche propuesto aguas arriba lo resuelve para cualquiera que se encuentre con él, y deja de ser una carga de mantenimiento propia. La propuesta declara esa diferencia entre los objetivos de la primera fase: resolver las incompatibilidades **«contribuyendo los parches al proyecto upstream mediante Pull Request»**, y enumera entre los entregables «Pull Request de compatibilidad enviado al proyecto upstream».
 
-La propuesta declara, entre los objetivos de la primera fase, resolver estas incompatibilidades **«contribuyendo los parches al proyecto upstream mediante Pull Request»**, y enumera entre los entregables de esa fase un «Pull Request de compatibilidad enviado al proyecto upstream».
+**El objetivo se cumplió.** Las correcciones de compatibilidad del emisor se propusieron al repositorio original y **fueron incorporadas** [@pr-cert-issuer-354]: la propuesta se abrió el 5 de abril de 2026 y un mantenedor del proyecto la integró el 13 del mismo mes.
 
-**Ese Pull Request no se envió.** Los parches existen, están documentados, son reproducibles y resuelven un problema que afecta a cualquiera que intente usar el módulo con versiones actuales de sus dependencias. Lo que no ocurrió es el acto de proponerlos. El informe de aquella etapa ya lo consignaba como recomendación para más adelante, y más adelante no llegó.
+Conviene precisar su alcance, que es parcial y en dos sentidos.
 
-La omisión se agrava con el correr del trabajo, porque no es única. El capítulo 16 identifica **tres contribuciones más**, también acotadas y también no enviadas, y una de ellas —permitir cabeceras personalizadas en la consulta a la red— es la solución general de la misma carencia que este capítulo documenta en su forma de 2025.
+**Cubre un archivo de los dos que el parche local toca.** Lo incorporado son las tres correcciones sobre el componente que dialoga con la red: los dos renombramientos y la conversión del tipo binario, con su importación. La cuarta —el acceso por atributo a la transacción firmada, en el componente que la firma— quedó fuera y se sigue aplicando localmente.
 
-De modo que el trabajo lleva cuatro contribuciones identificadas, cero propuestas. Conviene ser preciso sobre qué significa eso y qué no. **No invalida ningún resultado**: los parches funcionan, y que estén o no aguas arriba no cambia lo que el trabajo midió. Pero sí deja sin cumplir un objetivo declarado, y deja a la Universidad sosteniendo localmente correcciones que podrían no ser suyas.
+**No alcanza al verificador.** Ni la corrección de empaquetado ni la ausencia de configuración del explorador se propusieron. La segunda es la que el capítulo 16 reencuentra en su forma general, y sigue pendiente.
 
-Hay, además, una lectura que excede al caso y que conviene anotar junto a las otras de esta clase. Las cuatro contribuciones comparten un rasgo: **cada una se identificó en el momento en que resolvía un problema propio, y ninguna sobrevivió al momento en que el problema propio quedó resuelto.** El incentivo para contribuir aguas arriba desaparece exactamente cuando el parche local empieza a funcionar, y ningún proceso del trabajo lo repuso. Es una observación sobre el método, no una excusa, y enviarlas sigue siendo trabajo pendiente antes que trabajo futuro.
+El resultado tiene más valor del que aparenta, y excede a este capítulo. Una objeción razonable a proponer mejoras a un proyecto ajeno es que no depende de uno que las acepten, y ese argumento se usa a menudo para no intentarlo. **Acá hay evidencia en contra**: una contribución de este trabajo, sobre este mismo conjunto de repositorios, fue revisada e integrada en ocho días. El capítulo 16 identifica tres contribuciones más —entre ellas la solución general de la carencia que este capítulo documenta en su forma de 2025— y el antecedente vuelve razonable esperar que corran la misma suerte.
+
+Queda, de todos modos, una asimetría que conviene anotar junto a las otras observaciones de esta clase. De las correcciones identificadas a lo largo del trabajo, **la que se propuso fue la primera, y las que vinieron después no**. El incentivo para contribuir tiende a desaparecer en el momento en que el parche local empieza a funcionar, y ningún mecanismo del proceso lo repone. Que la primera haya sido aceptada es, además de un resultado, el mejor argumento para enviar las otras tres.

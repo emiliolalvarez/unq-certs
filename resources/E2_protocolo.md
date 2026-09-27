@@ -346,7 +346,7 @@ Un certificado anclado en BFA **no es verificable hoy por una herramienta Blockc
 
 El detalle y la evidencia están en `E1_interoperabilidad.md` §5 ter.
 
-**No es insalvable.** Las tres barreras son ausencias en una biblioteca de código abierto, subsanables por *pull request* a `blockchain-certificates` — la más valiosa es permitir cabeceras personalizadas en el explorador RPC, que no es específica de BFA y resuelve una carencia general. Pero que sean viables no garantiza que sean aceptadas, y mientras tanto la limitación subsiste.
+**No es insalvable.** Las tres barreras son ausencias en una biblioteca de código abierto, subsanables por *pull request* a `blockchain-certificates` — la más valiosa es permitir cabeceras personalizadas en el explorador RPC, que no es específica de BFA y resuelve una carencia general. Que sean viables no garantiza que sean aceptadas y mientras tanto la limitación subsiste, pero la vía está probada: el PR #354 de este trabajo fue incorporado aguas arriba en ocho días.
 
 **La disyuntiva, formulada con precisión:** la Universidad elige entre una red que le conviene operativamente —previsible, con gas aprovisionado— y una que sus contrapartes pueden verificar sin configuración previa. El trabajo la declara en lugar de disolverla, e identifica la vía para eliminarla.
 

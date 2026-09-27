@@ -422,6 +422,8 @@ Ninguna de las tres barreras es una limitación del estándar ni del diseño del
 La segunda es la más sólida como contribución, precisamente porque no es específica de un caso: resuelve una carencia general de la biblioteca.
 
 > **Salvedad honesta.** Que las contribuciones sean técnicamente viables no garantiza que sean aceptadas: eso depende del criterio de los mantenedores de `blockchain-certificates` y de sus tiempos. Mientras no lo sean, la limitación subsiste y debe declararse como tal.
+>
+> **Antecedente favorable (verificado el 2026-09-27).** La vía está probada: el PR [#354](https://github.com/blockchain-certificates/cert-issuer/pull/354) de este mismo trabajo —las correcciones de compatibilidad con `web3.py` de la Fase 1, sobre `connectors.py`— se abrió el 2026-04-05 y lo incorporó un mantenedor el 2026-04-13, ocho días después.
 
 ### Consecuencia para las hipótesis
 

@@ -209,7 +209,7 @@ Un matiz que conviene no omitir, porque afecta también a Sepolia: aun sobre esa
 
 Ninguna de las tres barreras es una limitación del estándar ni del diseño del sistema: son ausencias en una biblioteca de código abierto, subsanables mediante contribuciones a los repositorios del ecosistema [@blockcerts] —el mismo mecanismo que ya se utilizó para los parches de compatibilidad tratados en el capítulo 8—. La segunda de ellas, permitir cabeceras personalizadas en el consultor genérico, es la de mayor valor y **no es específica de BFA**: hoy la biblioteca no puede consultar ningún nodo que requiera autenticación, lo cual es habitual en despliegues institucionales.
 
-Que las contribuciones sean técnicamente viables no garantiza que sean aceptadas: eso depende del criterio y de los tiempos de quienes mantienen esos repositorios. Mientras no lo sean, la limitación subsiste y corresponde declararla.
+Que las contribuciones sean técnicamente viables no garantiza que sean aceptadas: eso depende del criterio y de los tiempos de quienes mantienen esos repositorios, y mientras no lo sean la limitación subsiste y corresponde declararla. Pero la vía está probada y no es una conjetura: una contribución de este mismo trabajo al mismo conjunto de repositorios —las correcciones de compatibilidad que documenta el capítulo 8— fue revisada e incorporada en ocho días [@pr-cert-issuer-354].
 
 ## Amenazas a la validez
 
