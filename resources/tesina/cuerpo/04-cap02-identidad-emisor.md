@@ -8,7 +8,9 @@ Un identificador descentralizado es una cadena que puede resolverse a un documen
 
 Agrega tres cosas. La primera es que **el identificador es independiente del mecanismo de resolución**: la misma identidad puede resolverse por medios distintos según el método que declare, sin que cambie el identificador que quedó escrito en el certificado. La segunda es que el documento resultante tiene una **estructura estandarizada** [@w3c-did-core], de modo que un verificador sabe dónde buscar las claves y qué significa cada una sin conocer al emisor. Y la tercera, consecuencia de las anteriores, es que **la identidad puede sobrevivir al cambio de su infraestructura**.
 
-Conviene no exagerar la descentralización. Un identificador de esta clase no es descentralizado por sí mismo: lo es en la medida en que lo sea su método de resolución. El que este trabajo usa, como se verá enseguida, descansa sobre el sistema de nombres de dominio y sobre la infraestructura de certificados de la web, que son todo lo contrario de descentralizados. Lo que se gana es otra cosa: **la forma del identificador no queda atada a esa elección**, y eso deja abierta la migración.
+Conviene no exagerar la palabra «descentralizado», porque promete más de lo que este trabajo entrega. **Un identificador de esta clase no es descentralizado por sí mismo**: lo será en la medida en que lo sea el método con el que se resuelve. El que aquí se usa, `did:web`, se apoya en el sistema de nombres de dominio y en las autoridades de certificación de la web, que son infraestructura centralizada.
+
+Lo que sí se gana es independencia respecto de ese mecanismo. Todos los métodos comparten la misma sintaxis y el mismo procedimiento de resolución, de modo que **lo que consume el identificador no necesita saber cuál se usó**: el verificador pide que se resuelva y recibe un documento con la estructura de siempre. Si más adelante conviene cambiar de método, cambia el identificador y cambia cómo se resuelve, pero no hay que rehacer nada de lo que lo usa.
 
 ## El método did:web
 
