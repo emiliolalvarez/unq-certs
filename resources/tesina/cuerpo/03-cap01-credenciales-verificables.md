@@ -61,6 +61,10 @@ Lo que Blockcerts decide por quien lo adopta merece enunciarse con la misma clar
 
 El trabajo se sitúa en la versión 3, y la razón es de alineación con el estándar. Las versiones anteriores del formato eran anteriores al modelo de datos de W3C y usaban un vocabulario propio de insignias digitales; la versión 3 reformula el certificado **como una credencial verificable de W3C**, con la prueba Blockcerts alojada en el lugar que el estándar prevé para ella.
 
-La consecuencia práctica es que un certificado v3 es interpretable por herramientas que no conocen Blockcerts —verán una credencial verificable con una prueba que no saben comprobar, lo cual es mucho más que no entender nada—, y que las decisiones del perfil quedan expresadas en términos del estándar y no en paralelo a él.
+Eso trae dos consecuencias prácticas.
+
+Una herramienta que no conoce Blockcerts puede leer igual un certificado v3: reconoce una credencial verificable, encuentra los datos del emisor y del sujeto, y ve una prueba de un tipo que no sabe comprobar. Puede entonces decir qué documento tiene delante y qué le falta para verificarlo, en lugar de rechazarlo como un formato desconocido.
+
+Y las decisiones propias de Blockcerts quedan escritas con el vocabulario del estándar, en vez de formar un vocabulario paralelo que haya que aprender aparte.
 
 Dentro de la propia versión 3 existe una revisión menor del vocabulario, que actualiza referencias de contexto. El sistema admite ambas, y esa aparente trivialidad tiene consecuencias medibles: el capítulo 18 documenta un defecto que se manifestaba únicamente con la revisión más nueva, y que por eso ninguna prueba interna detectó.
