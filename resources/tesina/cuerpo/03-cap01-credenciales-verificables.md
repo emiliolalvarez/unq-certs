@@ -2,8 +2,6 @@
 
 Este capítulo establece qué es una credencial verificable y por qué el trabajo se sitúa en Blockcerts v3. No pretende ser una exposición completa del estándar: explica solamente lo que los capítulos siguientes necesitan.
 
-Conviene advertir algo sobre lo que viene. Varios de los conceptos que siguen parecen detalles de formato y no lo son. La manera en que el documento declara su vocabulario, por ejemplo, determina qué partes de él quedan protegidas criptográficamente, y es la que explica la vulnerabilidad que encontró el capítulo 16.
-
 ## Del documento firmado al dato verificable
 
 Una credencial académica en papel se verifica preguntándole a quien la emitió. Ese acto —el oficio, la consulta al registro, la legalización— tiene un costo, una demora, y una dependencia que rara vez se hace explícita: **la institución emisora queda como intermediaria permanente de su propia credencial**. Si no responde, si demora, o si deja de existir, la credencial pierde su capacidad de probar algo.
