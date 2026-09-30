@@ -14,9 +14,11 @@ El síntoma reportado —«no se pueden emitir certificados»— corresponde a *
 |:--|:---------------------------------------------|:-----------------------------------------|:-------------|
 | 1 | La clave privada del emisor no estaba en su ruta | El pipeline falla al firmar | ✅ Resuelto |
 | 2 | El reintento publica en un formato obsoleto | Bloquea toda la emisión | ❌ Abierto |
-| 3 | `public.domain` vacío: el DID del emisor es inválido | Emite certificados **imposibles de verificar** | ❌ Abierto |
+| 3 | `public.domain` vacío: el DID del emisor es inválido | Emite certificados que **solo verifica nuestro propio verificador** | ❌ Abierto |
 
-> **Lo más importante de este informe:** el problema 3 **no produce ningún error**. El sistema informa éxito en cada paso y emite certificados que nadie puede verificar, de forma **irreversible**. Por eso el orden de las correcciones no es indiferente: destrabar la emisión antes de corregir el dominio produce daño permanente.
+> **Lo más importante de este informe:** el problema 3 **no produce ningún error, y nuestro propio verificador lo aprueba**. El sistema informa éxito en cada paso, de punta a punta, y aun así emite certificados que una herramienta Blockcerts de terceros no puede verificar — de forma **irreversible**, porque el emisor queda dentro del hash anclado.
+>
+> Por eso el orden de las correcciones no es indiferente: destrabar la emisión antes de corregir el dominio produce daño permanente que ninguna prueba interna va a señalar.
 
 ---
 
@@ -112,7 +114,7 @@ Debe cumplirse todo esto:
 - Su `proof.verificationMethod` declara **el mismo** dominio.
 - El verificador lo aprueba **completo**, sin pasos en fallo.
 
-Si el verificador falla en la extracción de la clave pública o en la validación del método de verificación, el dominio todavía no está bien: volver al paso 2.
+**Y no alcanza con nuestro verificador.** Como se explica en 5.3, el nuestro ignora el campo `issuer` y aprueba igual. La comprobación que sirve es mirar el certificado emitido y confirmar que `issuer` y `proof.verificationMethod` declaran el mismo dominio real; si además se lo puede pasar por una herramienta Blockcerts de terceros, mejor.
 
 ### Paso 5 — Destrabar la cola
 
@@ -317,7 +319,25 @@ blockchain:
 | `issuer` | `did:web::8007` |
 | `proof.verificationMethod` | `did:web:microcredenciales.unq.edu.ar#key-1` |
 
-Al verificar, el resolvedor obtiene el documento DID del dominio real y encuentra adentro la clave declarada como `did:web::8007#key-1`, que no coincide con la que la prueba referencia. Fallan la extracción de la clave pública y la validación del método de verificación.
+Y acá viene lo incómodo: **nuestro propio verificador no lo nota.** Se comprobó sobre el código desplegado:
+
+- `s08` resuelve el DID tomándolo de `proof.verificationMethod`, **no de `issuer`**, así que resuelve el dominio correcto y obtiene el documento.
+- `s09` busca la clave con una coincidencia por identificador completo **o por fragmento**: `did:web::8007#key-1` termina en `key-1`, de modo que encuentra la clave igual.
+- `s15` valida el método de verificación con el mismo criterio de fragmento, y también aprueba.
+- Ningún paso del verificador lee el campo `issuer`.
+
+De modo que un certificado con el emisor inválido **aprueba los quince pasos de nuestro verificador**. El defecto es invisible desde adentro.
+
+Lo que sí rompe es la **verificación por terceros**. Una herramienta Blockcerts estándar sí usa el campo `issuer` —lo resuelve para obtener el perfil del emisor y sus claves— y con `did:web::8007` no llega a ninguna parte. El resolvedor del propio sistema lo confirma:
+
+```
+did:web::8007                          → 500  "Invalid URL"
+did:web:microcredenciales.unq.edu.ar   → 200  documento completo
+```
+
+No se interpreta como una dirección local ni como nada: es un identificador que no se puede convertir en URL.
+
+> **Salvedad.** Que nuestro verificador lo apruebe está comprobado sobre el código desplegado. Que una herramienta externa lo rechace se desprende de cómo esas herramientas usan el campo `issuer`, pero **no se probó contra `cert-verifier-js` en este incidente**. Conviene confirmarlo antes de dimensionar la reemisión.
 
 **Y no es reparable.** El campo `issuer` entra en la canonicalización y por lo tanto en el hash que se ancla. Corregir la configuración arregla los certificados futuros; los ya emitidos solo se arreglan reemitiéndolos.
 
@@ -339,7 +359,7 @@ La imagen en ejecución fue construida el **2026-09-23**, mientras que el conten
 
 Los tres problemas comparten un rasgo: **ninguno lo habría detectado una prueba del servicio afectado**. El primero es de montaje, el segundo es un desacuerdo entre dos servicios sobre el formato del mensaje, y el tercero es de configuración. Los tres viven en las junturas.
 
-El tercero, además, no produce ningún error: el sistema informa éxito en cada paso y emite certificados que nadie puede verificar. Es el más costoso de los tres **precisamente porque no se queja**.
+El tercero, además, no produce ningún error **y nuestro propio verificador lo aprueba**, porque resuelve la identidad desde `proof.verificationMethod` y nunca lee el campo `issuer`. Es el más costoso de los tres precisamente porque no se queja: el sistema se está evaluando contra sus propios supuestos y por eso no puede ver que emite documentos que otros rechazarían.
 
 De ahí las dos comprobaciones que conviene incorporar como rutina, y que hoy no existen:
 
