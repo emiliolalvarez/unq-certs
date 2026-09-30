@@ -32,7 +32,7 @@ El modelo distingue tres papeles: **emisor**, **tenedor** —quien recibe la cre
 
 El verificador **no necesita confiar en el tenedor**: la prueba criptográfica detecta cualquier alteración, de modo que una credencial manipulada no verifica. Tampoco **necesita comunicarse con el emisor** en el momento de verificar: todo lo necesario para comprobar la prueba está en el documento o es públicamente resoluble. Lo único que el verificador debe decidir es si **reconoce al emisor como autoridad** sobre lo que la credencial afirma, y esa es una decisión institucional, no técnica: que la firma sea válida prueba que la Universidad lo emitió, no que la Universidad tenga potestad para otorgar ese título.
 
-De esa separación se sigue una precisión que el trabajo sostiene a lo largo de toda la Parte II. **La verificación criptográfica establece integridad, autoría y vigencia; no establece veracidad ni autoridad.** Confundirlas es el error más común al presentar esta clase de sistemas, y el capítulo 4 vuelve sobre él al delimitar qué garantiza el anclaje.
+De esa separación se sigue una precisión que el trabajo sostiene a lo largo de toda la Parte II. **La verificación criptográfica prueba que el documento no fue alterado, que lo emitió quien dice haberlo emitido y que sigue vigente. No prueba que lo que afirma sea cierto, ni que quien lo emitió tuviera potestad para emitirlo.** Confundir una cosa con la otra es el error más común al presentar esta clase de sistemas, y el capítulo 4 vuelve sobre él al delimitar qué garantiza el anclaje.
 
 ## Blockcerts como perfil de aplicación
 
