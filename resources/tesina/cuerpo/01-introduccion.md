@@ -46,7 +46,7 @@ El trabajo se organizó además alrededor de tres hipótesis, que la Parte III c
 
 El informe se organiza en tres partes y cinco anexos.
 
-La **Parte I** establece el marco conceptual, con un criterio de recorte declarado: entra solamente lo que las otras dos partes usan. Sus seis capítulos forman una cadena, donde cada uno abre sobre lo que el anterior dejó sin resolver.
+La **Parte I** establece el marco conceptual. No expone los estándares por completo: solamente aquello que las otras dos partes usan. Sus seis capítulos forman una cadena, donde cada uno abre sobre lo que el anterior dejó sin resolver.
 
 La **Parte II** describe el desarrollo. Empieza por la puesta en marcha del ecosistema original y las incompatibilidades que hubo que corregir; sigue con el capítulo que justifica reimplementar, que es la bisagra de la parte; y describe después la arquitectura, los tres componentes centrales, la capa de operación y el método de trabajo empleado.
 

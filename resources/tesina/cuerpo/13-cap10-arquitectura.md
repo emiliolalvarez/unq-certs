@@ -1,6 +1,6 @@
 # Arquitectura de UNQ-Cert
 
-El capítulo 9 justificó reimplementar. Este describe qué se construyó, con un criterio de recorte: la arquitectura conceptual, que es parte del argumento, va acá; la referencia detallada —esquema de base de datos, rutas, migraciones— va al anexo A, porque interrumpiría la lectura sin agregar al razonamiento.
+El capítulo 9 justificó reimplementar. Este describe qué se construyó, y reparte el material en dos: la arquitectura conceptual, que es parte del argumento, va acá; la referencia detallada —esquema de la base de datos, rutas, migraciones— va al anexo A, porque interrumpiría la lectura sin agregar al razonamiento.
 
 ## Vista general
 

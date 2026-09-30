@@ -1,6 +1,8 @@
 # Credenciales verificables y el modelo W3C
 
-Este capítulo establece qué es una credencial verificable y por qué el trabajo se sitúa en Blockcerts v3. El criterio de recorte es el declarado al abrir la parte: se introduce lo que los capítulos posteriores usan. Varios de los conceptos que siguen parecen detalles de formato y no lo son —la manera en que el documento declara su vocabulario, por ejemplo, es la que explica la vulnerabilidad del capítulo 16—.
+Este capítulo establece qué es una credencial verificable y por qué el trabajo se sitúa en Blockcerts v3. No pretende ser una exposición completa del estándar: explica solamente lo que los capítulos siguientes necesitan.
+
+Conviene advertir algo sobre lo que viene. Varios de los conceptos que siguen parecen detalles de formato y no lo son. La manera en que el documento declara su vocabulario, por ejemplo, determina qué partes de él quedan protegidas criptográficamente, y es la que explica la vulnerabilidad que encontró el capítulo 16.
 
 ## Del documento firmado al dato verificable
 
