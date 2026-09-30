@@ -53,5 +53,3 @@ La **Parte II** describe el desarrollo. Empieza por la puesta en marcha del ecos
 La **Parte III** presenta los resultados. Sus tres capítulos comparten estructura —diseño, material y método, resultados, amenazas a la validez y discusión— para que se lean como experimentos y no como relatos, y cada uno contrasta una de las hipótesis.
 
 Los **anexos** contienen la documentación de diseño y las instrucciones de instalación, configuración y uso que el reglamento exige cuando el trabajo incluye código fuente, la referencia detallada del formato del documento y de la prueba, y el inventario de la evidencia sobre la que la Parte III se apoya.
-
-Una advertencia de lectura. Las tres partes están escritas para leerse en orden, pero **la Parte III fue la primera que se escribió**, y las otras dos llevan sus marcas: varias secciones del marco conceptual existen porque un resultado las volvió necesarias, y la Parte II declara en más de un lugar qué se hizo mal antes de hacerlo bien. Es deliberado. Un informe que solo describe el estado final del sistema oculta precisamente lo que el trabajo aprendió.
