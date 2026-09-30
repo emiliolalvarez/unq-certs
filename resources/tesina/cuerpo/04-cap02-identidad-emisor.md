@@ -18,7 +18,7 @@ El método `did:web` resuelve un identificador por HTTPS, mediante una regla de 
 
 La virtud del método es que **no requiere infraestructura nueva**. Quien ya controla un dominio institucional y puede publicar un archivo, puede emitir credenciales verificables. Para una universidad pública esto no es un detalle: elimina la necesidad de registrar la identidad en un sistema externo, de sostener un nodo, o de adquirir y custodiar un activo.
 
-El costo es el correlato exacto de la virtud. La identidad del emisor **queda atada al control del dominio**: si la institución pierde el dominio, o si alguien lo obtiene, la capacidad de probar quién emitió una credencial se ve comprometida. La confianza se delega, en última instancia, en el sistema de nombres y en las autoridades de certificación de la web.
+La identidad del emisor **queda atada al control del dominio**: si la institución pierde el dominio, o si alguien lo obtiene, la capacidad de probar quién emitió una credencial se ve comprometida. La confianza se delega, en última instancia, en el sistema de nombres y en las autoridades de certificación de la web.
 
 ## El documento DID y el perfil del emisor
 
