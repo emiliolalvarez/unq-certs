@@ -53,9 +53,9 @@ El modelo de W3C es deliberadamente abierto: no fija el vocabulario del sujeto, 
 <tbl-blockcerts-perfil>
 ```
 
-Esa restricción es precisamente lo que hace posible la pregunta del capítulo 16. Si Blockcerts solo dijera «usen el modelo de W3C», dos implementaciones independientes no tendrían por qué interoperar. Como fija el formato del documento y el procedimiento de verificación, **la interoperabilidad entre implementaciones que no comparten una línea de código es una propiedad verificable**, y no un deseo.
+Si Blockcerts solo dijera «usen el modelo de W3C», dos implementaciones independientes no tendrían por qué interoperar. Como fija el formato del documento y el procedimiento de verificación, **la interoperabilidad entre implementaciones que no comparten una línea de código es una propiedad verificable**, y no un deseo.
 
-Lo que Blockcerts decide por quien lo adopta merece enunciarse con la misma claridad, porque es el costo de la restricción: quedan fijados el mecanismo de integridad, la forma de la prueba y la dependencia de una red de anclaje. El capítulo 9 discute si ese conjunto de decisiones convenía al caso de la Universidad, y el 17 mide lo que la última de ellas cuesta.
+Lo que Blockcerts decide por quien lo adopta merece enunciarse con la misma claridad, porque es el costo de la restricción: quedan fijados el mecanismo de integridad, la forma de la prueba y la dependencia de una red de anclaje.
 
 ## Blockcerts v3 frente a v2
 
