@@ -12,7 +12,7 @@ Para emisión institucional, donde hay una persona esperando que un trámite con
 
 Esa conclusión arrastra una contrapartida que corresponde declarar junto a ella: un certificado anclado allí no es verificable hoy por una herramienta estándar, no por el certificado sino porque el verificador no puede consultar la red. **La disyuntiva es real: la Universidad elige entre una red que le conviene operativamente y una que sus contrapartes pueden verificar sin configuración previa.** La vía para eliminarla está identificada, es acotada, y no depende del proyecto.
 
-**H3 se sostiene con dos calificaciones.** A favor: existe un registro de especificación anterior a la implementación, las decisiones de diseño quedaron escritas antes del código, la fase de verificación detectó siete hallazgos críticos en tres ciclos y auditó además el cumplimiento del propio método, y la cobertura de pruebas es sustantiva y ejecutable sin infraestructura.
+**H3 se sostiene con dos salvedades.** A favor: existe un registro de especificación anterior a la implementación, las decisiones de diseño quedaron escritas antes del código, la fase de verificación detectó siete hallazgos críticos en tres ciclos y auditó además el cumplimiento del propio método, y la cobertura de pruebas es sustantiva y ejecutable sin infraestructura.
 
 En contra: **la precedencia no se puede demostrar con el historial del repositorio**, porque los artefactos ingresaron en bloque; **dos de los siete servicios no tienen pruebas**, y son los dos que no están en Python; y **el método no detecta defectos de integración entre servicios**, donde el trabajo registra su falla más costosa.
 

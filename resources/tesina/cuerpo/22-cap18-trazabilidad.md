@@ -4,7 +4,7 @@ Este capítulo contrasta la tercera hipótesis del trabajo:
 
 > Es posible construir y mantener un sistema de esta complejidad delegando en agentes de inteligencia artificial la generación repetitiva de código y de casos de prueba, siempre que las decisiones de diseño permanezcan a cargo del desarrollador y queden registradas en una especificación previa a la implementación.
 
-La hipótesis se sostiene, con dos calificaciones que el capítulo defiende en lugar de atenuar. La primera es que **la precedencia de la especificación no se puede demostrar con el historial del repositorio**, que es la fuente que un evaluador consultaría primero. La segunda es que **el proceso no detecta los defectos que cruzan servicios**, y el trabajo registra al respecto su falla más costosa.
+La hipótesis se sostiene, con dos salvedades que el capítulo defiende en lugar de atenuar. La primera es que **la precedencia de la especificación no se puede demostrar con el historial del repositorio**, que es la fuente que un evaluador consultaría primero. La segunda es que **el proceso no detecta los defectos que cruzan servicios**, y el trabajo registra al respecto su falla más costosa.
 
 Ninguna de las dos invalida la hipótesis. Las dos acotan lo que puede afirmarse a partir de ella, y eso es exactamente lo que este capítulo tiene que hacer: si H3 solo pudiera confirmarse, no sería una hipótesis.
 
