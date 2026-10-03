@@ -6,7 +6,7 @@ La respuesta de Blockcerts es ponerlo en un registro público e inmutable. Este 
 
 ## Por qué por lotes
 
-Escribir en una red de anclaje cuesta. El costo tiene una parte fija por transacción, que domina cuando se escribe poco, y una parte variable según el tamaño del dato. Anclar treinta y dos bytes cuesta casi lo mismo que anclar nada: casi todo el precio es el hecho de emitir la transacción.
+Escribir en una red de anclaje cuesta. El costo de una transacción tiene dos partes: una fija, que se paga por el solo hecho de emitirla, y una variable, que depende del tamaño de los datos que lleva. Cuando esos datos son pocos —como en este caso, treinta y dos bytes— la parte fija es la que domina el costo total. Anclar treinta y dos bytes cuesta casi lo mismo que anclar nada: casi todo el precio es el hecho de emitir la transacción.
 
 Una universidad no emite credenciales de a una: las emite por grupos, coincidiendo con una promoción o con una fecha de colación de grados. Anclar una transacción por cada certificado significaría pagar esa parte fija tantas veces como certificados haya, para escribir cada vez una cantidad ínfima de datos. El costo crecería en proporción directa al número de egresados, sin que nada lo justifique.
 
