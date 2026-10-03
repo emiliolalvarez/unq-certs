@@ -10,7 +10,7 @@ Escribir en una red de anclaje cuesta. El costo de una transacción tiene dos pa
 
 Una universidad no emite credenciales de a una: las emite por grupos, coincidiendo con una promoción o con una fecha de colación de grados. Anclar una transacción por cada certificado significaría pagar esa parte fija tantas veces como certificados haya, para escribir cada vez una cantidad ínfima de datos. El costo crecería en proporción directa al número de egresados, sin que nada lo justifique.
 
-Hace falta, entonces, **anclar una sola vez un valor que represente a todo el lote y, aun así, poder probar después, para cada certificado en particular, que pertenecía a ese lote**. Las dos mitades importan: sin la primera no hay ahorro, y sin la segunda el anclaje carece de sentido, porque una persona presenta su credencial sola, no junto con las demás de su promoción.
+Hace falta, entonces, **anclar una sola vez un valor que represente a todo el lote y, aun así, poder probar después, para cada certificado en particular, que pertenecía a ese lote**. Ambos requerimientos importan: sin el primero no hay ahorro, y sin el segundo el anclaje carece de sentido, porque una persona presenta su credencial sola, no junto con las demás de su promoción.
 
 ## Árboles de Merkle
 
@@ -22,7 +22,7 @@ De modo que anclar la raíz equivale a anclar el lote entero, con un valor de ta
 
 ## La prueba de inclusión
 
-Queda la segunda mitad. Para probar que un certificado estaba en el lote no hace falta el lote entero: basta con **el camino que lleva de su hoja hasta la raíz**, es decir, la lista de nodos hermanos que se necesitan para recomputarla.
+Queda el segundo requerimiento. Para probar que un certificado estaba en el lote no hace falta el lote entero: basta con **el camino que lleva de su hoja hasta la raíz**, es decir, la lista de nodos hermanos que se necesitan para recomputarla.
 
 Quien verifica parte del hash del certificado que tiene en la mano y lo combina sucesivamente con cada hermano del camino, respetando de qué lado va cada uno —concatenar en orden inverso da otro resultado—. Si el valor al que llega coincide con la raíz anclada, el certificado estaba en el lote.
 
