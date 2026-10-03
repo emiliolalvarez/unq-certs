@@ -6,11 +6,11 @@ La respuesta de Blockcerts es ponerlo en un registro público e inmutable. Este 
 
 ## Por qué por lotes
 
-Escribir en una red de anclaje cuesta. El costo tiene una componente fija por transacción, que domina cuando lo que se escribe es poco, y una variable según el tamaño del dato. Anclar treinta y dos bytes cuesta casi lo mismo que anclar nada: casi todo el precio es el hecho de emitir la transacción.
+Escribir en una red de anclaje cuesta. El costo tiene una parte fija por transacción, que domina cuando se escribe poco, y una parte variable según el tamaño del dato. Anclar treinta y dos bytes cuesta casi lo mismo que anclar nada: casi todo el precio es el hecho de emitir la transacción.
 
-Una universidad que emite credenciales las emite en camadas: una cohorte, una fecha de colación. Anclar una transacción por certificado significaría pagar la componente fija tantas veces como certificados haya, para escribir cada vez una cantidad ínfima de datos. El costo crecería linealmente con el número de egresados sin que nada lo justifique.
+Una universidad no emite credenciales de a una: las emite por grupos, coincidiendo con una promoción o con una fecha de colación de grados. Anclar una transacción por cada certificado significaría pagar esa parte fija tantas veces como certificados haya, para escribir cada vez una cantidad ínfima de datos. El costo crecería en proporción directa al número de egresados, sin que nada lo justifique.
 
-Lo que hace falta es un mecanismo que permita **anclar una sola vez un valor que represente a todo el lote, y aun así poder probar después, para cada certificado individual, que pertenecía a ese lote**. Las dos mitades importan: sin la primera no hay ahorro, y sin la segunda el anclaje no sirve para nada, porque una persona presenta su credencial sola, no acompañada de las otras de su cohorte.
+Hace falta, entonces, **anclar una sola vez un valor que represente a todo el lote y, aun así, poder probar después, para cada certificado en particular, que pertenecía a ese lote**. Las dos mitades importan: sin la primera no hay ahorro, y sin la segunda el anclaje carece de sentido, porque una persona presenta su credencial sola, no junto con las demás de su promoción.
 
 ## Árboles de Merkle
 
