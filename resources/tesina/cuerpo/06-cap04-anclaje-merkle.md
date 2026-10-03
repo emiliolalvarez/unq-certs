@@ -58,9 +58,11 @@ Los pasos criptográficos de la verificación responden preguntas distintas, y s
 <tbl-garantias-anclaje>
 ```
 
-Los dos primeros se comprueban sin conexión: prueban consistencia interna. Podrían ser consistentes y a la vez enteramente inventados, porque nada impide fabricar un documento, hashearlo y armarle un árbol. Lo que los dos siguientes agregan es **anterioridad y autoría**: que ese hash estaba escrito en un registro público desde una fecha determinada, y que quien firmó esa escritura controla la clave del emisor declarado.
+Los dos primeros se comprueban sin conexión: prueban consistencia interna. Pero esa consistencia podría ser perfectamente falsa, porque nada impide fabricar un documento, hashearlo y armarle un árbol completo.
 
-Eso, y nada más que eso, es lo que el anclaje establece. Lo que **no** establece importa igual, y el resto del trabajo se apoya en estas tres negaciones.
+La comprobación del ancla y la identidad del emisor agregan lo que falta: **anterioridad y autoría**. La primera prueba que ese hash estaba escrito en un registro público desde una fecha determinada; la segunda, que quien firmó esa escritura controla la clave del emisor declarado.
+
+Eso es exactamente lo que el anclaje establece, ni más ni menos. Lo que **no** establece es igual de importante, y el resto del trabajo se apoya en estas tres negaciones.
 
 **No prueba que lo afirmado sea cierto.** Una universidad puede anclar un título que no corresponde. La prueba establece que ella lo emitió, no que hiciera bien en emitirlo.
 
