@@ -52,10 +52,10 @@ De ahí una regla de operación que conviene tener presente desde el marco conce
 
 ## El riesgo de divergencia entre implementaciones
 
-Un algoritmo especificado no es un algoritmo implementado. Toda la construcción descansa en que implementaciones distintas del mismo procedimiento produzcan salidas idénticas, y eso es una afirmación empírica, no una consecuencia de la especificación.
+Un algoritmo especificado no es un algoritmo implementado. Toda la construcción descansa en un supuesto: que implementaciones distintas del mismo procedimiento produzcan salidas idénticas. Eso es una afirmación empírica, no una consecuencia de la especificación.
 
-El sistema está expuesto a ese riesgo por partida doble. El emisor canoniza en Python y las herramientas del ecosistema lo hacen en JavaScript, así que la interoperabilidad depende de que las dos bibliotecas coincidan. Y dentro del propio sistema, el emisor y el verificador son procesos distintos con dependencias propias, de modo que **también pueden divergir entre sí**.
+El sistema está expuesto a ese riesgo de divergencia por partida doble. El emisor canoniza en Python y las herramientas del ecosistema lo hacen en JavaScript, así que la interoperabilidad depende de que las dos bibliotecas coincidan. Dentro del propio sistema, además, el emisor y el verificador son procesos distintos con dependencias propias, de modo que **también pueden divergir entre sí**.
 
-Lo segundo ocurrió durante el desarrollo. Dos versiones de la misma biblioteca, una en cada servicio, producían canonicalizaciones distintas para el vocabulario que usan los certificados reales, y toda credencial recién emitida fallaba la verificación. La respuesta fue fijar el rango de versión y agregar una prueba que comprueba que los dos servicios produzcan hashes idénticos sobre el mismo documento.
+La divergencia interna ocurrió durante el desarrollo. Dos versiones de la misma biblioteca, una en cada servicio, producían canonicalizaciones distintas para el vocabulario que usan los certificados reales. Como consecuencia, toda credencial recién emitida fallaba la verificación. La respuesta fue fijar el rango de versión y agregar una prueba que comprueba que los dos servicios producen hashes idénticos sobre el mismo documento.
 
-Esa prueba es de una clase distinta de las demás: no verifica una propiedad de un servicio, sino **un acuerdo entre dos**. Es la única de la batería que falla si dos componentes que funcionan bien por separado dejan de entenderse.
+Esa prueba es distinta de las demás: no verifica una propiedad de un servicio, sino **un acuerdo entre dos servicios**. Es la única de la batería que falla si dos componentes que funcionan bien por separado dejan de entenderse.
