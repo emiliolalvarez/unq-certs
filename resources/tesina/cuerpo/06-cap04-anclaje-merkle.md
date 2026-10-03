@@ -14,7 +14,7 @@ Hace falta, entonces, **anclar una sola vez un valor que represente a todo el lo
 
 ## Árboles de Merkle
 
-Un árbol de Merkle resuelve exactamente eso. Se parte de los hashes de los documentos del lote, que son las hojas. Cada par de nodos se combina concatenándolos y hasheando el resultado, lo que produce el nivel siguiente. Se repite hasta quedar con un único valor: la **raíz**.
+Un árbol de Merkle resuelve, al mismo tiempo, anclar un único valor por lote y poder probar después que un certificado pertenecía a él. Se parte de los hashes de los documentos del lote, que son las hojas. Cada par de nodos se combina concatenándolos y hasheando el resultado, lo que produce el nivel siguiente. Se repite hasta quedar con un único valor: la **raíz**.
 
 La propiedad que se explota es de una sola frase: **la raíz cambia si cambia cualquier hoja.** Alterar un certificado cambia su hash, que cambia el nodo que lo combina con su hermano, que cambia el nodo superior, y así hasta la raíz. No hay forma de modificar un documento del lote conservando la raíz, salvo encontrando una colisión en la función de hash.
 
