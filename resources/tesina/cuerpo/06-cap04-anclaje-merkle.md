@@ -40,7 +40,7 @@ Esa dependencia es la diferencia de fondo con las suites de firma convencionales
 
 ## Qué garantiza y qué no garantiza el anclaje
 
-Lo que sigue se afirma con frecuencia de más, así que conviene precisarlo.
+Es habitual atribuirle al anclaje en una red más de lo que realmente garantiza. Esta sección precisa qué prueba exactamente y qué no.
 
 Los pasos criptográficos de la verificación responden preguntas distintas, y solo algunos necesitan la red:
 
