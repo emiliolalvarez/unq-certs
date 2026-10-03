@@ -1,6 +1,6 @@
 # Revocación de credenciales inmutables: StatusList2021
 
-El capítulo anterior cerró con una negación: el anclaje prueba que un documento existía y no cambió, y eso es una afirmación sobre el pasado que nada puede alterar. Pero una institución necesita poder anular lo que emitió: un título otorgado por error, una credencial obtenida con documentación falsa. Y la fuerza misma del anclaje es lo que se lo impide.
+El anclaje prueba que un documento existía y no cambió: es una afirmación sobre el pasado que nada puede alterar. Pero una institución necesita poder anular lo que emitió —un título otorgado por error, una credencial obtenida con documentación falsa—. La fuerza misma del anclaje es lo que se lo impide.
 
 Este capítulo trata esa tensión y el mecanismo que la resuelve.
 
