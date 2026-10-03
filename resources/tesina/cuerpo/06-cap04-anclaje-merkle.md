@@ -2,7 +2,7 @@
 
 El capítulo anterior estableció cómo obtener un hash estable de un certificado. Falta lo que ese hash resuelve: probar que el documento **existía y no ha cambiado desde entonces**. Un hash calculado por quien verifica no prueba nada por sí solo. Hay que compararlo contra un valor de referencia, y la pregunta es dónde vive ese valor y quién responde por él.
 
-La respuesta de Blockcerts es ponerlo en un registro público e inmutable. Este capítulo explica cómo se hace sin pagar un registro por certificado, y qué prueba y qué no prueba haberlo hecho.
+La respuesta de Blockcerts es ponerlo en un registro público e inmutable. Este capítulo explica cómo se genera ese registro sin un costo individual por certificado, y qué elementos prueba y cuáles no.
 
 ## Por qué por lotes
 
