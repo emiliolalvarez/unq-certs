@@ -16,7 +16,7 @@ La solución que adopta el modelo de W3C no canoniza el JSON: canoniza lo que el
 
 El capítulo 1 introdujo el campo de contexto como el diccionario que traduce las claves cortas del documento a definiciones universales. Ese mecanismo permite convertir el documento en un conjunto de afirmaciones elementales, cada una de la forma *sujeto, propiedad, valor*: que esta credencial tiene por sujeto a tal persona, que esa persona tiene por nombre tal cadena. El resultado es un grafo, y el grafo ya no conserva nada de la forma original: ni el orden de las claves, ni el anidamiento, ni los espacios.
 
-Ese cambio de nivel hace el problema tratable. **Canonizar un grafo es más fácil que canonizar un texto**, porque un grafo no tiene orden que preservar: hay que darle uno, y cualquier regla determinista sirve mientras todos usen la misma.
+Pasar del texto al grafo hace el problema tratable. **Canonizar un grafo es más fácil que canonizar un texto**, porque un grafo no tiene orden que preservar: hay que darle uno, y cualquier regla determinista sirve mientras todos usen la misma.
 
 Tiene además una consecuencia que conviene enunciar con toda claridad:
 
@@ -26,7 +26,9 @@ Desde el diseño es coherente: no se puede firmar lo que no se puede interpretar
 
 ## El algoritmo de canonicalización
 
-El procedimiento estandarizado para esta tarea [@w3c-rdf-canon] toma el grafo y produce una serialización textual determinista. Su dificultad real es la que se acaba de mencionar: dar un orden a algo que no lo tiene. Se complica cuando el grafo contiene nodos sin identificador propio, que deben recibir uno de forma que no dependa de cómo se los encontró.
+El procedimiento estandarizado para esta tarea [@w3c-rdf-canon] toma un grafo —en este caso, el que representa al documento— y produce una serialización textual determinista.
+
+La dificultad real es otorgar un orden a algo que no lo tiene. A eso se suma un segundo problema: el grafo puede contener nodos sin identificador propio, y hay que asignarles uno de manera que no dependa del orden en que aparecieron al recorrerlo.
 
 Lo que importa para este trabajo no son sus pasos sino la propiedad que garantiza: **dos representaciones cualesquiera del mismo grafo producen exactamente la misma salida, carácter por carácter**.
 
@@ -40,7 +42,7 @@ El hash no cubre todo el documento, y conviene precisar la frontera.
 
 Queda **fuera la prueba misma**, por una razón obvia: la prueba contiene el hash, y no puede contenerse a sí misma. El documento se hashea sin ella y la prueba se agrega después.
 
-Queda fuera, también, **todo término que el contexto no declare**, por lo dicho más arriba.
+Queda fuera, también, **todo término que el contexto no declare**, porque no llega a producir ninguna afirmación en el grafo.
 
 Y queda dentro **el contexto mismo**. Eso es lo que vuelve el asunto irreversible. El contexto participa de la interpretación, la interpretación determina la forma canónica, y la forma canónica determina el hash. El contexto que el documento llevaba al firmarse queda fijado ahí. Agregarle después un vocabulario que falta cambia el hash y, por lo tanto, invalida la prueba.
 

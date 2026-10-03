@@ -61,13 +61,13 @@ El modelo de W3C es deliberadamente abierto: no fija el vocabulario del sujeto, 
 
 Si Blockcerts solo dijera «usen el modelo de W3C», dos implementaciones independientes no tendrían por qué interoperar. Como fija el formato del documento y el procedimiento de verificación, **la interoperabilidad entre implementaciones que no comparten una línea de código pasa a ser algo que se puede comprobar**, y no un deseo.
 
-Esa restricción tiene un costo, y conviene decirlo con la misma claridad: quien adopta Blockcerts acepta un mecanismo de integridad, una forma de prueba y la dependencia de una red de anclaje.
+Restringir el modelo tiene un costo, y conviene decirlo con la misma claridad: quien adopta Blockcerts acepta un mecanismo de integridad, una forma de prueba y la dependencia de una red de anclaje.
 
 ## Blockcerts v3 frente a v2
 
 El trabajo se sitúa en la versión 3 porque es la que se alinea con el estándar. Las versiones anteriores del formato son anteriores al modelo de datos de W3C y usan un vocabulario propio de insignias digitales. La versión 3 reformula el certificado **como una credencial verificable de W3C**, con la prueba Blockcerts alojada en el lugar que el estándar prevé para ella.
 
-Eso trae dos consecuencias prácticas.
+Alinearse con el estándar trae dos consecuencias prácticas.
 
 Una herramienta que no conoce Blockcerts puede leer igual un certificado v3: reconoce una credencial verificable, encuentra los datos del emisor y del sujeto, y ve una prueba de un tipo que no sabe comprobar. Puede entonces decir qué documento tiene delante y qué le falta para verificarlo, en lugar de rechazarlo como un formato desconocido.
 

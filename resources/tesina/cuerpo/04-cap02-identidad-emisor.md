@@ -48,7 +48,7 @@ El **perfil del emisor** describe a la institución: nombre, sitio, contacto, lo
 
 La última fila merece atención. Cambiar la clave del documento DID no altera los certificados ya emitidos, pero hace que dejen de verificar, porque la firma que llevan se contrasta contra una clave que ya no está publicada.
 
-Hay además una salvedad sobre el perfil del emisor, que contradice en parte lo que se acaba de decir. El perfil es decorativo **para este sistema**, que obtiene la clave del documento DID y nunca lo consulta. No lo es para las herramientas del ecosistema Blockcerts, que sí leen de él la clave pública del emisor. De modo que el perfil debe declarar un campo que el verificador propio jamás usa, y omitirlo no produce ningún síntoma local.
+Hay además una salvedad sobre el perfil del emisor, que matiza eso de que no interviene en la comprobación criptográfica. El perfil es decorativo **para este sistema**, que obtiene la clave del documento DID y nunca lo consulta. No lo es para las herramientas del ecosistema Blockcerts, que sí leen de él la clave pública del emisor. De modo que el perfil debe declarar un campo que el verificador propio jamás usa, y omitirlo no produce ningún síntoma local.
 
 ## Resolución
 
@@ -64,7 +64,7 @@ Y una razón operativa: en un despliegue en contenedores, el nombre que el certi
 
 ## Por qué did:web y no otro método
 
-La alternativa natural es un método anclado en una red, donde el documento DID vive en un registro distribuido en lugar de en un servidor. Eso elimina la dependencia del dominio y de las autoridades de certificación, que es la debilidad señalada más arriba.
+La alternativa natural es un método anclado en una red, donde el documento DID vive en un registro distribuido en lugar de en un servidor. Un método anclado elimina la dependencia del dominio y de las autoridades de certificación, que es la debilidad de `did:web`.
 
 Elegí `did:web` de todos modos, por tres razones que conviene declarar con su costo.
 

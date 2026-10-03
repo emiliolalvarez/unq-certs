@@ -40,7 +40,7 @@ Dos detalles de la implementación conviene anticiparlos acá, porque la Parte I
 
 ## Privacidad de rebaño y capacidad mínima
 
-La protección descrita más arriba descansa en un supuesto que conviene hacer explícito: **que la lista sea grande**.
+Que el emisor no sepa por cuál credencial preguntaron descansa en un supuesto que conviene hacer explícito: **que la lista sea grande**.
 
 Si una lista tuviera diez posiciones y una institución emitiera diez credenciales, descargarla no ocultaría nada, porque quien observa sabe que quien la descargó tiene una de esas diez. La protección no viene de la descarga sino de **la cantidad de credenciales entre las que la de uno se confunde**. Se la llama privacidad de rebaño, por analogía con el animal que se esconde en la manada.
 

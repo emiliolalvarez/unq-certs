@@ -40,6 +40,21 @@ Cinco vicios detectados en la primera revisión de lectura. Conviene revisarlos 
 
 **Los incisos con raya, con moderación.** Una raya que parte la oración principal obliga a retener el hilo. Si el inciso es largo, va antes o después, no en el medio.
 
+**Nombrar aquello a lo que se remite.** «La que se acaba de mencionar», «lo dicho más arriba», «esa decisión» obligan a volver atrás a buscar el referente. Si la cosa tiene nombre, se la nombra, aunque se repita una palabra.
+
+> ✗ Su dificultad real es la que se acaba de mencionar: dar un orden a algo que no lo tiene.
+> ✓ La dificultad real es otorgar un orden a algo que no lo tiene.
+
+**Sujeto explícito.** Una oración que empieza con un verbo impersonal deja al lector adivinando de qué se habla.
+
+> ✗ Se complica cuando el grafo contiene nodos sin identificador propio.
+> ✓ A eso se suma un segundo problema: el grafo puede contener nodos sin identificador propio.
+
+**Artículo indefinido al introducir.** Al presentar un objeto por primera vez va «un», no «el»; y conviene decir qué es antes de operar sobre él.
+
+> ✗ El procedimiento toma el grafo y produce una serialización.
+> ✓ El procedimiento toma un grafo —en este caso, el que representa al documento— y produce una serialización.
+
 **Sin anuncios.** «Conviene advertir algo sobre lo que viene», «el costo es el correlato exacto de la virtud», «la pregunta interesante no es X sino Y». La oración siguiente ya lo dice mejor: estas solo la demoran.
 
 ## Referencias entre capítulos
