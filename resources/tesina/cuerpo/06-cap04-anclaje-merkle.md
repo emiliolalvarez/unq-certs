@@ -66,7 +66,7 @@ Eso es exactamente lo que el anclaje establece, ni más ni menos. Lo que **no** 
 
 **No prueba que lo afirmado sea cierto.** Una universidad puede anclar un título que no corresponde. La prueba establece que ella lo emitió, no que hiciera bien en emitirlo.
 
-**No prueba que el emisor tuviera autoridad.** Cualquiera puede anclar un documento que dice ser una credencial académica. Que la firma sea válida no lo convierte en universidad. Reconocer al emisor como autoridad es una decisión del verificador, como se dijo en el capítulo 1.
+**No prueba que el emisor tuviera autoridad.** Cualquiera puede anclar un documento que dice ser una credencial académica. Que la firma sea válida no lo convierte en universidad. Reconocer al emisor como autoridad es una decisión del verificador.
 
 **No prueba que la credencial siga vigente.** El anclaje establece que el documento existía y no cambió. Es una afirmación sobre el pasado, y su fuerza viene precisamente de que nada puede alterarla. Pero una credencial puede anularse después de emitida, y el registro que prueba que existió no puede dejar de probarlo, ni debería.
 
