@@ -34,7 +34,7 @@ Lo que importa para este trabajo no son sus pasos sino la propiedad que garantiz
 
 Es una exigencia fuerte. Que dos implementaciones independientes, en lenguajes distintos y sin una línea de código en común, produzcan el mismo hash para el mismo certificado no puede ser casualidad: solo ocurre si las dos siguen el procedimiento al pie de la letra.
 
-Sobre esa serialización se aplica una función de hash, y el resultado de treinta y dos bytes es lo que el resto del sistema usa como identidad criptográfica del documento.
+Sobre esa serialización se aplica una función de hash cuyo resultado será una cadena de treinta y dos bytes que se empleará como identidad criptográfica del documento.
 
 ## Qué queda dentro y qué queda fuera
 
