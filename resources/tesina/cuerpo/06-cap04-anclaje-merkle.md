@@ -18,7 +18,7 @@ Un árbol de Merkle resuelve, al mismo tiempo, anclar un único valor por lote y
 
 La propiedad que se explota es de una sola frase: **la raíz cambia si cambia cualquier hoja.** Alterar un certificado cambia su hash, que cambia el nodo que lo combina con su hermano, que cambia el nodo superior, y así hasta la raíz. No hay forma de modificar un documento del lote conservando la raíz, salvo encontrando una colisión en la función de hash.
 
-De modo que anclar la raíz equivale a anclar el lote entero, con un valor de tamaño fijo con independencia de cuántos documentos lo compongan. Ese es el ahorro: el costo de anclar no depende de cuántos certificados haya en el lote, de modo que el costo por credencial decae en proporción inversa a su tamaño. La Parte III lo mide.
+De modo que anclar la raíz equivale a anclar el lote entero, con un valor de tamaño fijo con independencia de cuántos documentos lo compongan. Ese es el ahorro: el costo de anclar no depende de cuántos certificados haya en el lote, de modo que el costo por credencial decae en proporción inversa a su tamaño.
 
 ## La prueba de inclusión
 
