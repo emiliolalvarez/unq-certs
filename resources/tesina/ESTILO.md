@@ -22,6 +22,37 @@ Nunca la primera persona del plural. No hay plural.
 
 > El verificador **recorre** el grafo de pasos. La primera campaña **arrojó** una mediana de 5,89 s.
 
+## Claridad de la prosa
+
+Cinco vicios detectados en la primera revisión de lectura. Conviene revisarlos antes de dar un capítulo por escrito.
+
+**No contar hacia adelante.** «Agrega tres cosas. La primera… La segunda… Y la tercera…» obliga a retener una lista numerada y volver atrás a contarla. Si los elementos tienen nombre, se los nombra; si son largos, van en párrafos aparte con la idea en negrita al principio.
+
+> ✗ Los tres términos importan. Que sea dato estructurado…
+> ✓ Esa definición tiene tres partes y cada una resuelve algo distinto. Que sea **dato estructurado** permite…
+
+**Sujetos concretos.** El sujeto de una oración debería ser una cosa, no una abstracción.
+
+> ✗ La magnitud de su exigencia es lo que hace del capítulo 16 una prueba concluyente.
+> ✓ Que el hash coincida es la evidencia más fuerte de compatibilidad.
+
+**Una idea por oración.** Si hay dos puntos seguidos de dos cosas unidas por «y», probablemente sean dos oraciones.
+
+**Los incisos con raya, con moderación.** Una raya que parte la oración principal obliga a retener el hilo. Si el inciso es largo, va antes o después, no en el medio.
+
+**Sin anuncios.** «Conviene advertir algo sobre lo que viene», «el costo es el correlato exacto de la virtud», «la pregunta interesante no es X sino Y». La oración siguiente ya lo dice mejor: estas solo la demoran.
+
+## Referencias entre capítulos
+
+**La Parte I no se refiere a las Partes II y III.** Un lector del capítulo 2 no puede entender una mención al capítulo 16, y la referencia lo deja con la sensación de que le falta algo. Si el marco conceptual necesita afirmar un hecho, lo afirma como hecho:
+
+> ✗ Omitirlo resultó ser uno de los cinco defectos de interoperabilidad del capítulo 16.
+> ✓ El perfil debe declarar un campo que el verificador propio jamás usa, y omitirlo no produce ningún síntoma local.
+
+**Las referencias van hacia atrás, no hacia adelante.** Un capítulo de resultados puede remitir al concepto que lo fundamenta —el lector ya lo leyó—. Al revés no funciona.
+
+Dentro de una misma parte las referencias cercanas son admisibles: en el capítulo 1, remitir al 3 o al 4 orienta sin exigir nada.
+
 ## Terminología
 
 Se fija de entrada y no se alterna. Alternar sinónimos, que en literatura es virtud, en un texto técnico hace dudar de si se está hablando de lo mismo.
