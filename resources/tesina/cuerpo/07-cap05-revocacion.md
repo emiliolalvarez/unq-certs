@@ -8,7 +8,7 @@ Este capítulo trata esa tensión y el mecanismo que la resuelve.
 
 Enunciada de la manera obvia, la tensión es paradójica: el sistema hace los documentos inalterables y a la vez necesita alterarlos. Así planteada no tiene solución.
 
-Pero lo que el anclaje fija es **que el documento existía con ese contenido en esa fecha**, y eso debe seguir siendo cierto para siempre. De hecho conviene que lo sea: revocar un título no borra que fue otorgado. Lo que la institución necesita cambiar no es el documento sino **un hecho externo a él**: su vigencia.
+Lo que el anclaje fija es **que el documento existía con un determinado contenido en una determinada fecha**, y eso debe seguir siendo cierto para siempre. De hecho conviene que lo sea: revocar un título no borra que fue otorgado. Lo que la institución necesita cambiar no es el documento sino **un hecho externo a él**: su vigencia.
 
 Planteado así, la solución se vuelve evidente. **El estado de vigencia no debe estar en el documento, sino ser algo a lo que el documento apunta.** El documento dice, de manera inmutable, dónde se consulta su estado; el estado vive fuera y cambia.
 
