@@ -24,7 +24,7 @@ Hay tres maneras de organizar ese estado externo, y se distinguen sobre todo por
 
 **Publicar el estado de todas.** El emisor publica un registro que cubre a todas las credenciales, vigentes y anuladas, y cada una apunta a su posición. Quien verifica descarga el registro entero y lee la posición que le interesa.
 
-El tercero es el que adopta el estándar [@w3c-status-list], y su ventaja sobre el segundo es sutil pero decisiva: **quien verifica descarga el estado de todos para leer el de uno**. El emisor no puede saber por cuál preguntaron, y quien observa la descarga tampoco.
+El tercero es el que adopta el estándar [@w3c-status-list], y su ventaja sobre el segundo es sutil pero decisiva: **quien verifica descarga el estado de todos para leer el de uno**. Lo que se descarga no es una lista de identificadores sino una secuencia de valores binarios, uno por credencial, sin ningún dato que permita reconocer a quién pertenece cada posición. El emisor no puede saber por cuál preguntaron, y quien observa la descarga tampoco.
 
 ## El mecanismo
 
