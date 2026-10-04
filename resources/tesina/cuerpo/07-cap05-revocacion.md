@@ -32,7 +32,7 @@ La forma concreta es un mapa de bits. Cada credencial tiene asignada una posici�
 
 Un mapa de bits para muchas credenciales es un objeto grande solo en apariencia: ocupa un bit por credencial, así que ciento treinta y un mil credenciales entran en dieciséis kilobytes sin comprimir. Y como la abrumadora mayoría de los bits valen cero, se comprime a una fracción mínima de eso. Comprimido y codificado en texto, el registro completo viaja como una cadena dentro de un documento JSON.
 
-Dos detalles de la implementación conviene anticiparlos acá, porque la Parte II los retoma.
+Dos detalles de la implementación conviene anticipar acá, pero que se desarrollarán en detalle durante la Parte II:
 
 **La posición es absoluta.** La asignación no depende del tamaño de la lista, de modo que ampliarla no desplaza ninguna posición ya asignada ni invalida nada emitido.
 
