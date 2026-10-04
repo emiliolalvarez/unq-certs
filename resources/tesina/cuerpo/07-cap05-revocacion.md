@@ -56,7 +56,7 @@ La respuesta del estándar es que la lista **no es un archivo de datos sino una 
 
 Esa decisión tiene dos consecuencias que el trabajo encontró de frente.
 
-La primera es que **la lista necesita una suite de firma**, y no puede usar la misma que el certificado. La prueba de Merkle del capítulo 4 exige anclar en una red, y la lista cambia con cada revocación: anclarla costaría una transacción por cada cambio. Hace falta una firma directa, sin anclaje.
+La primera es que **la lista necesita una suite de firma**, y no puede usar la misma que el certificado. La prueba de Merkle del capítulo 4 exige anclar en una red, y si la lista cambia con cada revocación, anclarla costaría una transacción por cada cambio. Hace falta una firma directa, sin anclaje.
 
 Cuál suite elegir parece un detalle interno y no lo es. La sola presencia del campo de estado en un certificado hace que las herramientas del ecosistema verifiquen la lista entera antes de leer un solo bit, así que una suite que no reconozcan hace que **todos** los certificados sean rechazados.
 
