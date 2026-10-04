@@ -60,6 +60,6 @@ La primera es que **la lista necesita una suite de firma propia**, distinta de l
 
 Qué suite de firma elegir parece un detalle interno y no lo es. La sola presencia del campo de estado en un certificado hace que las herramientas del ecosistema verifiquen la firma de la lista completa antes de leer un solo bit, así que una suite que no reconozcan hace que **todos** los certificados sean rechazados.
 
-La segunda consecuencia es que la lista debe ser **alcanzable** por quien verifica, que no es el emisor ni está en su red. Suena trivial hasta que se advierte que un verificador de terceros se ejecuta en el navegador de quien verifica, sujeto a las restricciones que el navegador impone a las lecturas entre orígenes distintos.
+La segunda consecuencia es que quien publica la lista debe habilitar que se la pueda leer desde otro sitio. Un verificador de terceros corre en el navegador de quien verifica, y ese navegador bloquea por defecto cualquier lectura hacia un origen distinto del propio, salvo que el servidor que responde la autorice explícitamente —la restricción que la web conoce como CORS—.
 
 El planteo inicial hacía parecer imposible lo que este diseño consigue: **la institución puede anular una credencial sin pagar una transacción, sin enterarse de quién la verifica y sin publicar la lista de a quiénes se la anuló**, y el documento emitido sigue siendo exactamente el mismo que se ancló.
