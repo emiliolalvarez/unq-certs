@@ -22,7 +22,7 @@ Las reglas de la máquina virtual cambiaron varias veces, y esos cambios se apli
 
 Una transacción de anclaje se ve afectada íntegramente por esa última modificación: **es datos puros y computación nula**. Paga el piso, no el precio estándar.
 
-La consecuencia es que dos redes en niveles distintos cobran distinto por la misma transacción, y que la diferencia se puede descomponer aritméticamente hasta identificar en qué nivel está cada una. Es lo que hace la comparación de la Parte III.
+La consecuencia es que dos redes en niveles distintos tienen costos distintos por la misma transacción, y que la diferencia se puede descomponer aritméticamente hasta identificar en qué nivel está cada una.
 
 ## Redes públicas y redes de prueba
 
