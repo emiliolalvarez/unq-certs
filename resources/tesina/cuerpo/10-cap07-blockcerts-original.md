@@ -33,9 +33,11 @@ Conviene señalar que este tramo del trabajo no partió de cero. Continuaba una 
 
 El obstáculo principal no fue conceptual sino de dependencias, y es el que el capítulo siguiente trata en detalle: los módulos no funcionaban sobre versiones actuales de las bibliotecas que usan. El desarrollo de cada uno sigue su propio ritmo, y ese ritmo no está sincronizado con el de sus dependencias.
 
-Hubo, además, una lección de método que conviene contar porque se aprendió por las malas. El trabajo comenzó apuntando a la rama principal de cada repositorio, que es lo natural cuando se quiere «la última versión». El resultado fue que **el entorno cambiaba sin que nadie lo cambiara**: una construcción que funcionaba un día podía fallar al siguiente porque alguien, en otro proyecto, había publicado algo. Diagnosticar un fallo en esas condiciones es imposible, porque no se sabe si lo que cambió es el código propio o el ajeno.
+Hubo, además, una lección de método que conviene contar porque se aprendió por las malas. Dockerizar los módulos sobre versiones actuales de Python y sus dependencias expuso incompatibilidades en el código de esos módulos, y las primeras correcciones —mucho antes de enviar ningún parche aguas arriba— se aplicaban durante la construcción de cada imagen: se clonaba el repositorio sobre su rama principal y se le aplicaba una transformación sencilla sobre el código, como un reemplazo con `sed`.
 
-La corrección fue **fijar cada repositorio a un commit determinado**, de modo que el entorno quedara congelado y reproducible. Es una práctica elemental, y la razón por la que vale mencionarla es que el trabajo la adoptó después de necesitarla, no antes. El capítulo 18 documenta el mismo patrón en otro contexto: una divergencia de versiones entre dos servicios propios que rompió la verificación de todas las credenciales nuevas.
+Ese parche apuntaba a un texto exacto en un archivo exacto de la rama principal. **Si alguien más modificaba ese mismo archivo, el parche dejaba de encontrar lo que esperaba y se rompía**, sin que nadie de este lado hubiera cambiado nada.
+
+La corrección fue **fijar cada repositorio a un commit determinado**, de modo que el entorno quedara congelado y reproducible, y los parches tuvieran un blanco estable sobre el cual aplicarse. Es una práctica elemental, y la razón por la que vale mencionarla es que el trabajo la adoptó después de necesitarla, no antes. El capítulo 18 documenta el mismo patrón en otro contexto: una divergencia de versiones entre dos servicios propios que rompió la verificación de todas las credenciales nuevas.
 
 ## Containerización
 
