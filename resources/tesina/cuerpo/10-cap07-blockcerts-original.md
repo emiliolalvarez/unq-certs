@@ -45,7 +45,7 @@ Todo el conjunto se llevó a contenedores, con una definición de composición q
 
 El objetivo no era el despliegue sino la **reproducibilidad**. Un ecosistema de módulos con dependencias incompatibles y requisitos de entorno propios es, sin contenedores, una configuración que existe en una sola máquina y que nadie puede reconstruir —ni siquiera quien la construyó, seis meses después—. Con contenedores, las dependencias quedan declaradas, congeladas y verificables, y los parches de compatibilidad quedan escritos en la definición de la imagen en lugar de aplicados a mano.
 
-Esa última propiedad resultó más valiosa de lo previsto. Los parches del capítulo siguiente no son notas en un documento: **son líneas ejecutables dentro de la construcción de cada imagen**, y por eso siguen disponibles y verificables casi un año después, cuando el capítulo 16 necesitó volver a levantar este mismo entorno para el experimento de interoperabilidad.
+Esa última propiedad resultó más valiosa de lo previsto. Los parches del capítulo siguiente no son notas en un documento: **son líneas ejecutables dentro de la construcción de cada imagen**, y por eso siguen disponibles y verificables casi un año después: quedó comprobado cuando se necesitó volver a levantar este mismo entorno para un experimento de interoperabilidad en la verificación de credenciales.
 
 ## El flujo completo
 
