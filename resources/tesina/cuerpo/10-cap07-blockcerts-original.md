@@ -51,7 +51,7 @@ Esa última propiedad resultó más valiosa de lo previsto. Los parches del cap�
 
 El hito que cierra esta etapa es un flujo íntegro: un listado de destinatarios y una plantilla producen credenciales sin firmar; el emisor las canoniza, construye el árbol y ancla la raíz en Ethereum Sepolia; la interfaz web verifica el certificado resultante y consulta la transacción en la red.
 
-La respuesta a la primera pregunta de desarrollo es, entonces, **sí**, con dos salvedades que quedan registradas como resultado.
+La primera pregunta de desarrollo era si era posible poner en funcionamiento el ecosistema Blockcerts original sobre versiones actuales de sus dependencias, y completar con él un flujo íntegro de generación, emisión y verificación de una credencial académica. La respuesta es, entonces, **sí**, con dos salvedades que quedan registradas como resultado.
 
 La primera es que llegar ahí exigió parches, y que sin ellos el ecosistema no funciona sobre versiones actuales de sus dependencias.
 
