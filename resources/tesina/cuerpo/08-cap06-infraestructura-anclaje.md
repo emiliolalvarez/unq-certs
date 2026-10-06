@@ -50,4 +50,4 @@ Lo que ocurre es distinto y es mejor: **la red aprovisiona el gas a las entidade
 
 La distinción no es un tecnicismo. Decir que no hay costo esconde el mecanismo real, y lo que no se conoce no se puede evaluar, ni exigir, ni reclamar cuando falla.
 
-Para una institución pública, que el acceso al gas sea un trámite administrativo con su contraparte institucional, y no una compra en un mercado, es probablemente la diferencia más importante entre las dos opciones. No es una ventaja técnica sino de encaje institucional, y de esas depende que un sistema llegue a usarse.
+Para una institución pública, que el acceso al gas sea un trámite administrativo con su contraparte institucional, y no una compra en un mercado, es probablemente la diferencia más importante entre las dos opciones. No es una ventaja técnica sino de encaje institucional, y este tipo de ventajas puede determinar que un sistema llegue a usarse o no.
