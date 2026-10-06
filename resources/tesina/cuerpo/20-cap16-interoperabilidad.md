@@ -2,7 +2,7 @@
 
 Este capítulo contrasta la primera hipótesis del trabajo:
 
-> Es posible desarrollar una implementación propia y homogénea del estándar Blockcerts v3 que no reutilice el código de los módulos aguas arriba y que, sin embargo, produzca credenciales verificables por herramientas Blockcerts de terceros.
+> Es posible desarrollar una implementación propia y homogénea del estándar Blockcerts v3 que no reutilice el código de los módulos upstream y que, sin embargo, produzca credenciales verificables por herramientas Blockcerts de terceros.
 
 La hipótesis se confirma. Pero el resultado que importa no es la confirmación, sino lo que hizo falta para llegar a ella: la implementación **no era interoperable al comenzar el experimento**, y los cinco obstáculos que lo impedían exigieron cinco métodos de detección distintos. Tres de ellos eran invisibles para cualquier prueba que el proyecto pudiera hacerse a sí mismo. Uno era una vulnerabilidad.
 
@@ -241,4 +241,4 @@ Esto no es una crítica a la suite de pruebas del proyecto. Es una limitación e
 
 Hay una consecuencia de diseño que excede a este trabajo. El defecto del emisor sin clave pública —un campo redundante— existió porque quien implementa los dos extremos elimina naturalmente lo que le resulta redundante. La redundancia que sobra dentro de un sistema es, muchas veces, lo que permite que otro lo lea.
 
-Por último, el capítulo deja planteada una disyuntiva que el siguiente vuelve más aguda. La interoperabilidad quedó demostrada sobre Sepolia; anclar en BFA hoy implica renunciar a la verificación por herramientas estándar, hasta que exista soporte aguas arriba o quien verifica se configure explícitamente contra un nodo autenticado. La Universidad elige, por ahora, entre una red que le conviene operativamente y una que sus contrapartes pueden verificar sin configuración previa. La vía para eliminar la disyuntiva está identificada y es acotada, pero no depende del proyecto.
+Por último, el capítulo deja planteada una disyuntiva que el siguiente vuelve más aguda. La interoperabilidad quedó demostrada sobre Sepolia; anclar en BFA hoy implica renunciar a la verificación por herramientas estándar, hasta que exista soporte upstream o quien verifica se configure explícitamente contra un nodo autenticado. La Universidad elige, por ahora, entre una red que le conviene operativamente y una que sus contrapartes pueden verificar sin configuración previa. La vía para eliminar la disyuntiva está identificada y es acotada, pero no depende del proyecto.

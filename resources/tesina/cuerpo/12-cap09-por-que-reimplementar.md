@@ -24,7 +24,7 @@ El ecosistema está compuesto por módulos independientes: uno genera credencial
 
 Reconocido ese diagnóstico, había tres caminos, y los tres eran viables. Enunciarlos con su costo es lo que vuelve la decisión discutible en lugar de inevitable.
 
-**Mantener forks parcheados.** Bifurcar cada módulo, aplicarle las correcciones necesarias y agregarle lo que falta. Es el camino más corto para llegar a algo que funcione, y tiene un costo que crece con el tiempo en lugar de disminuir: cada actualización aguas arriba obliga a reconciliar, y cada parche local aumenta la distancia. La institución queda atada al ritmo de mantenimiento de proyectos externos sobre los que no decide, con módulos en dos lenguajes y cuatro cadenas de dependencias distintas.
+**Mantener forks parcheados.** Bifurcar cada módulo, aplicarle las correcciones necesarias y agregarle lo que falta. Es el camino más corto para llegar a algo que funcione, y tiene un costo que crece con el tiempo en lugar de disminuir: cada actualización upstream obliga a reconciliar, y cada parche local aumenta la distancia. La institución queda atada al ritmo de mantenimiento de proyectos externos sobre los que no decide, con módulos en dos lenguajes y cuatro cadenas de dependencias distintas.
 
 **Adaptar por configuración.** Usar los módulos tal como están y construir alrededor la capa que falta. Evita el costo del fork, y choca con un límite concreto: buena parte de lo que hacía falta no es configurable. La revocación no está implementada, de modo que no hay parámetro que la habilite. La persistencia no existe. La integración entre módulos pasa por directorios compartidos, que no es una interfaz sobre la que se pueda construir un servicio.
 

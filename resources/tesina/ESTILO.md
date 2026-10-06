@@ -81,7 +81,7 @@ Se fija de entrada y no se alterna. Alternar sinónimos, que en literatura es vi
 | cola de mensajes | *queue*, broker |
 | canonicalización | normalización |
 | red de anclaje | blockchain, a secas |
-| aguas arriba | *upstream*, salvo en nombres propios de repositorios |
+| upstream | *aguas arriba* — se usa la palabra en inglés, que es también la que usa la propuesta |
 
 Los nombres de identificadores, campos, tipos y archivos van en monoespaciado y **en su idioma original, sin traducir**: `credentialStatus`, `EcdsaSecp256k1Signature2019`, `unq-cert-issuer`. Traducirlos los vuelve imposibles de buscar en el código.
 

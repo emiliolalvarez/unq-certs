@@ -38,11 +38,11 @@ El del verificador fue el más costoso, y por la razón que el capítulo 16 conv
 
 Las correcciones se aplicaron **dentro de la construcción de cada imagen**, como transformaciones sobre el código de los repositorios fijados. La decisión merece justificarse, porque no es la obvia: lo habitual sería bifurcar los repositorios y corregirlos ahí.
 
-Aplicarlas en la construcción mantiene visible qué se cambió y por qué, ya que cada parche es una línea con su propósito a la vista; evita sostener bifurcaciones de cuatro repositorios ajenos; y deja el conjunto reproducible, ya que quien construya las imágenes obtiene exactamente el mismo resultado. El costo es que los parches son frágiles frente a un cambio aguas arriba —dependen de la forma del código, no de su significado—, y por eso solo son viables con los repositorios fijados a un commit determinado, como el capítulo anterior explica.
+Aplicarlas en la construcción mantiene visible qué se cambió y por qué, ya que cada parche es una línea con su propósito a la vista; evita sostener bifurcaciones de cuatro repositorios ajenos; y deja el conjunto reproducible, ya que quien construya las imágenes obtiene exactamente el mismo resultado. El costo es que los parches son frágiles frente a un cambio upstream —dependen de la forma del código, no de su significado—, y por eso solo son viables con los repositorios fijados a un commit determinado, como el capítulo anterior explica.
 
 ## La contribución al proyecto de origen
 
-Un parche local resuelve el problema de quien lo escribe. El mismo parche propuesto aguas arriba lo resuelve para cualquiera que se encuentre con él, y deja de ser una carga de mantenimiento propia. La propuesta declara esa diferencia entre los objetivos de la primera fase: resolver las incompatibilidades **«contribuyendo los parches al proyecto upstream mediante Pull Request»**, y enumera entre los entregables «Pull Request de compatibilidad enviado al proyecto upstream».
+Un parche local resuelve el problema de quien lo escribe. El mismo parche propuesto upstream lo resuelve para cualquiera que se encuentre con él, y deja de ser una carga de mantenimiento propia. La propuesta declara esa diferencia entre los objetivos de la primera fase: resolver las incompatibilidades **«contribuyendo los parches al proyecto upstream mediante Pull Request»**, y enumera entre los entregables «Pull Request de compatibilidad enviado al proyecto upstream».
 
 **El objetivo se cumplió.** Las correcciones de compatibilidad del emisor se propusieron al repositorio original y **fueron incorporadas** [@pr-cert-issuer-354]: la propuesta se abrió el 5 de abril de 2026 y un mantenedor del proyecto la integró el 13 del mismo mes.
 
