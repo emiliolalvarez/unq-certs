@@ -20,7 +20,7 @@ Las reglas de la máquina virtual cambiaron varias veces, y esos cambios se apli
 
 **Una modificación de 2025** introdujo un **piso** para las transacciones que llevan muchos datos y poca computación [@eip7623]. La motivación fue desalentar el uso de la red principal como capa de almacenamiento barato. El piso se calcula sobre una medida que cuenta cada byte no nulo como cuatro unidades, y se cobra cuando supera al precio estándar.
 
-Una transacción de anclaje cae de lleno en el caso que la última modificación encarece: **es datos puros y computación nula**. Paga el piso, no el precio estándar.
+Una transacción de anclaje se ve afectada íntegramente por esa última modificación: **es datos puros y computación nula**. Paga el piso, no el precio estándar.
 
 La consecuencia es que dos redes en niveles distintos cobran distinto por la misma transacción, y que la diferencia se puede descomponer aritméticamente hasta identificar en qué nivel está cada una. Es lo que hace la comparación de la Parte III.
 
