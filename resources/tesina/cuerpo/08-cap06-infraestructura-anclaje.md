@@ -48,6 +48,6 @@ Se dice con frecuencia que las transacciones de BFA son gratuitas. **No lo son.*
 
 Lo que ocurre es distinto y es mejor: **la red aprovisiona el gas a las entidades registradas**. La magnitud relevante para la institución no es el precio de la transacción sino su **costo de adquisición**, y ese sí es nulo: la Universidad no tiene que comprar ni custodiar criptomoneda para emitir credenciales.
 
-La distinción no es un tecnicismo. Decir que no hay costo oculta el mecanismo del que depende la ventaja, y un mecanismo que se desconoce no se puede evaluar, ni exigir, ni reclamar cuando falla.
+La distinción no es un tecnicismo. Decir que no hay costo esconde el mecanismo real, y lo que no se conoce no se puede evaluar, ni exigir, ni reclamar cuando falla.
 
 Para una institución pública, que el acceso al gas sea un trámite administrativo con su contraparte institucional, y no una compra en un mercado, es probablemente la diferencia más importante entre las dos opciones. No es una ventaja técnica sino de encaje institucional, y de esas depende que un sistema llegue a usarse.
