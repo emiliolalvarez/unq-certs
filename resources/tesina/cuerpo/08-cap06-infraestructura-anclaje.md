@@ -12,7 +12,7 @@ Ni el tamaño del dato ni el costo de la transacción dependen de cuántos certi
 
 ## Los niveles de reglas
 
-Las reglas de la máquina virtual cambiaron varias veces, y esos cambios se aplican por red y en distintos momentos. Tres de ellos importan para este trabajo, y los tres tocan exactamente el precio de los datos.
+Las reglas de la máquina virtual cambiaron varias veces, y esos cambios se aplican por red y en distintos momentos. Tres de ellos importan para este trabajo, y afectan directamente al precio de los datos.
 
 **Originalmente**, cada byte de datos distinto de cero costaba sesenta y ocho unidades, y cada byte nulo, cuatro. La asimetría premiaba los datos comprimibles.
 
