@@ -33,7 +33,7 @@ Conviene señalar que este tramo del trabajo no partió de cero. Continuaba una 
 
 El obstáculo principal no fue conceptual sino de dependencias, y es el que el capítulo siguiente trata en detalle: los módulos no funcionaban sobre versiones actuales de las bibliotecas que usan. El desarrollo de cada uno sigue su propio ritmo, y ese ritmo no está sincronizado con el de sus dependencias.
 
-Hubo, además, una lección de método que conviene contar porque se aprendió por las malas. Dockerizar los módulos sobre versiones actuales de Python y sus dependencias expuso incompatibilidades en el código de esos módulos, y las primeras correcciones —mucho antes de enviar ningún parche upstream— se aplicaban durante la construcción de cada imagen: se clonaba el repositorio sobre su rama principal y se le aplicaba una transformación sencilla sobre el código, como un reemplazo con `sed`.
+Hubo, además, un inconveniente detectado en una etapa temprana, que conviene contar porque se aprendió por las malas. Dockerizar los módulos sobre versiones actuales de Python y sus dependencias expuso incompatibilidades en el código de esos módulos, y las primeras correcciones —mucho antes de enviar ningún parche upstream— se aplicaban durante la construcción de cada imagen: se clonaba el repositorio sobre su rama principal y se le aplicaba una transformación sencilla sobre el código, como un reemplazo con `sed`.
 
 Ese parche apuntaba a un texto exacto en un archivo exacto de la rama principal. **Si alguien más modificaba ese mismo archivo, el parche dejaba de encontrar lo que esperaba y se rompía**, sin que nadie de este lado hubiera cambiado nada.
 
