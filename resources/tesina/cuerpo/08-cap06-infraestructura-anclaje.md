@@ -8,9 +8,7 @@ Las redes compatibles con la máquina virtual de Ethereum cobran cada operación
 
 La transacción de anclaje no hace más que registrarse: es un envío a sí mismo, de valor cero, cuyo único contenido útil son los treinta y dos bytes de la raíz de Merkle. No ejecuta contratos ni modifica ningún otro estado. **Casi todo lo que paga es el costo de base**, y el resto es el precio de esos treinta y dos bytes.
 
-De ahí se sigue lo que el capítulo 4 anticipó: como el tamaño del dato no depende de cuántos certificados componen el lote, el costo tampoco.
-
-Y se sigue algo menos evidente. El costo de base es el mismo en todas las redes, así que **el precio de los bytes de datos es la única parte del costo que varía entre una y otra**. Medir el gas de esta transacción es, por lo tanto, una forma de averiguar qué reglas aplica una red.
+Ni el tamaño del dato ni el costo de la transacción dependen de cuántos certificados componen el lote. El costo de base es el mismo en todas las redes, así que **el precio de los bytes de datos es la única parte del costo que varía entre una y otra**. Medir el gas de esta transacción es, por lo tanto, una forma de averiguar qué reglas aplica una red.
 
 ## Los niveles de reglas
 
