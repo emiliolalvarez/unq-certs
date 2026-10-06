@@ -28,7 +28,7 @@ La consecuencia es que dos redes en niveles distintos —anterior a Istanbul, en
 
 Una red pública es abierta: cualquiera participa, cualquiera envía transacciones, y quien las envía **compite por ser incluido**. Esa competencia se resuelve por precio, y de ella surgen dos propiedades. El costo unitario fluctúa con la demanda. Y, más importante para este caso de uso, **el tiempo hasta la inclusión es variable**, porque depende de con quién se compita en ese momento.
 
-Las redes de prueba replican el funcionamiento de la principal con unidades sin valor de mercado, para poder desarrollar sin gastar. Eso las hace imprescindibles para un trabajo como este y a la vez **limita el valor probatorio de lo que se ancle en ellas**: nada garantiza su permanencia, y varias han sido discontinuadas. Una credencial anclada en una red de prueba tiene valor demostrativo, no institucional.
+Las redes de prueba replican el funcionamiento de la red principal con unidades sin valor de mercado, para poder desarrollar sin gastar. Eso las hace imprescindibles para un trabajo como este y a la vez **limita el valor probatorio de lo que se ancle en ellas**: nada garantiza su permanencia, y varias han sido discontinuadas. Una credencial anclada en una red de prueba tiene valor demostrativo, no institucional.
 
 ## Blockchain Federal Argentina
 
