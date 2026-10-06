@@ -1,6 +1,6 @@
 # Infraestructura de anclaje: Ethereum y Blockchain Federal Argentina
 
-Los capítulos anteriores trataron la red de anclaje como una caja: un lugar donde se escribe un valor y del que puede leerse después. Este capítulo la abre, porque elegir **cuál** red condiciona el costo, la previsibilidad y hasta quién puede verificar. Es el marco conceptual de la comparación que la Parte III somete a medición.
+Los capítulos anteriores tratan a la red de anclaje como una caja negra: un lugar donde se escribe un valor y del que puede leerse después. Este capítulo profundiza en por qué elegir una red en particular condiciona el costo, la previsibilidad y hasta el proceso de verificación.
 
 ## Qué se paga al anclar
 
