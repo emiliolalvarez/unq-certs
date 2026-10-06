@@ -6,7 +6,7 @@ Los capítulos anteriores tratan a la red de anclaje como una caja negra: un lug
 
 Las redes compatibles con la máquina virtual de Ethereum cobran cada operación en una unidad de trabajo computacional. Una transacción paga un costo de base de veintiún mil unidades por el solo hecho de existir, más el costo de lo que haga y de los datos que lleve.
 
-La transacción de anclaje no hace nada: es un envío a sí mismo, de valor cero, cuyo único contenido útil son los treinta y dos bytes de la raíz de Merkle. No ejecuta contratos ni modifica estado más allá de registrarse. **Casi todo lo que paga es el costo de base**, y el resto es el precio de esos treinta y dos bytes.
+La transacción de anclaje no hace más que registrarse: es un envío a sí mismo, de valor cero, cuyo único contenido útil son los treinta y dos bytes de la raíz de Merkle. No ejecuta contratos ni modifica ningún otro estado. **Casi todo lo que paga es el costo de base**, y el resto es el precio de esos treinta y dos bytes.
 
 De ahí se sigue lo que el capítulo 4 anticipó: como el tamaño del dato no depende de cuántos certificados componen el lote, el costo tampoco.
 
