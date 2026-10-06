@@ -22,7 +22,7 @@ Las reglas de la máquina virtual cambiaron varias veces, y esos cambios se apli
 
 Una transacción de anclaje se ve afectada íntegramente por esa última modificación: **es datos puros y computación nula**. Paga el piso, no el precio estándar.
 
-La consecuencia es que dos redes en niveles distintos tienen costos distintos por la misma transacción.
+La consecuencia es que dos redes en niveles distintos —anterior a Istanbul, entre Istanbul y Pectra con EIP-2028, o con el piso de EIP-7623— tienen costos distintos por la misma transacción.
 
 ## Redes públicas y redes de prueba
 
