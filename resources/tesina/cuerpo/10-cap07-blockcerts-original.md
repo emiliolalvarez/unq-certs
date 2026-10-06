@@ -1,6 +1,6 @@
 # El ecosistema Blockcerts original: puesta en marcha y containerización
 
-Esta parte empieza donde empezó el trabajo: no escribiendo código propio, sino poniendo a funcionar el ajeno. La primera pregunta de desarrollo de la propuesta lo plantea así:
+Esta parte inicia donde empezó el trabajo: no escribiendo código propio, sino poniendo a funcionar el ajeno. La primera pregunta de desarrollo de la propuesta lo plantea así:
 
 > ¿Es posible poner en funcionamiento el ecosistema Blockcerts original sobre versiones actuales de sus dependencias, y completar con él un flujo íntegro de generación, emisión y verificación de una credencial académica?
 
