@@ -1,6 +1,6 @@
 # Incompatibilidades encontradas y contribución al proyecto de origen
 
-El capítulo anterior estableció que el ecosistema original funciona, pero no sobre versiones actuales de sus dependencias. Este documenta qué había que corregir, cómo se corrigió, y qué se hizo con esas correcciones —que es la parte que distingue un parche local de una contribución—.
+El capítulo anterior estableció que el ecosistema original funciona, pero no sobre versiones actuales de sus dependencias. Se documentó qué había que corregir, cómo se corrigió, y qué se hizo con esas correcciones —que es la parte que distingue un parche local de una contribución—.
 
 ## Las incompatibilidades
 
