@@ -10,7 +10,7 @@ Se concentran en dos módulos y tienen dos orígenes distintos.
 
 El emisor usa una biblioteca de Python para hablar con la red Ethereum, y esa biblioteca cambió su interfaz en una versión mayor. Los cambios son mecánicos, están documentados por sus autores, y rompen todo lo escrito contra la interfaz anterior.
 
-Hubo dos clases. La primera es un **renombramiento sistemático**: los métodos pasaron de una convención de nomenclatura a otra. El envío de una transacción firmada y la consulta del contador de transacciones de una cuenta son los dos que el emisor usa, y ambos cambiaron de nombre.
+Hubo dos tipos de correcciones. La primera es un **renombramiento sistemático**: los métodos pasaron de una convención de nomenclatura a otra. El envío de una transacción firmada y la consulta del contador de transacciones de una cuenta son los dos que el emisor usa, y ambos cambiaron de nombre.
 
 La segunda es más sutil y no se resuelve renombrando. El objeto que representa una transacción firmada **dejó de comportarse como un diccionario y pasó a exponer atributos**, de modo que el código que accedía a la transacción cruda por clave dejó de funcionar. Y el envío pasó a exigir un tipo específico para los datos binarios en lugar de aceptar los que recibía antes, lo que obligó a agregar una conversión —y su importación correspondiente—.
 
