@@ -20,7 +20,7 @@ Es un detalle menor que ilustra bien la naturaleza del problema: **cuando una bi
 
 En el verificador, de otro lenguaje, hubo dos obstáculos de naturaleza distinta.
 
-Uno es de empaquetado: la configuración de construcción prefería las implementaciones internas del entorno de servidor por sobre las equivalentes para navegador, y el resultado no funcionaba en el destino previsto. Se corrige invirtiendo esa preferencia.
+Uno es de empaquetado. Una de las dependencias del verificador usa el módulo `buffer`, que existe en Node.js pero no en el navegador. El empaquetador (Rollup) tenía activada la opción que prefiere los módulos nativos de Node por sobre sus equivalentes para navegador, así que en vez de incluir una versión compatible lo dejaba sin resolver: el resultado se construía sin errores, pero fallaba al ejecutarse en un navegador real. La corrección fue instalar el paquete que provee esa misma funcionalidad para navegador y desactivar esa preferencia, para que el empaquetador lo incluya.
 
 El otro no es un defecto sino **una ausencia**, y es la que el capítulo 16 vuelve a encontrar años después. Para consultar la red hace falta declarar un explorador y su clave de acceso, y **no hay una manera prevista de configurarlos**: la única vía es editar la página de demostración que el proyecto incluye. Sin esa configuración, el verificador intenta resolver la transacción en la red principal aunque el certificado esté anclado en una red de prueba, y falla sin explicar por qué.
 
