@@ -30,7 +30,7 @@ El capítulo 16 documenta la forma actual de esa misma carencia: la biblioteca n
 
 Vale registrar cómo se aislaron, porque el método importa más que la lista.
 
-Los fallos de la biblioteca de Python se manifiestan como errores de atributo inexistente en el momento de ejecutarse, lo que los hace inmediatos de localizar y triviales de atribuir: la guía de migración de la propia biblioteca los enumera. El del tipo binario fue distinto, porque no aparecía como un nombre que falta sino como un fallo en el envío, y exigió leer el código de la biblioteca en lugar de su documentación.
+Los fallos de la biblioteca de Python se manifiestan como errores de atributo inexistente en el momento de ejecutarse, lo que los hace inmediatos de localizar y triviales de atribuir: la guía de migración de la propia biblioteca los enumera. El defecto del tipo de dato binario exigido por el envío fue distinto, porque no aparecía como un nombre que falta sino como una falla al ejecutarlo, y exigió leer el código de la biblioteca en lugar de su documentación.
 
 El del verificador fue el más costoso, y por la razón que el capítulo 16 convierte en tesis: **el síntoma señalaba al lugar equivocado**. Un certificado correctamente anclado en una red de prueba era informado como no verificable, lo cual sugiere un problema con el certificado. No lo había: el certificado estaba bien y la consulta se dirigía a otra red.
 
