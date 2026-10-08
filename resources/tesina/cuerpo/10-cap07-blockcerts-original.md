@@ -4,7 +4,7 @@ Esta segunda parte inicia donde empezó todo el trabajo: no escribiendo código 
 
 > ¿Es posible poner en funcionamiento el ecosistema Blockcerts original sobre versiones actuales de sus dependencias, y completar con él un flujo íntegro de generación, emisión y verificación de una credencial académica?
 
-La puesta en marcha de la suite de herramientas originales de Blockcerts como primera medida es una decisión metodológica, no una casualidad. Entender un estándar desde su especificación deja fuera todo lo que la especificación no dice y la implementación de referencia sí decide —y es mucho—. Reimplementar antes de haber ejecutado el original habría sido reimplementar un documento, no un sistema.
+La puesta en marcha de la suite de herramientas originales de Blockcerts como primera medida es una decisión metodológica y no una casualidad. Entender un estándar desde su especificación deja fuera todo lo que la especificación no dice y la implementación de referencia sí decide —y es mucho—. Reimplementar antes de haber ejecutado el original habría sido reimplementar un documento, no un sistema.
 
 ## Los componentes
 
