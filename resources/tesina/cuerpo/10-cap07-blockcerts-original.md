@@ -37,7 +37,7 @@ Hubo, además, un inconveniente detectado en una etapa temprana, sobre el cual s
 
 Ese parche apuntaba a un texto exacto en un archivo exacto de la rama principal. **Si alguien más modificaba ese mismo archivo, el parche dejaba de encontrar lo que esperaba y se rompía**, sin que nadie de este lado hubiera cambiado nada.
 
-La corrección fue **fijar cada repositorio a un commit determinado**, de modo que el entorno quedara congelado y reproducible, y los parches tuvieran un blanco estable sobre el cual aplicarse. Es una práctica elemental, y la razón por la que vale mencionarla es que el trabajo la adoptó después de necesitarla, no antes.
+La corrección fue **fijar cada repositorio a un commit determinado**, de modo que el entorno quedara congelado y reproducible, y los parches tuvieran un blanco estable sobre el cual aplicarse.
 
 ## Containerización
 
