@@ -46,7 +46,7 @@ Tres rasgos la distinguen de una red pública abierta para lo que aquí interesa
 
 Se dice con frecuencia que las transacciones de BFA son gratuitas. **No lo son.** Al ser una red compatible con la máquina virtual de Ethereum, consume gas exactamente igual que cualquier otra, el recibo de cada transacción lo registra, y una cuenta sin saldo no puede operar.
 
-Lo que ocurre es distinto y es mejor: **la red aprovisiona el gas a las entidades registradas**. La magnitud relevante para la institución no es el precio de la transacción sino su **costo de adquisición**, y ese sí es nulo: la Universidad no tiene que comprar ni custodiar criptomoneda para emitir credenciales.
+Lo que ocurre aquí es distinto y posiblemente mejor: **la red aprovisiona el gas a las entidades registradas**. La magnitud relevante para la institución no es el precio de la transacción sino su **costo de adquisición**, y ese sí es nulo: la Universidad no tiene que comprar ni custodiar criptomoneda para emitir credenciales.
 
 La distinción no es un tecnicismo. Decir que no hay costo esconde el mecanismo real, y lo que no se conoce no se puede evaluar, ni exigir, ni reclamar cuando falla.
 
