@@ -14,7 +14,7 @@ Hubo dos tipos de correcciones. La primera es un **renombramiento sistemático**
 
 La segunda es más sutil y no se resuelve renombrando. El objeto que representa una transacción firmada **dejó de comportarse como un diccionario y pasó a exponer atributos**, de modo que el código que accedía a la transacción cruda por clave dejó de funcionar. Y el envío pasó a exigir un tipo específico para los datos binarios en lugar de aceptar los que recibía antes, lo que obligó a agregar una conversión —y su importación correspondiente—.
 
-Es un detalle menor que ilustra bien la naturaleza del problema: **un cambio de interfaz que se anuncia como un renombramiento suele traer, además, cambios de contrato que no se ven en la lista de renombramientos.**
+Es un detalle menor que ilustra bien la naturaleza del problema: **cuando una biblioteca anuncia un renombramiento, no hay que asumir que esos son los únicos cambios.** Un cambio de interfaz presentado como un simple renombramiento puede traer, además, cambios de contrato que no figuran en ninguna lista de renombramientos.
 
 ### El empaquetado y la configuración del verificador
 
