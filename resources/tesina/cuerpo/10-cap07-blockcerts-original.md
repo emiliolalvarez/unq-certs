@@ -55,6 +55,6 @@ La primera pregunta de desarrollo cuestionaba si era posible poner en funcionami
 
 La primera es que llegar ahí exigió parches, y que sin ellos el ecosistema no funciona sobre versiones actuales de sus dependencias.
 
-La segunda es más interesante y reaparece mucho más adelante. Al configurar `did:web` se observó que **la verificación no resolvía completamente la clave pública desde el documento DID**, y que el flujo terminaba dependiendo de un campo del perfil del emisor que no forma parte del esquema estándar de ese documento. En su momento quedó anotada como una limitación del verificador ajeno y como trabajo futuro.
+La segunda es más interesante y reaparece mucho más adelante. Al configurar `did:web` se observó que **la verificación no resolvía completamente la clave pública desde el documento DID**, y que el flujo terminaba dependiendo de un campo del perfil del emisor que no forma parte del esquema estándar de ese documento. En su momento quedó anotada como una limitación del verificador de Blockcerts y como trabajo de corrección futuro.
 
 Vale la pena detenerse en lo que ocurrió después con esa observación, porque es un ejemplo de algo que la Parte III convierte en argumento. La misma dependencia reapareció casi un año más tarde, invertida: el sistema propio, que obtiene la clave del documento DID y nunca consulta ese campo, lo omitió de su perfil por considerarlo redundante. Esa omisión produjo un defecto de interoperabilidad con el verificador original de Blockcerts, que sí depende de ese valor.
