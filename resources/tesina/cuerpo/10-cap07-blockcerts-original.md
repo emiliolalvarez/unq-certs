@@ -23,7 +23,7 @@ El ecosistema se compone de módulos independientes, mantenidos por separado [@b
 <tbl-modulos-upstream>
 ```
 
-La comunicación entre los dos primeros ocurre por el sistema de archivos: uno escribe credenciales sin firmar en un directorio y el otro las lee de ahí. Es suficiente para una herramienta de línea de comandos, y es una de las razones por las que el conjunto no constituye un sistema.
+La comunicación entre los dos primeros ocurre por el sistema de archivos: uno escribe credenciales sin firmar en un directorio y el otro las lee de ahí. Este mecanismo es suficiente para una herramienta de línea de comandos, pero por sí solo no alcanza para que este conjunto de herramientas constituya un sistema.
 
 A esos cuatro se sumó después un quinto, un **resolvedor de identidad**, cuando se configuró `did:web` como método de verificación. No forma parte del ecosistema Blockcerts, pero fue necesario para que la verificación pudiera resolver la identidad del emisor.
 
