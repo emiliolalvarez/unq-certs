@@ -25,7 +25,7 @@ El ecosistema se compone de módulos independientes, mantenidos por separado [@b
 
 La comunicación entre los dos primeros ocurre por el sistema de archivos: uno escribe credenciales sin firmar en un directorio y el otro las lee de ahí. Este mecanismo es suficiente para una herramienta de línea de comandos, pero por sí solo no alcanza para que el conjunto de herramientas constituya un sistema.
 
-A esos cuatro módulos iniciales se sumó luego un quinto, un «resolvedor» de identidad, cuando se configuró **`did:web`** como método de verificación. No forma parte del ecosistema Blockcerts, pero fue necesario para que la verificación pudiera resolver la identidad del emisor.
+A esos cuatro módulos iniciales se sumó luego un quinto, un «resolvedor» de identidad, cuando se configuró **`did:web`** como método de verificación. Este último módulo no forma parte del ecosistema Blockcerts, pero fue necesario para que la verificación pudiera resolver la identidad del emisor utilizando uno de los mecanismos más estandarizados de la actualidad.
 
 Conviene señalar que este tramo del trabajo no partió de cero. Continuaba una implementación iniciada por personal de la propia Universidad, y su objetivo era consolidarla hasta obtener un flujo completo.
 
