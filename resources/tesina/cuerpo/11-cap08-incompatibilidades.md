@@ -24,7 +24,7 @@ Uno es de empaquetado. Una de las dependencias del verificador usa el módulo `b
 
 El otro no es un defecto sino **una ausencia**, una funcionalidad no soportada. Para consultar la red hace falta declarar un explorador y su clave de acceso, y **no hay una manera prevista de configurarlos**: la única vía es editar la página de demostración que el proyecto incluye. Sin esa configuración, el verificador intenta resolver la transacción en la red principal aunque el certificado esté anclado en una red de prueba, y falla sin explicar por qué.
 
-El capítulo 16 documenta la forma actual de esa misma carencia: la biblioteca no puede enviar cabeceras personalizadas al consultar un nodo, de modo que no puede consultar ninguno que exija autenticación. **Es la misma ausencia —la consulta a la red no es configurable de forma prevista— manifestada dos veces con un año de distancia.**
+El capítulo 16 documenta la forma actual de esa misma carencia: la biblioteca no puede enviar cabeceras personalizadas al consultar un nodo, de modo que no puede consultar ninguno que exija autenticación.
 
 ## El diagnóstico
 
