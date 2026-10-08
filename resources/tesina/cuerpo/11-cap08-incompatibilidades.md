@@ -34,7 +34,7 @@ Los fallos de la biblioteca de Python se manifiestan como errores de atributo in
 
 El fallo del envío de la transacción firmada fue distinto de localizar. El método de envío había empezado a exigir que la transacción viniera envuelta en un tipo específico (`HexBytes`) en lugar de aceptarla tal cual, y al no cumplirse eso no aparecía ningún nombre de atributo faltante: aparecía como una falla genérica al ejecutar el envío, sin más detalle. Encontrar la causa exigió leer el código de la biblioteca en lugar de su documentación.
 
-El del verificador fue el más costoso. **El síntoma señalaba al lugar equivocado**. Un certificado correctamente anclado en una red de prueba era informado como no verificable, lo cual sugiere un problema con el certificado. No lo había: el certificado estaba bien y la consulta se dirigía a otra red.
+El fallo del verificador fue el más costoso. **El síntoma señalaba al lugar equivocado**. Un certificado correctamente anclado en una red de prueba era informado como no verificable, lo cual sugiere un problema con el certificado. No lo había: el certificado estaba bien y la consulta se dirigía a otra red.
 
 ## Los parches
 
