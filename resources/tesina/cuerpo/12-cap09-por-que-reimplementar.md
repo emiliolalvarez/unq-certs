@@ -1,10 +1,10 @@
 # Análisis crítico: por qué reimplementar
 
-Este capítulo es la bisagra de la parte. Los dos anteriores describieron la puesta en marcha del ecosistema original y las incompatibilidades que hubo que resolver para completar con él un flujo de extremo a extremo. La pregunta que sigue es la que la propuesta formuló como segunda pregunta de desarrollo:
+Este capítulo es la bisagra de esta segunda parte. Los capítulos anteriores describieron la puesta en marcha del ecosistema original y las incompatibilidades que hubo que resolver para completar un flujo de extremo a extremo. La pregunta que sigue es la que la propuesta formuló como segunda pregunta de desarrollo:
 
 > Una vez comprendido el estándar en profundidad, ¿resulta más sostenible para la Universidad mantener un conjunto de módulos de terceros parcheados, o desarrollar una implementación propia que respete el mismo estándar?
 
-Si el argumento de este capítulo no se sostiene, lo que sigue es un fork con funcionalidad agregada, no un desarrollo. Conviene entonces exponerlo con su costo, y no solo con sus razones.
+Si el argumento de este capítulo no se sostiene, lo que sigue es un fork con funcionalidad agregada, no un desarrollo de un sistema completo. Conviene entonces exponer este argumento junto con su costo, y no solo con sus razones.
 
 ## Qué no da el ecosistema original
 
