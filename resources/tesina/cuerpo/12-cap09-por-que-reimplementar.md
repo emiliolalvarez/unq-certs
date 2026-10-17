@@ -64,7 +64,7 @@ Se conserva **el formato del documento**, íntegramente: la estructura, el vocab
 
 Se conserva **el protocolo de verificación**: la misma secuencia de comprobaciones, los mismos criterios, la misma manera de resolver la identidad del emisor.
 
-Se conserva, sobre todo, **lo aprendido de la implementación de referencia**. El orden de este trabajo no es casual: primero se puso en funcionamiento el ecosistema original y se completó con él un flujo íntegro, y recién después se reimplementó. Entender el estándar desde su implementación de referencia —incluidas sus decisiones no documentadas, que son muchas— fue lo que hizo posible reimplementarlo.
+Se conserva, sobre todo, **lo aprendido de la implementación de referencia**. El orden de este trabajo no es casual: primero se puso en funcionamiento el ecosistema original y se completó con él un flujo íntegro, y recién después se reimplementó. Entender el estándar desde su implementación de referencia —incluidas decisiones que no están en ninguna especificación y que solo se revelan al ejecutarla, como la dependencia de un campo no estándar del perfil del emisor (capítulo 7) o el tipo de dato exigido para enviar una transacción firmada (capítulo 8)— fue lo que hizo posible reimplementarlo.
 
 Lo que **no** se conserva es el código, y con él se dejan las dependencias, las incompatibilidades y el ritmo de mantenimiento ajenos.
 
