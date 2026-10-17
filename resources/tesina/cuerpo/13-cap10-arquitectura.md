@@ -4,7 +4,7 @@ El capítulo 9 justificó reimplementar. Este describe qué se construyó, y rep
 
 ## Vista general
 
-El sistema son siete servicios, más dos componentes de infraestructura que no son propios.
+El sistema son siete servicios, más dos componentes de infraestructura que no son propios: una base de datos (MySQL) y una cola de mensajes (RabbitMQ).
 
 ![Los siete servicios, el perímetro de red y las dependencias de estado. El detalle de rutas está en el anexo A.](figuras/arquitectura-servicios.svg){width=100%}
 
