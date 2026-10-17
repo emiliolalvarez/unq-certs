@@ -40,7 +40,7 @@ La decisión de descomponer el sistema no respondió, por lo tanto, a necesidade
 <tbl-servicios>
 ```
 
-Que solo el primero esté expuesto no es un detalle de despliegue: es la propiedad que hace que la superficie de ataque del sistema sea la de un servidor web con una configuración de proxy, y no la suma de siete servicios.
+Que únicamente el primer componente esté expuesto públicamente no es una simple decisión de despliegue, sino una propiedad fundamental de la arquitectura de seguridad. Esta disposición permite concentrar los puntos de acceso externos en un único servidor web, que actúa como proxy inverso, en lugar de exponer directamente los siete servicios que integran el sistema. De este modo, se reduce la superficie de ataque y se centraliza el control del tráfico entrante.
 
 ## Comunicación
 
