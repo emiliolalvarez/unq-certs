@@ -6,19 +6,19 @@ Este capítulo es la bisagra de esta segunda parte. Los capítulos anteriores de
 
 Si el argumento de este capítulo no se sostiene, lo que sigue es un fork con funcionalidad agregada, no un desarrollo de un sistema completo. Conviene entonces exponer este argumento junto con su costo, y no solo con sus razones.
 
-## Qué no da el ecosistema original
+## Qué no ofrece el ecosistema original
 
-El punto de partida no es una crítica al ecosistema Blockcerts, que hace bien lo que se propone hacer. Es una constatación sobre la distancia entre **una implementación de referencia** y **un sistema en operación**, que son cosas distintas y no se juzgan con el mismo criterio.
+El punto de partida no es una crítica al ecosistema Blockcerts, cuya funcionalidad cumple lo que se propone hacer. Hay una distinción de fondo: **una implementación de referencia** y **un sistema en operación** responden a objetivos diferentes y, por lo tanto, deben evaluarse con criterios distintos.
 
-El ecosistema está compuesto por módulos independientes: uno genera credenciales sin firmar a partir de una plantilla y un listado, otro construye el árbol, ancla y firma, y un tercero verifica en una interfaz web. Cada uno resuelve su parte correctamente. Lo que no existe entre ellos es **un sistema**.
+El ecosistema está compuesto por módulos independientes: uno genera credenciales sin firmar a partir de una plantilla y un listado, otro construye el árbol de Merkle, ancla y firma, y un tercero verifica en una interfaz web. Cada uno resuelve su parte correctamente. Lo que no existe entre ellos es **un sistema**.
 
-**No hay integración.** Cada módulo tiene sus propias dependencias, su propia configuración y sus propios requisitos de entorno. El capítulo 7 documenta lo que costó hacerlos convivir, y el 8, las incompatibilidades que hubo que corregir para que funcionaran sobre versiones actuales de sus dependencias. La comunicación entre módulos ocurre por directorios compartidos, que es suficiente para una demostración y no para un servicio.
+**No hay integración.** Cada módulo tiene sus propias dependencias, su propia configuración y sus propios requisitos de entorno. El capítulo 7 documenta lo que costó hacerlos convivir, y el 8, las incompatibilidades que hubo que corregir para que funcionaran sobre versiones actuales de sus dependencias. La comunicación entre módulos ocurre por directorios compartidos, mecanismo suficiente para una demostración y no para la implementación de un servicio.
 
-**No hay capa de operación institucional.** No hay autenticación ni gestión de usuarios, no hay panel administrativo, no hay persistencia de lo emitido —el sistema no recuerda qué certificados existen— y no hay entrega al titular. Para una universidad, esa capa no es un accesorio: es casi todo lo que su personal administrativo va a tocar. El estándar y su implementación de referencia se ocupan del documento; la institución necesita ocuparse del trámite.
+**No hay capa de operación institucional.** No hay autenticación ni gestión de usuarios, no hay panel administrativo, no hay persistencia de lo emitido —el sistema no recuerda qué certificados existen— y no hay entrega del documento generado al titular. Para una universidad, esa capa no es un accesorio: es casi todo lo que su personal administrativo necesita administrar. El estándar y su implementación de referencia se ocupan del documento; la institución necesita ocuparse de todo el proceso que conlleva el trámite.
 
 **No hay implementación de la revocación.** Esta es la ausencia más significativa, y conviene decirla con precisión porque es fácil confundir dos cosas. El estándar **sí** especifica el mecanismo: el formato de la lista de estado, cómo el documento apunta a su posición, cómo se comprueba. Lo que no existe es **la implementación**: la asignación de posiciones, la persistencia del estado, la publicación y firma de la lista. El capítulo 16 confirma esta ausencia empíricamente —los seis certificados emitidos por la herramienta original no declaran estado de revocación en absoluto—.
 
-**El soporte de identidad descentralizada es parcial.** Ya durante la puesta en marcha se observó que la verificación no resolvía completamente la clave pública desde el documento DID, y que el flujo terminaba dependiendo de un campo del perfil del emisor. Conviene retener esta observación, porque el capítulo 16 la reencuentra desde el otro lado: lo que en la Fase 1 apareció como una limitación del verificador ajeno reapareció, años después, como un defecto propio de interoperabilidad.
+**El soporte de identidad descentralizada es parcial.** Durante la puesta en marcha se evidenció que la verificación no resolvía completamente la clave pública desde el documento DID, y que el flujo terminaba dependiendo de un campo del perfil del emisor (mecanismo no estándar). Conviene tener presente esta observación, ya que el capítulo 16 retomará el mismo problema desde otra perspectiva: lo que en la Fase 1 se identificó como una limitación de un verificador externo terminó manifestándose, tiempo después, como un problema de interoperabilidad en el sistema propio.
 
 ## Las alternativas
 
