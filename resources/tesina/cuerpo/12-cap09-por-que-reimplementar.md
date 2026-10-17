@@ -36,7 +36,7 @@ Elegí el tercer camino, y las razones fueron tres.
 
 **Control del ciclo de vida.** Una credencial académica tiene una vida útil que se mide en décadas. El sistema que la emite tiene que poder evolucionar, auditarse y adaptarse a los procesos administrativos de la institución durante ese plazo. Con módulos de terceros parcheados, cada una de esas tres capacidades depende de decisiones ajenas. Con una implementación propia, dependen de la Universidad.
 
-**Homogeneidad.** Un sistema en dos lenguajes, con cuatro cadenas de dependencias y sin interfaces entre módulos, es difícil de operar y más difícil de transferir. Que la institución pueda sostener el sistema después de este trabajo es una condición, no un deseo, y la homogeneidad es lo que la hace plausible.
+**Homogeneidad** —grado de uniformidad y coherencia de los componentes que integran el sistema—. Un sistema en dos lenguajes, con múltiples cadenas de dependencias y sin interfaces entre módulos, es difícil de operar y mucho más difícil de transferir. Que la institución pueda sostener el sistema después de este trabajo es una condición, no un deseo, y la homogeneidad es lo que la hace plausible.
 
 **El estándar es el contrato, no el código.** Este es el criterio que ordena a los otros dos, y merece enunciarse como decisión:
 
