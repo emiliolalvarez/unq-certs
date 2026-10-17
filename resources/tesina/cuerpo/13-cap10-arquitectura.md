@@ -12,13 +12,13 @@ El sistema son siete servicios, más dos componentes de infraestructura que no s
 <fig-arquitectura>
 ```
 
-La pregunta que una arquitectura así debe responder no es qué hace cada servicio sino **por qué son siete y no uno**. Un sistema monolítico habría sido más simple de desplegar y de operar, y para el volumen de una universidad habría alcanzado sobradamente.
+La principal pregunta que plantea esta arquitectura no es qué función cumple cada servicio, sino **qué justifica su separación en siete componentes independientes**. Una arquitectura monolítica habría simplificado tanto el despliegue como la operación y, considerando el volumen de transacciones previsto para una institución universitaria, habría ofrecido capacidad suficiente.
 
-La descomposición responde a tres criterios, y ninguno es el rendimiento.
+La decisión de descomponer el sistema no respondió, por lo tanto, a necesidades de rendimiento, sino a tres criterios arquitectónicos.
 
-**Separar lo que tiene ritmos distintos.** La emisión es un trabajo diferible que puede tardar segundos y depende de una red externa; la autenticación tiene que responder de inmediato; la verificación la ejercen terceros que no son la institución. Meterlos en un mismo proceso ata el destino de los tres al del más frágil.
+**Separación de procesos con diferentes requisitos operativos.** La emisión de credenciales es una tarea que puede ejecutarse de manera diferida, requiere varios segundos y depende de servicios externos. La autenticación, en cambio, exige respuestas inmediatas, mientras que la verificación es realizada por terceros ajenos a la institución. Separar estas responsabilidades permite gestionar sus tiempos de ejecución, dependencias y posibles fallas de manera independiente, evitando que un problema en uno de los procesos comprometa necesariamente el funcionamiento de los demás.
 
-**Separar lo que tiene superficies de exposición distintas.** El verificador atiende a cualquiera; el panel de emisión, solo a personal autorizado. Que sean componentes distintos permite que un compromiso del primero no alcance al segundo.
+**Separación de componentes con distintos niveles de exposición.** El servicio de verificación debe ser accesible públicamente, mientras que el panel de emisión está reservado al personal autorizado de la institución. Mantenerlos como componentes independientes permite establecer controles de acceso y mecanismos de protección específicos para cada uno, reduciendo la superficie de ataque y limitando las posibles consecuencias de un incidente de seguridad. Esta separación no garantiza por sí sola el aislamiento, pero facilita su implementación mediante límites de seguridad claramente definidos.
 
 **Separar lo que cambia por razones distintas.** La estructura del certificado cambia cuando cambia el estándar; el envío de correo, cuando cambia el proveedor; la operación, cuando cambia el procedimiento administrativo. Son tres fuentes de cambio independientes.
 
