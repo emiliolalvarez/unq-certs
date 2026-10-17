@@ -44,15 +44,17 @@ Elegí el tercer camino, y las razones fueron tres.
 
 El valor que la Universidad necesita preservar no es la implementación de referencia sino la **interoperabilidad**: que una credencial emitida hoy pueda verificarse mañana con herramientas que no sabemos cuáles serán. Eso lo garantiza el formato del documento y el protocolo de verificación, no compartir código. Y al revés: compartir código no garantiza interoperabilidad —el capítulo 16 muestra que se puede partir del mismo estándar y no interoperar—.
 
-## El costo de la decisión, y lo que se hizo con él
+## El costo de la decisión y cómo se abordó
 
-La objeción a este argumento es seria y hay que responderla: **si el estándar es el contrato, ¿quién verifica que el contrato se cumple?** Una implementación propia puede creer que respeta el formato y no hacerlo, y desde adentro no hay manera de notarlo.
+La decisión de desarrollar una implementación propia plantea una objeción fundamental: si el estándar constituye el contrato de interoperabilidad, ¿cómo se garantiza su cumplimiento? Una implementación puede ajustarse aparentemente a las especificaciones y, sin embargo, contener desviaciones que resulten imposibles de detectar mediante pruebas realizadas exclusivamente sobre el propio sistema.
 
-Esa objeción no es hipotética. Es exactamente lo que ocurrió, y el capítulo 16 lo documenta: al comenzar el experimento de interoperabilidad, la implementación **no era interoperable**, y cinco defectos lo impedían. Uno de ellos era una vulnerabilidad. Ninguno era visible desde adentro.
+Este riesgo no fue meramente teórico. Como se documenta en el capítulo 16, al iniciar el experimento de interoperabilidad se identificaron cinco defectos que impedían la comunicación correcta con una implementación externa. Uno de ellos, además, constituía una vulnerabilidad de seguridad. Ninguno de estos problemas había sido detectado durante las pruebas internas.
 
-De modo que la decisión de reimplementar trae consigo una obligación que el fork no tiene, y que conviene declarar como parte de la decisión y no como un hallazgo posterior: **quien reimplementa un estándar asume la carga de probar que lo cumple, contra una implementación que no escribió.** Ese es el sentido del experimento del capítulo 16, y es la razón por la que ocupa el lugar que ocupa en este trabajo.
+Esta experiencia pone de manifiesto una responsabilidad inherente a la decisión de reimplementar un estándar: no basta con producir resultados correctos dentro del propio entorno; es necesario demostrar que esos resultados son compatibles con implementaciones desarrolladas de manera independiente. A diferencia de la reutilización de una implementación de referencia, el desarrollo propio exige asumir explícitamente la validación del cumplimiento del estándar.
 
-Con esa prueba hecha, el argumento se sostiene. Sin ella, no se habría sostenido —y es honesto decir que durante buena parte del desarrollo no se sostenía, aunque nada lo delatara—.
+El experimento presentado en el capítulo 16 responde precisamente a esa necesidad. Su propósito no se limita a comprobar el funcionamiento del sistema, sino que busca aportar evidencia independiente de su interoperabilidad y, con ello, validar una de las premisas fundamentales de la decisión arquitectónica.
+
+Los resultados de esa validación permiten sostener la decisión adoptada, pero también reconocer sus limitaciones durante el proceso de desarrollo. Hasta la realización del experimento y la corrección de los defectos identificados, la interoperabilidad constituía una expectativa razonable, aunque todavía no demostrada. Esta distinción es importante: la ausencia de errores observables en las pruebas internas no equivalía a una garantía de cumplimiento del estándar.
 
 ## Qué se conserva del original
 
