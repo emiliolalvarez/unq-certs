@@ -28,7 +28,7 @@ A partir de ese diagnóstico, se planteaban tres alternativas viables, cada una 
 
 **Adaptar por configuración.** Usar los módulos tal como están y construir alrededor la capa que falta. Evita el costo del fork, y choca con un límite concreto: buena parte de lo que hacía falta no es configurable. La revocación no está implementada, de modo que no hay parámetro que la habilite. La persistencia no existe. La integración entre módulos pasa por directorios compartidos, que no es una interfaz sobre la que se pueda construir un servicio.
 
-**Reimplementar conservando el formato.** Escribir una implementación propia y homogénea que produzca y consuma exactamente los mismos documentos. Es el camino más largo, y el que carga con el riesgo evidente: **reimplementar un estándar es volver a cometer los errores que la implementación de referencia ya había cometido y corregido.**
+**Reimplementar conservando el formato.** Escribir una implementación propia y homogénea que produzca y consuma exactamente los mismos documentos. Es el camino más largo, y el que carga con el riesgo evidente: **reimplementar un estándar es exponerse a cometer nuevamente los errores que la implementación de referencia ya había cometido y corregido.**
 
 ## Los criterios
 
