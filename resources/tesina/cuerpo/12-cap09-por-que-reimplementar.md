@@ -22,7 +22,7 @@ El ecosistema está compuesto por módulos independientes: uno genera credencial
 
 ## Las alternativas
 
-Reconocido ese diagnóstico, había tres caminos, y los tres eran viables. Enunciarlos con su costo es lo que vuelve la decisión discutible en lugar de inevitable.
+A partir de ese diagnóstico, se planteaban tres alternativas viables, cada una con sus propios costos y compromisos. Explicitar esas opciones y sus consecuencias permite entender la decisión como el resultado de una evaluación razonada, y no como una conclusión inevitable.
 
 **Mantener forks parcheados.** Bifurcar cada módulo, aplicarle las correcciones necesarias y agregarle lo que falta. Es el camino más corto para llegar a algo que funcione, y tiene un costo que crece con el tiempo en lugar de disminuir: cada actualización upstream obliga a reconciliar, y cada parche local aumenta la distancia. La institución queda atada al ritmo de mantenimiento de proyectos externos sobre los que no decide, con módulos en dos lenguajes y cuatro cadenas de dependencias distintas.
 
