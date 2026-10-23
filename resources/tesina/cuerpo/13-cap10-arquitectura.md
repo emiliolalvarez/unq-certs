@@ -46,7 +46,7 @@ Que únicamente el primer componente esté expuesto públicamente no es una simp
 
 Los servicios se comunican de dos maneras, y la elección entre ellas sigue una regla simple: **HTTP donde hace falta una respuesta; cola de mensajes donde el trabajo es diferible.**
 
-La emisión es diferible por naturaleza. Quien solicita un lote de certificados no puede esperar a que una red produzca un bloque, y tampoco debería: si la red no responde, la solicitud no tiene por qué perderse. La generación publica los certificados sin firmar en una cola y el emisor los consume a su ritmo. Los mensajes que fallan van a una cola aparte en lugar de desaparecer, lo cual —como muestra el capítulo 17— resultó ser el lugar donde aparecieron los lotes de una campaña de medición que el sistema dio por fallidos sin serlo.
+La emisión es diferible por naturaleza. Quien solicita un lote de certificados no puede esperar a que una red produzca un bloque, y tampoco debería: si la red no responde, la solicitud no tiene por qué perderse. La generación publica los certificados sin firmar en una cola y el emisor los consume a su ritmo. Los mensajes que fallan van a una cola de fallidos en lugar de desaparecer, lo cual —como se muestra más adelante en este trabajo— resultó ser el lugar donde aparecieron los lotes de una campaña de medición que el sistema dio por fallidos sin serlo.
 
 La notificación al titular usa el mismo patrón por la misma razón: un servidor de correo que no responde no debe interrumpir una emisión.
 
