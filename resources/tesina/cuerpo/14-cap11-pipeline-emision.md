@@ -18,7 +18,7 @@ Dos decisiones de este tramo tienen consecuencias que aparecen mucho más adelan
 
 La primera es que **la plantilla declara, de forma definitiva, qué términos van a formar parte de la prueba criptográfica, y ni la generación ni la firma modifican esa declaración**. Esa declaración es el campo `@context` del documento, presentado en capítulos anteriores. Es la decisión correcta: quien diseña la plantilla es quien decide qué queda cubierto por la prueba, no el sistema que la procesa. Esto tiene, sin embargo, un costo: si a la plantilla le falta declarar algún término, probablemente nadie lo corrige en el camino. Eso es, de hecho, lo que convirtió un vocabulario faltante en una vulnerabilidad real, descubierta mucho más adelante en este trabajo.
 
-La segunda es que la validación contra el esquema comprueba **estructura**, no interoperabilidad. Un certificado puede satisfacer el esquema y ser rechazado por una herramienta ajena, que es exactamente lo que ocurrió durante casi todo el desarrollo.
+La segunda es que la validación contra el esquema comprueba **estructura**, no interoperabilidad. Un certificado puede satisfacer el esquema y ser rechazado por una herramienta ajena (por ejemplo, por usar una suite de firma que el esquema no prohíbe pero que ese verificador no reconoce, o una lista de revocación más corta que el mínimo que exige), que es exactamente lo que ocurrió durante el desarrollo.
 
 ## Encolado y consumo por lotes
 
