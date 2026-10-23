@@ -54,11 +54,9 @@ Todo lo demás es HTTP directo, porque hay alguien esperando la respuesta.
 
 ## Persistencia
 
-El estado vive en una base relacional, y conviene señalar qué **no** está ahí.
+La única información que se persiste en la base relacional es la referente al estado de revocación de los documentos, siendo el único dato mutable del sistema.
 
-No está el certificado emitido como fuente de verdad: el documento firmado es autocontenido, y el sistema lo conserva para poder servirlo, no porque haga falta para verificarlo. Esa distinción es el corazón del modelo del capítulo 1 —si la base de datos desapareciera, las credenciales emitidas seguirían siendo verificables—.
-
-Sí está el estado de revocación, que es lo único mutable del sistema y el tema del capítulo 13.
+El certificado emitido no está presente como fuente de verdad en la base de datos. El documento firmado es autocontenido, y el sistema lo conserva para poder servirlo, no porque haga falta para el proceso de verificación. Esa distinción es relevante, ya que si la base de datos desapareciera, las credenciales emitidas seguirían siendo verificables.
 
 ## Configuración centralizada
 
