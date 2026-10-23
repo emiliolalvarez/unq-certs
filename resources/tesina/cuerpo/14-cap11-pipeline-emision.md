@@ -2,13 +2,13 @@
 
 El proceso de emisión es el recorrido que va de una planilla de egresados a un conjunto de credenciales firmadas, ancladas y entregadas. Este capítulo describe las etapas que lo componen y cómo se articulan mediante un contexto compartido, que se actualiza progresivamente a medida que avanza el proceso. Cada etapa incorpora nueva información o completa una operación necesaria, sin revertir las acciones ya realizadas.
 
-![Las trece acciones del pipeline, agrupadas por dónde se va el tiempo. Las proporciones son las medidas en el capítulo 17.](figuras/pipeline-emision.svg){width=100%}
+![Las trece acciones del pipeline, agrupadas por dónde se va el tiempo, según las mediciones realizadas en este trabajo.](figuras/pipeline-emision.svg){width=100%}
 
 ```{=typst}
 <fig-pipeline>
 ```
 
-La figura ya adelanta el resultado que el capítulo 17 estableció y que conviene tener presente al leer lo que sigue: **el trabajo propio del sistema es una fracción mínima del tiempo de una emisión**. Todo lo que se describe en las dos primeras secciones ocupa, en régimen, menos del dos por ciento.
+La figura ya adelanta el resultado que conviene tener presente al leer lo que sigue: **el trabajo propio del sistema es una fracción mínima del tiempo de una emisión**. Todo lo que se describe en las dos primeras secciones ocupa, en régimen, menos del dos por ciento.
 
 ## De la plantilla al certificado sin firmar
 
