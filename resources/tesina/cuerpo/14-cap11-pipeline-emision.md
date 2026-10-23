@@ -2,7 +2,7 @@
 
 El proceso de emisión es el recorrido que va de una planilla de egresados a un conjunto de credenciales firmadas, ancladas y entregadas. Este capítulo describe las etapas que lo componen y cómo se articulan mediante un contexto compartido, que se actualiza progresivamente a medida que avanza el proceso. Cada etapa incorpora nueva información o completa una operación necesaria, sin revertir las acciones ya realizadas.
 
-![Las trece acciones del pipeline, agrupadas por dónde se va el tiempo, según las mediciones realizadas en este trabajo.](figuras/pipeline-emision.svg){width=100%}
+![Las trece acciones del pipeline, agrupadas por consumo de tiempo, según las mediciones realizadas.](figuras/pipeline-emision.svg){width=100%}
 
 ```{=typst}
 <fig-pipeline>
