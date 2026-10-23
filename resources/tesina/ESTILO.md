@@ -59,14 +59,19 @@ Cinco vicios detectados en la primera revisión de lectura. Conviene revisarlos 
 
 ## Referencias entre capítulos
 
-**La Parte I no se refiere a las Partes II y III.** Un lector del capítulo 2 no puede entender una mención al capítulo 16, y la referencia lo deja con la sensación de que le falta algo. Si el marco conceptual necesita afirmar un hecho, lo afirma como hecho:
+**Evitar nombrar números de capítulo, en cualquier dirección.** No es que esté prohibido, pero no debe ser la forma habitual de referirse a otra parte del trabajo. Nombrar "el capítulo 7" o "el capítulo 18" exige que el lector recuerde qué hay ahí, y si el capítulo es posterior y todavía no se leyó siguiendo el orden natural del libro, lo deja sin ningún apoyo. Por defecto, la referencia va sin número:
+
+> ✗ El capítulo 18 documenta que dos servicios pueden quedar congelados en versiones incompatibles entre sí.
+> ✓ Más adelante en este trabajo se muestra que dos servicios pueden quedar congelados en versiones incompatibles entre sí.
+
+**Hacia adelante, siempre general.** Una referencia a algo que el lector no leyó todavía nunca lleva número de capítulo —ni falta que hace: alcanza con afirmar el hecho ("se muestra más adelante", "un experimento posterior") sin señalar dónde.
+
+**La Parte I no se refiere a las Partes II y III**, ni siquiera en forma general. Un lector del capítulo 2 no puede entender una mención a algo que ocurre mucho después, y la referencia lo deja con la sensación de que le falta algo. Si el marco conceptual necesita afirmar un hecho, lo afirma como hecho, sin remitir a ningún lado:
 
 > ✗ Omitirlo resultó ser uno de los cinco defectos de interoperabilidad del capítulo 16.
 > ✓ El perfil debe declarar un campo que el verificador propio jamás usa, y omitirlo no produce ningún síntoma local.
 
-**Las referencias van hacia atrás, no hacia adelante.** Un capítulo de resultados puede remitir al concepto que lo fundamenta —el lector ya lo leyó—. Al revés no funciona.
-
-Dentro de una misma parte las referencias cercanas son admisibles: en el capítulo 1, remitir al 3 o al 4 orienta sin exigir nada.
+**Hacia atrás, general también por defecto.** "En capítulos anteriores" o "como se vio antes" alcanza casi siempre. El número solo se justifica cuando el lector necesita ubicar algo puntual —una tabla, una cifra— que de otro modo tendría que buscar.
 
 ## Terminología
 
