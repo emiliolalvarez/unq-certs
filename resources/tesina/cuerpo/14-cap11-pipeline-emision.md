@@ -16,7 +16,7 @@ Una plantilla es un certificado completo con marcadores en los lugares donde van
 
 Dos decisiones de este tramo tienen consecuencias que aparecen mucho más adelante.
 
-La primera es que **la plantilla lleva el contexto final y el emisor no lo modifica**. Es lo correcto —quien define la plantilla define el alcance de la prueba, como establece el capítulo 3— y es también lo que convirtió un vocabulario faltante en la plantilla en una vulnerabilidad que el capítulo 16 documenta. Lo que la plantilla omite, el pipeline no lo repara.
+La primera es que **la plantilla declara, de forma definitiva, qué términos van a formar parte de la prueba criptográfica, y ni la generación ni la firma modifican esa declaración**. Esa declaración es el campo `@context` del documento, presentado en capítulos anteriores. Es la decisión correcta: quien diseña la plantilla es quien decide qué queda cubierto por la prueba, no el sistema que la procesa. Tiene, sin embargo, un costo: si a la plantilla le falta declarar algún término, nadie lo corrige en el camino. Eso es, de hecho, lo que convirtió un vocabulario faltante en una vulnerabilidad real, descubierta mucho más adelante en este trabajo.
 
 La segunda es que la validación contra el esquema comprueba **estructura**, no interoperabilidad. Un certificado puede satisfacer el esquema y ser rechazado por una herramienta ajena, que es exactamente lo que ocurrió durante casi todo el desarrollo.
 
