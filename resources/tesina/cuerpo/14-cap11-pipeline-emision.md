@@ -26,7 +26,7 @@ La segunda es que la validación contra el esquema comprueba **estructura**, no 
 
 La generación publica los certificados sin firmar en una cola; el emisor los consume. El consumidor acumula mensajes hasta llenar un lote o hasta agotar un tiempo de espera, lo que ocurra primero.
 
-Esos dos parámetros gobiernan el compromiso central del sistema. **Un lote más grande abarata cada credencial y demora más en cerrarse**; uno más chico responde antes y cuesta más por unidad. El capítulo 17 mide las dos mitades: el costo por credencial decae en proporción inversa al tamaño del lote, y el tiempo de espera es configuración y no red.
+Esos dos parámetros gobiernan el compromiso central del sistema: **un lote más grande abarata cada credencial, pero demora más en cerrarse**; uno más chico responde antes, pero cuesta más por unidad. Medido en la práctica, el costo por credencial decae en proporción inversa al tamaño del lote, y el tiempo de espera resulta ser un problema de configuración, no de la red.
 
 Ese segundo punto se descubrió midiendo, y vale registrarlo. Una emisión de un solo certificado con la configuración por defecto tardaba treinta y cuatro segundos, de los cuales treinta eran el consumidor esperando mensajes que nunca iban a llegar. **Lo que parecía latencia de la red era un tiempo de espera mal dimensionado para el caso de uso**, y no se habría detectado sin instrumentar la emisión desde afuera.
 
