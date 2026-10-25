@@ -57,6 +57,8 @@ Cinco vicios detectados en la primera revisión de lectura. Conviene revisarlos 
 
 **Sin anuncios.** «Conviene advertir algo sobre lo que viene», «el costo es el correlato exacto de la virtud», «la pregunta interesante no es X sino Y». La oración siguiente ya lo dice mejor: estas solo la demoran.
 
+**No abusar de «afirmación: justificación».** La fórmula "se decidió X: razón de X" es útil una vez, cansa repetida en cada párrafo. Alternar con otras formas —la razón primero, la afirmación disuelta en la oración, dos oraciones separadas sin el dos puntos— evita que todo el texto suene a la misma plantilla.
+
 ## Referencias entre capítulos
 
 **Evitar nombrar números de capítulo, en cualquier dirección.** No es que esté prohibido, pero no debe ser la forma habitual de referirse a otra parte del trabajo. Nombrar "el capítulo 7" o "el capítulo 18" exige que el lector recuerde qué hay ahí, y si el capítulo es posterior y todavía no se leyó siguiendo el orden natural del libro, lo deja sin ningún apoyo. Por defecto, la referencia va sin número:
