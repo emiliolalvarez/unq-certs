@@ -42,7 +42,7 @@ Tres observaciones sobre este tramo, las tres surgidas de medirlo.
 
 **La espera de confirmación también.** El problema real es que el sistema confunde dos cosas distintas: «todavía no sé si la transacción se confirmó» y «la transacción falló». Como el envío ya ocurrió antes de iniciar la espera, al agotarse el plazo **la escritura en la cadena puede haber ocurrido igual, y no hay forma de deshacerla**. Al tratar ese «no sé» como un «falló», el sistema descarta los certificados y los manda a reintentar, pero el anclaje original queda pagado y grabado para siempre en la cadena, sin ningún certificado que lo reclame.
 
-**El sistema no usa una biblioteca de cliente para hablar con la red.** Hace las llamadas directamente. La decisión evita la clase de incompatibilidad que el capítulo 8 documenta —la migración de interfaz que rompió el emisor original— a cambio de escribir a mano lo que la biblioteca haría.
+**El sistema no usa las funciones de alto nivel de la biblioteca de red para armar y firmar la transacción.** Construye el diccionario de la transacción a mano, y usa la biblioteca solo para las operaciones mínimas de bajo nivel: consultar saldo, firmar y enviar. La decisión evita la clase de incompatibilidad documentada en capítulos anteriores —la migración de interfaz que rompió el emisor original— a cambio de escribir a mano lo que las funciones de alto nivel harían.
 
 ## La inserción de la prueba
 
