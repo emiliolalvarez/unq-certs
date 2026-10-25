@@ -48,7 +48,7 @@ Tres observaciones sobre este tramo, las tres surgidas de medirlo.
 
 Confirmada la transacción, el emisor genera para cada certificado su camino de inclusión, lo reúne con la raíz, el hash y la referencia a la transacción, lo codifica y lo inserta en el documento.
 
-Recién entonces el certificado está completo, y a partir de ahí **es inmutable en el sentido fuerte**: cualquier modificación posterior, incluso una que parezca inocua, lo invalida. Es el momento en el que las reglas del capítulo 3 empiezan a regir para ese documento.
+Recién entonces el certificado está completo, y a partir de ahí **es inmutable en el sentido fuerte**: cualquier modificación posterior, incluso una que parezca inocua, lo invalida.
 
 ## La entrega
 
