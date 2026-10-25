@@ -40,7 +40,7 @@ Tres observaciones sobre este tramo, las tres surgidas de medirlo.
 
 **La comprobación de saldo no es portable entre cadenas.** Lo que en una red equivale a varios anclajes de margen, en otra no alcanza para uno.
 
-**La espera de confirmación también.** Y su falla es peor, porque cuando expira **la escritura ya ocurrió**: el sistema trata «todavía no sé» como «falló», descarta los certificados y deja un anclaje huérfano en la cadena.
+**La espera de confirmación también.** El problema real es que el sistema confunde dos cosas distintas: «todavía no sé si la transacción se confirmó» y «la transacción falló». Como el envío ya ocurrió antes de iniciar la espera, al agotarse el plazo **la escritura en la cadena puede haber ocurrido igual, y no hay forma de deshacerla**. Al tratar ese «no sé» como un «falló», el sistema descarta los certificados y los manda a reintentar, pero el anclaje original queda pagado y grabado para siempre en la cadena, sin ningún certificado que lo reclame.
 
 **El sistema no usa una biblioteca de cliente para hablar con la red.** Hace las llamadas directamente. La decisión evita la clase de incompatibilidad que el capítulo 8 documenta —la migración de interfaz que rompió el emisor original— a cambio de escribir a mano lo que la biblioteca haría.
 
