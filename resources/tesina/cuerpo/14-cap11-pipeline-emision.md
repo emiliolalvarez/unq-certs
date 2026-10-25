@@ -38,7 +38,7 @@ Luego comprueba el saldo de la cuenta emisora, arma la transacción de anclaje �
 
 Tres observaciones sobre este tramo, las tres surgidas de medirlo.
 
-**La comprobación de saldo usa un umbral absoluto.** El capítulo 17 muestra que no es portable entre cadenas: lo que en una red equivale a varios anclajes de margen, en otra no alcanza para uno.
+**La comprobación de saldo no es portable entre cadenas.** Lo que en una red equivale a varios anclajes de margen, en otra no alcanza para uno.
 
 **La espera de confirmación también.** Y su falla es peor, porque cuando expira **la escritura ya ocurrió**: el sistema trata «todavía no sé» como «falló», descarta los certificados y deja un anclaje huérfano en la cadena.
 
