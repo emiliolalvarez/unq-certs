@@ -52,6 +52,8 @@ Recién entonces el certificado está completo, y a partir de ahí **es inmutabl
 
 ## La entrega
 
-Lo último no es criptográfico y es lo que la persona egresada realmente ve. El certificado se persiste y queda disponible en una dirección pública; se genera un PDF con un código que lleva a esa dirección; y se encola una notificación al titular.
+La última etapa del proceso corresponde a la publicación y entrega de las credenciales, y es la que permite que la persona egresada acceda al resultado de la emisión. Una vez generada y firmada, la credencial se almacena y queda disponible a través de una dirección pública. A continuación, se genera un certificado en formato PDF que incorpora un código QR vinculado a esa dirección, y se encola el envío de una notificación al titular.
 
-Vale señalar qué es y qué no es ese PDF, porque induce a confusión. **No es la credencial**: es una representación imprimible de ella. La credencial es el documento firmado, y el código del PDF es el puente entre el objeto que una persona reconoce como un diploma y el dato que un sistema puede verificar. Que el PDF exista es una concesión a cómo funcionan hoy las instituciones, no una parte del modelo.
+Es importante distinguir entre la credencial digital y su representación en PDF. **El PDF no constituye la credencial en sí misma**, sino una representación visual e imprimible de ella. La credencial es el documento digital firmado criptográficamente, cuyo contenido y autenticidad pueden verificarse mediante los mecanismos definidos por el estándar. El código QR permite acceder a ese documento y establece un vínculo entre el certificado que una persona puede consultar o imprimir y la credencial que un sistema informático puede verificar.
+
+El PDF ofrece un formato familiar para las personas egresadas y compatible con las prácticas habituales de las instituciones educativas, pero no forma parte de los mecanismos esenciales del modelo de credenciales verificables, cuya validez depende del documento digital y de su prueba criptográfica, no de su representación imprimible.
