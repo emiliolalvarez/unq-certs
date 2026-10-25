@@ -32,7 +32,7 @@ Ese segundo punto se descubrió midiendo, y vale registrarlo. Una emisión de un
 
 ## Del lote a la cadena
 
-Con el lote reunido, el emisor canoniza cada documento, lo hashea, y construye con los hashes el árbol de Merkle. La implementación del árbol es propia y breve, deliberadamente: es un algoritmo de pocas líneas, y depender de una biblioteca para él habría agregado una dependencia sin reducir nada que valga la pena.
+Con el lote reunido, el emisor canoniza cada documento, lo hashea, y construye con los hashes el árbol de Merkle. La implementación del árbol es propia y breve, deliberadamente. Es un algoritmo de pocas líneas, y depender de una biblioteca para él habría agregado una dependencia sin reducir nada que valga la pena.
 
 Luego comprueba el saldo de la cuenta emisora, arma la transacción de anclaje —el envío a sí mismo con la raíz por contenido—, la firma, la difunde y espera la confirmación.
 
