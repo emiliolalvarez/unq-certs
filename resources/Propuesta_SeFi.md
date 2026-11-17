@@ -15,7 +15,7 @@ Licenciada Denise Pari
 
 **Asunto:** Propuesta de Seminario Final
 
-Me dirijo a Usted para presentar mi propuesta de Seminario Final de la Licenciatura en Informática. El tema del trabajo es: **UNQ-Cert: diseño e implementación de un sistema de emisión, verificación y revocación de credenciales académicas digitales verificables (W3C Verifiable Credentials / Blockcerts v3) con anclaje en Blockchain Federal Argentina para la Universidad Nacional de Quilmes**, será dirigido por `<Título, Nombre y Apellido del Director del Trabajo>` y codirigido por Daniel Palazzo.
+Me dirijo a Usted para presentar mi propuesta de Seminario Final de la Licenciatura en Informática. El tema del trabajo es: **UNQ-Cert: diseño e implementación de un sistema de emisión, verificación y revocación de credenciales académicas digitales verificables (W3C Verifiable Credentials / Blockcerts v3) con anclaje en Blockchain Federal Argentina para la Universidad Nacional de Quilmes**, será dirigido por el Licenciado Pablo Mosquella y codirigido por Daniel Palazzo, ambos docentes de la Universidad Nacional de Quilmes.
 
 El trabajo se encuadra en la modalidad **B** prevista en el Artículo 6 del reglamento: proyecto de desarrollo de un producto de software. Se desarrollará en forma individual, conforme al Artículo 7.
 
@@ -51,7 +51,7 @@ Trabajo individual, conforme al Artículo 7 del reglamento.
 
 ### 3. Director
 
-`<Título, Nombre y Apellido del Director del Trabajo>`
+Pablo Mosquella — docente de la carrera de Licenciatura en Informática de la Universidad Nacional de Quilmes.
 
 ### 4. Codirector
 
@@ -70,7 +70,9 @@ El trabajo se realizará en el ámbito de la **Universidad Nacional de Quilmes**
 El trabajo se organiza alrededor de las siguientes preguntas:
 
 1. ¿Es posible poner en funcionamiento el ecosistema Blockcerts original sobre versiones actuales de sus dependencias, y completar con él un flujo íntegro de generación, emisión y verificación de una credencial académica?
-2. Una vez comprendido el estándar en profundidad, ¿resulta más sostenible para la Universidad mantener un conjunto de módulos de terceros parcheados, o desarrollar una implementación propia que respete el mismo estándar?
+2. A los efectos de este trabajo, se entenderá por «mantenimiento de módulos/componentes de terceros parcheados» la estrategia de mantener bifurcaciones de proyectos de software de terceros sobre las cuales se aplican modificaciones puntuales al código fuente para corregir incompatibilidades, incorporar adecuaciones funcionales o satisfacer requerimientos específicos, sin que dichos cambios necesariamente formen parte del desarrollo original.
+
+   Una vez analizados en profundidad los requerimientos y mecanismos de implementación del estándar, ¿qué alternativa ofrece mayores ventajas en términos de sostenibilidad técnica, mantenibilidad y evolución tecnológica para la Universidad: mantener componentes de terceros mediante adecuaciones puntuales sobre su implementación original, o desarrollar una solución propia compatible con dicho estándar?
 3. ¿Puede una implementación propia producir credenciales **interoperables**, es decir, verificables por herramientas Blockcerts de terceros, y verificar credenciales emitidas por terceros?
 4. ¿Cómo debe estructurarse la **revocación** de una credencial ya anclada de forma inmutable en una blockchain, sin comprometer la privacidad de los titulares ni requerir una nueva transacción por cada revocación?
 5. ¿Es la **Blockchain Federal Argentina** una red de anclaje viable para credenciales académicas emitidas por una universidad pública, frente a alternativas como Ethereum?

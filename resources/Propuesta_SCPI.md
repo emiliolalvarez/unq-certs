@@ -13,7 +13,7 @@ Universidad Nacional de Quilmes
 
 ---
 
-Me dirijo a Usted para presentar mi propuesta de SCPI de Licenciatura en Informática. El tema del trabajo es: **Implementación de un sistema de emisión y verificación de certificados académicos digitales basado en Blockcerts para la Universidad Nacional de Quilmes**, y será coordinado por ~~`Daniel Palazzo`~~ (por definir, ya que Leo Marina me comentaba que Daniel al no ser Licenciado no pude auspiciar de Director de tesis) .
+Me dirijo a Usted para presentar mi propuesta de SCPI de Licenciatura en Informática. El tema del trabajo es: **Implementación de un sistema de emisión y verificación de certificados académicos digitales basado en Blockcerts para la Universidad Nacional de Quilmes**, y será coordinado por Daniel Palazzo y el Licenciado Pablo Mosquella, ambos docentes de la Universidad Nacional de Quilmes.
 
 Adjunto con esta nota la justificación y relevancia del tema seleccionado, los objetivos, el lugar donde se ha de realizar el mismo y el plan de trabajo, según el reglamento vigente.
 
@@ -217,7 +217,7 @@ El trabajo seguirá una **metodología iterativa incremental** con las siguiente
 | Semana | Fase | Etapa | Actividad | Entregable |
 |--------|------|-------|-----------|------------|
 | 1-4 | Fase 1 (upstream) | 1 | Diseño de arquitectura Docker Compose, creación de Dockerfiles, configuración .env, pinning de commits | Proyecto Docker con 4 servicios orquestados |
-| 5-6 | Fase 1 (upstream) | 2 | Configuración cert-tools: plantilla UNQ, campos custom, @context, generación por lotes CSV | Servicio cert-tools funcional |
+| 5-6 | Fase 1 (upstream) | 2 | Configuración cert-tools: plantilla UNQ, campos custom, `@context`, generación por lotes CSV | Servicio cert-tools funcional |
 | 7-10 | Fase 1 (upstream) | 3 | Configuración cert-issuer para Sepolia, diagnóstico/patches de compatibilidad, emisión + PDF QR | cert-issuer funcional + PR upstream |
 | 11-14 | Fase 1 (upstream) | 4 | Despliegue verificador web, fixes de bundling/timing, pruebas end-to-end | Sistema end-to-end verificado en Sepolia |
 | 15-17 | Fase 2 (propia UNQ) | 5 | Reimplementación `unq-cert-tools` (API, plantillas, validaciones, encolado RabbitMQ sin archivos unsigned intermedios, pruebas) | `unq-cert-tools` funcional |
