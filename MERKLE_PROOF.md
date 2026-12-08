@@ -18,7 +18,7 @@ Un certificado firmado con `merkle-proof-2019` tiene esta estructura en su campo
   "proofPurpose": "assertionMethod",
   "created": "2026-04-05T03:13:17Z",
   "proofValue": "zTAfB64R8rnijzFktzcQ7KtK7Jdj...",
-  "verificationMethod": "did:web:emiliolalvarez.github.io#key-1"
+  "verificationMethod": "did:web:localhost:8007#key-1"
 }
 ```
 
@@ -264,7 +264,7 @@ GET eth_getTransactionByHash(tx_hash)
 ### Paso 6: Verificar identidad del emisor
 
 ```
-proof.verificationMethod = "did:web:emiliolalvarez.github.io#key-1"
+proof.verificationMethod = "did:web:localhost:8007#key-1"
     → resolver DID → obtener DID document
     → buscar verificationMethod con id matching "#key-1"
     → extraer publicKeyJwk (EC K-256)

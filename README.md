@@ -28,9 +28,13 @@
     - [Herramientas útiles](#herramientas-previas)
     - [.env (secrets y variables de entorno)](#env-secrets-y-variables-de-entorno)
     - [config.yml (configuración estructural)](#configyml-configuración-estructural)
+    - [Configuración para Ethereum Sepolia](#configuración-para-ethereum-sepolia)
     - [Configuración DID](#configuración-did)
+    - [Certificados TLS](#certificados-tls)
   - [Wizard setup](#wizard-setup)
+  - [Levantar los servicios](#levantar-los-servicios)
   - [Proxy HTTP inverso (producción)](#proxy-http-inverso-producción)
+  - [Creación del usuario admin inicial](#creación-del-usuario-admin-inicial)
 - [Migraciones](#migraciones)
   - [Base de datos (issuer)](#base-de-datos-issuer)
   - [Base de datos (auth)](#base-de-datos-auth)
@@ -428,6 +432,33 @@ blockchain:
       env: BLOCKCHAIN_RPC_ACCESS_TOKEN
 ```
 
+> `rpc_headers` existe porque los nodos de **BFA** exigen un header de acceso. Para anclar en **Ethereum Sepolia** no es necesario: los proveedores públicos de RPC (Infura, Alchemy, PublicNode, etc.) no lo requieren, así que `rpc_headers` puede dejarse vacío.
+
+#### Configuración para Ethereum Sepolia
+
+Para probar el sistema anclando en Sepolia en lugar de BFA, la sección `blockchain` de `config.yml` queda así:
+
+```yaml
+blockchain:
+  rpc_url: "https://sepolia.infura.io/v3/<project-id>"   # o Alchemy, PublicNode, etc.
+  chain: "ethereum"              # solo descriptivo, no afecta la lógica
+  chain_id: 11155111             # chain id de Sepolia
+  issuing_address: "0x..."       # dirección asociada a la clave privada del issuer
+  verification_method: "did:web:localhost:8007#key-1"   # debe coincidir con el dominio usado en el DID (ver más abajo)
+  rpc_headers: []                # vacío: los proveedores públicos de Sepolia no piden header de acceso
+```
+
+El wizard (ver [Wizard setup](#wizard-setup)) ya propone estos mismos valores por defecto (`chain_id` sugerido `11155111`, placeholder de `rpc_url` con un ejemplo de Infura).
+
+Se necesita además:
+- Una **clave privada Ethereum** con fondos en Sepolia. Puede generarse con cualquier wallet (por ejemplo, `eth_account` de Python, MetaMask, o `openssl rand -hex 32` como clave cruda) y fondearse con un faucet público de Sepolia (por ejemplo, el de [Google Cloud](https://cloud.google.com/application/web3/faucet/ethereum/sepolia) o [Alchemy](https://www.alchemy.com/faucets/ethereum-sepolia)). El archivo que lee el issuer (`PRIVATE_KEY_HOST_PATH` en `.env`, por defecto `shared/private/pk_issuer.txt`) **tampoco se versiona ni lo genera el wizard**; se crea a mano con la clave en hexadecimal (con o sin prefijo `0x`), por ejemplo:
+
+  ```bash
+  mkdir -p shared/private
+  echo "<clave-privada-en-hex>" > shared/private/pk_issuer.txt
+  ```
+- Una cuenta en un proveedor de RPC (Infura, Alchemy o similar) para obtener la URL de `rpc_url`. Los endpoints públicos sin cuenta (por ejemplo, los de PublicNode) también funcionan, con límites de uso más bajos.
+
 #### Configuración DID
 
 La identidad descentralizada del emisor se configura mediante dos archivos en `shared/did/` ([ver documento dedicado](docs/did-document-and-profile.md)):
@@ -491,6 +522,23 @@ La identidad descentralizada del emisor se configura mediante dos archivos en `s
 
 Las templates (`did.json.template`, `issuer-profile.json.template`) usan placeholders `{{DID_DOMAIN}}`, `{{PUBLIC_KEY_X}}`, `{{PUBLIC_KEY_Y}}`, `{{ISSUER_NAME}}`, etc. El wizard setup los reemplaza automáticamente.
 
+#### Certificados TLS
+
+Los servicios montan `shared/certs/cert.pem` y `shared/certs/key.pem` como volumen de solo lectura (`./shared/certs:/certs:ro`). Estos archivos **no se versionan** y **el wizard no los genera**: hay que crearlos a mano antes de levantar los servicios por primera vez.
+
+Para desarrollo o pruebas, un certificado self-signed alcanza:
+
+```bash
+mkdir -p shared/certs
+openssl req -x509 -nodes -newkey rsa:2048 \
+  -keyout shared/certs/key.pem \
+  -out shared/certs/cert.pem \
+  -days 365 \
+  -subj "/CN=localhost"
+```
+
+Reemplazar `localhost` por el dominio público real (`PUBLIC_DOMAIN`) si se va a acceder desde otra máquina. Al ser self-signed, el navegador y las herramientas de línea de comandos (`curl`) van a advertir sobre el certificado no confiable; los ejemplos de este README usan `curl -k` para omitir esa verificación.
+
 ### Wizard setup
 
 El proyecto incluye un asistente de configuración interactivo (TUI) compilado en Go con Bubble Tea:
@@ -529,6 +577,32 @@ Para build multi-arquitectura (Docker):
 ```bash
 ./build-setup.sh --docker
 ```
+
+### Levantar los servicios
+
+Con `.env`, `config.yml`, los archivos DID (`shared/did/`), la clave privada (`shared/private/pk_issuer.txt`) y los certificados TLS (`shared/certs/`) ya en su lugar, se construyen y levantan todos los servicios con:
+
+```bash
+docker compose build
+docker compose up -d
+```
+
+Verificar que los contenedores estén corriendo:
+
+```bash
+docker compose ps
+```
+
+Y que el issuer esté conectado a la red configurada (Sepolia o BFA):
+
+```bash
+curl -k https://localhost:8005/health
+# → {"status": "ok", "chain_connected": true, "chain_id": 11155111}
+```
+
+Si `chain_connected` es `false`, revisar `rpc_url` en `config.yml` (ver [Configuración para Ethereum Sepolia](#configuración-para-ethereum-sepolia)).
+
+A partir de acá, seguir con [Creación del usuario admin inicial](#creación-del-usuario-admin-inicial) para poder acceder al panel.
 
 ### Proxy HTTP inverso (producción)
 

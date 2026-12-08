@@ -150,7 +150,7 @@ El UUID se genera automáticamente con `uuid4()` durante la construcción del ce
 Identificador descentralizado del emisor. Siempre un DID `did:web`.
 
 ```json
-"issuer": "did:web:emiliolalvarez.github.io"
+"issuer": "did:web:localhost:8007"
 ```
 
 En el template se usa el placeholder `*|ISSUER_ID|*` que el builder reemplaza con el valor de `config.yml → tools.issuer_id`.
@@ -231,7 +231,7 @@ Aparece **solo en certificados emitidos** (no en templates), agregado por el pip
   "proofPurpose": "assertionMethod",
   "created": "2026-04-15T03:02:03Z",
   "proofValue": "z3KudW9Hog2a3UcsfjFbrZbWj49Us6Royrpitm5z1B84uShkT79qVG3NWCaVi37g3VMYjy5no61AT6bgXZRi4wHcy4WuK3SPAwQ4R5hBrnCPSjHcDZDfn6PPVzXVjsYgXc62qc7cpaceY92YxVnWv8CTviZUTYQ94GSbmL4PcuMMLCbVXveKtVs7rmYGpUY9YYyRF6JNRFVzrMV4BTK7pdNAATswSPWzAfAaYzN1bWVAec9dhzvNECkDrPoDLnvjwLf4FnDFxTDsz41TpYP4AnH3bHLjrzzkWBDEj7NpfwBgSGq27aBo7bLvL",
-  "verificationMethod": "did:web:emiliolalvarez.github.io#key-1"
+  "verificationMethod": "did:web:localhost:8007#key-1"
 }
 ```
 
