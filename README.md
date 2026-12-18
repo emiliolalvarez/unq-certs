@@ -1,5 +1,7 @@
 # UNQ-Cert
 
+Trabajo desarrollado por Emilio Luciano Álvarez, en el marco de la Tesina (Seminario Final) de la Licenciatura en Informática de la Universidad Nacional de Quilmes.
+
 [![Stack](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://python.org)
 [![Stack](https://img.shields.io/badge/Node-18-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![Stack](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
